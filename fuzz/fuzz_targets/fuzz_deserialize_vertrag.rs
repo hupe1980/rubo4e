@@ -23,11 +23,5 @@ fuzz_target!(|data: &[u8]| {
         ) {
             let _ = rubo4e::prelude::Validate::validate(&v);
         }
-        // The snake_case reader is a second parser over the same bytes, with its
-        // own key-transform and depth wrappers around the deserializer.
-        let _ = rubo4e::v202607::Vertrag::from_json_snake_case_hardened(
-            s,
-            JsonParseLimits::untrusted_defaults(),
-        );
     }
 });

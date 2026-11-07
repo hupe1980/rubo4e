@@ -4,11 +4,9 @@ This directory holds JSON payloads that represent the wire format produced by
 different BO4E implementations. The Rust test suite deserializes all of them to
 verify rubo4e can read what other implementations emit.
 
-Reading them only covers the **inbound** direction. `tests/compat.rs` therefore
-also has an `outbound_tests` module asserting that JSON rubo4e *produces* carries
-the metadata every other implementation emits — `_typ` and `_version` on both BOs
-and COMs. A round-trip cannot check that: it carries the metadata in from the
-input.
+That covers the **inbound** direction. The `outbound_tests` module in
+`tests/compat.rs` checks that JSON rubo4e *produces* carries `_typ` and
+`_version` on both BOs and COMs, as other implementations emit.
 
 ## Directory layout
 
@@ -44,7 +42,7 @@ malo = Marktlokation(
     netzebene=Netzebene.NSP,
     lokationsadresse=Adresse(postleitzahl="10115", ort="Berlin", strasse="Unter den Linden", hausnummer="1"),
 )
-print(malo.model_dump_json(indent=2))
+print(malo.model_dump_json(by_alias=True, exclude_none=True, indent=2))
 EOF
 ```
 
@@ -68,5 +66,4 @@ cargo test --features json,versioned --test compat
 
 Update these vectors whenever:
 - A new BO4E schema version is adopted (update `_typ` / `_version` strings)
-- A breaking field rename or type change occurs upstream
-- A new BO4E implementation is added to the compatibility matrix
+- A field is renamed or retyped upstream

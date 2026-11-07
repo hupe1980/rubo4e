@@ -1,124 +1,84 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[non_exhaustive]
 pub enum Leistungstyp {
     #[cfg_attr(feature = "serde", serde(rename = "ARBEITSPREIS_WIRKARBEIT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ARBEITSPREIS_WIRKARBEIT"))]
     ArbeitspreisWirkarbeit,
     #[cfg_attr(feature = "serde", serde(rename = "LEISTUNGSPREIS_WIRKLEISTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "LEISTUNGSPREIS_WIRKLEISTUNG"))]
     LeistungspreisWirkleistung,
     #[cfg_attr(feature = "serde", serde(rename = "ARBEITSPREIS_BLINDARBEIT_IND"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ARBEITSPREIS_BLINDARBEIT_IND"))]
     ArbeitspreisBlindarbeitInd,
     #[cfg_attr(feature = "serde", serde(rename = "ARBEITSPREIS_BLINDARBEIT_KAP"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ARBEITSPREIS_BLINDARBEIT_KAP"))]
     ArbeitspreisBlindarbeitKap,
     #[cfg_attr(feature = "serde", serde(rename = "GRUNDPREIS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUNDPREIS"))]
     Grundpreis,
     #[cfg_attr(feature = "serde", serde(rename = "GRUNDPREIS_ARBEIT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUNDPREIS_ARBEIT"))]
     GrundpreisArbeit,
     #[cfg_attr(feature = "serde", serde(rename = "GRUNDPREIS_LEISTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUNDPREIS_LEISTUNG"))]
     GrundpreisLeistung,
     #[cfg_attr(feature = "serde", serde(rename = "MEHRMINDERMENGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MEHRMINDERMENGE"))]
     Mehrmindermenge,
     #[cfg_attr(feature = "serde", serde(rename = "MESSSTELLENBETRIEB"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MESSSTELLENBETRIEB"))]
     Messstellenbetrieb,
     #[cfg_attr(feature = "serde", serde(rename = "MESSDIENSTLEISTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MESSDIENSTLEISTUNG"))]
     Messdienstleistung,
     #[cfg_attr(feature = "serde", serde(rename = "MESSDIENSTLEISTUNG_INKL_MESSUNG"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "MESSDIENSTLEISTUNG_INKL_MESSUNG")
-    )]
     MessdienstleistungInklMessung,
     #[cfg_attr(feature = "serde", serde(rename = "ABRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABRECHNUNG"))]
     Abrechnung,
     #[cfg_attr(feature = "serde", serde(rename = "KONZESSIONS_ABGABE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KONZESSIONS_ABGABE"))]
     KonzessionsAbgabe,
     #[cfg_attr(feature = "serde", serde(rename = "KWK_UMLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KWK_UMLAGE"))]
     KwkUmlage,
     #[cfg_attr(feature = "serde", serde(rename = "OFFSHORE_UMLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "OFFSHORE_UMLAGE"))]
     OffshoreUmlage,
     #[cfg_attr(feature = "serde", serde(rename = "ABLAV_UMLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLAV_UMLAGE"))]
     AblavUmlage,
     #[cfg_attr(feature = "serde", serde(rename = "SONDERKUNDEN_UMLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SONDERKUNDEN_UMLAGE"))]
     SonderkundenUmlage,
     #[cfg_attr(feature = "serde", serde(rename = "REGELENERGIE_UMLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "REGELENERGIE_UMLAGE"))]
     RegelenergieUmlage,
     #[cfg_attr(feature = "serde", serde(rename = "BILANZIERUNG_UMLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BILANZIERUNG_UMLAGE"))]
     BilanzierungUmlage,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_ZUSAETZLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AUSLESUNG_ZUSAETZLICH"))]
     AuslesungZusaetzlich,
     #[cfg_attr(feature = "serde", serde(rename = "ABLESUNG_ZUSAETZLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLESUNG_ZUSAETZLICH"))]
     AblesungZusaetzlich,
     #[cfg_attr(feature = "serde", serde(rename = "ABRECHNUNG_ZUSAETZLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABRECHNUNG_ZUSAETZLICH"))]
     AbrechnungZusaetzlich,
     #[cfg_attr(feature = "serde", serde(rename = "SPERRUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SPERRUNG"))]
     Sperrung,
     #[cfg_attr(feature = "serde", serde(rename = "ENTSPERRUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ENTSPERRUNG"))]
     Entsperrung,
     #[cfg_attr(feature = "serde", serde(rename = "MAHNKOSTEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MAHNKOSTEN"))]
     Mahnkosten,
     #[cfg_attr(feature = "serde", serde(rename = "INKASSOKOSTEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "INKASSOKOSTEN"))]
     Inkassokosten,
     #[cfg_attr(feature = "serde", serde(rename = "EEG_UMLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "EEG_UMLAGE"))]
     EegUmlage,
     #[cfg_attr(feature = "serde", serde(rename = "ENERGIESTEUER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ENERGIESTEUER"))]
     Energiesteuer,
     #[cfg_attr(feature = "serde", serde(rename = "NETZPREIS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NETZPREIS"))]
     Netzpreis,
     #[cfg_attr(feature = "serde", serde(rename = "MESSPREIS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MESSPREIS"))]
     Messpreis,
     #[cfg_attr(feature = "serde", serde(rename = "SONSTIGER_PREIS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SONSTIGER_PREIS"))]
     SonstigerPreis,
     #[cfg_attr(feature = "serde", serde(rename = "DIENSTLEISTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DIENSTLEISTUNG"))]
     Dienstleistung,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Leistungstyp {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Leistungstyp::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::ArbeitspreisWirkarbeit,
         Self::LeistungspreisWirkleistung,
@@ -160,7 +120,6 @@ impl Leistungstyp {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Leistungstyp::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -214,9 +173,9 @@ impl Leistungstyp {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Leistungstyp::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Leistungstyp::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -287,6 +246,15 @@ impl AsRef<str> for Leistungstyp {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Leistungstyp::from_wire`].
+impl std::str::FromStr for Leistungstyp {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Leistungstyp {}
 #[cfg(feature = "versioned")]
@@ -309,48 +277,6 @@ impl crate::Bo4eStrict for Leistungstyp {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Leistungstyp {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Leistungstyp {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Leistungstyp::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Leistungstyp::from_wire`] on a `String` column, or check
-/// [`Leistungstyp::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Leistungstyp {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Leistungstyp>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Leistungstyp {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

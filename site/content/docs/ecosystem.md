@@ -1,23 +1,20 @@
 +++
 title = "Ecosystem Integrations"
-description = "Optional serde, sqlx, schemars, utoipa, strum, and proptest integrations — each behind a feature gate, each costing nothing when disabled."
+description = "Optional schemars and utoipa integrations, storing identifiers and enums in a database with any driver, property testing with proptest, and the convenience accessors on generated types."
 weight = 60
 +++
 
-`rubo4e` provides optional integrations with common Rust ecosystem crates.
-Every integration is behind a feature gate and adds zero overhead when disabled.
-
-> **Scope:** This library provides **types**. It does not contain HTTP handler code,
-> Axum extractors, Actix-web guards, or any framework-specific glue code.
-> Consumers compose `rubo4e` types with their own HTTP and persistence layers.
+Every integration is behind a feature gate. Where a plain string is enough — a
+database column, a query parameter — none is needed: identifiers and enums convert
+to and from their wire strings with the standard traits. There is no
+framework-specific glue; see [Design Boundary](@/docs/architecture.md#design-boundary).
 
 ## schemars — JSON Schema Generation
 
 **Feature flag:** `schemars`  
 **Dependency:** `schemars = "1"`
 
-Derive `JsonSchema` on all types to generate JSON Schema documents from Rust code.
-Useful for API documentation, input validation pipelines, and tooling integration.
+Derives `JsonSchema` on all types.
 
 ```sh
 cargo add rubo4e --features schemars
@@ -31,108 +28,26 @@ let json = serde_json::to_string_pretty(&schema)?;
 println!("{json}");
 ```
 
-Identifier types appear as `{ "type": "string" }` in the schema — not as JSON objects.
-This matches the wire format and keeps schemas interoperable with non-Rust consumers.
+Identifier types appear as strings with a pattern, matching the wire format.
 
 ### The `Decimal` and `time` schema impls hang off `decimal` / `time`
 
-`schemars`'s `rust_decimal1` feature — the one that provides
-`impl JsonSchema for rust_decimal::Decimal` — is enabled by rubo4e's **`decimal`**
-feature, as `schemars?/rust_decimal1`, not by `schemars`. `utoipa`'s `decimal`
-and `time` features work the same way. They are needed exactly when the generated
-fields *are* those types, and the `?` means neither feature drags the integration
-in.
-
-That placement matters beyond tidiness. Cargo unifies features across a
-workspace, so a crate enabling `rust_decimal1` unconditionally becomes the sole
-provider of that impl for everything beside it: a sibling crate deriving
-`JsonSchema` over its own `Decimal` field compiles only for as long as something
-in the graph keeps `rubo4e/schemars` on.
-
-If you need the impl, declare it yourself:
+`schemars?/rust_decimal1` (the `impl JsonSchema for Decimal`) is enabled by
+rubo4e's **`decimal`** feature, not by `schemars`; `utoipa?/decimal` and
+`utoipa?/time` likewise ride on `decimal` and `time`. The `?` means neither pulls
+in the integration. If your own crate derives `JsonSchema` over a `Decimal`,
+declare the feature yourself rather than relying on rubo4e's:
 
 ```toml
 schemars = { version = "1", features = ["rust_decimal1"] }
 ```
-
-## sqlx — Database Type Impls
-
-**Feature flag:** `sqlx`  
-**Dependency:** `sqlx = "0.8"`  
-**Primary target:** PostgreSQL (TEXT column type)
-
-Store and query BO4E identifiers and enums directly in SQL queries without manual
-string conversion.
-
-```sh
-cargo add rubo4e --features sqlx
-```
-
-### Identifier Storage
-
-Identifiers bind and decode directly — no manual `.parse()` step, and no
-`as _` override. Validation runs inside `Decode`, so a malformed value already in
-the database surfaces as an error rather than a silently-accepted bad ID.
-
-```rust
-use rubo4e::identifiers::MaloId;
-use sqlx::Row as _;
-
-sqlx::query("INSERT INTO locations (malo_id) VALUES ($1)")
-    .bind(&malo_id)                       // Encode: binds as TEXT, zero-copy
-    .execute(&pool).await?;
-
-let row = sqlx::query("SELECT malo_id FROM locations WHERE id = $1")
-    .bind(id)
-    .fetch_one(&pool).await?;
-let malo: MaloId = row.try_get("malo_id")?;   // Decode: validates the check digit
-```
-
-`Vec<Id>` binds to a `TEXT[]` column, so `= ANY($1)` lookups work directly:
-
-```rust
-sqlx::query("SELECT * FROM locations WHERE malo_id = ANY($1)")
-    .bind(&malo_ids)                      // Vec<MaloId> -> TEXT[]
-    .fetch_all(&pool).await?;
-```
-
-### Enum Storage
-
-BO4E enums are stored as their canonical wire string (e.g. `Sparte::Strom` → `"STROM"`).
-
-```rust
-let row = sqlx::query("SELECT sparte FROM contracts WHERE id = $1")
-    .bind(id)
-    .fetch_one(&pool).await?;
-let sparte: Sparte = row.try_get("sparte")?;
-```
-
-Note the asymmetry with the JSON path: an unrecognized string decodes to the
-`Unknown` catch-all rather than failing, matching the lenient serde behaviour.
-Use `Sparte::from_wire(...)` on a `String` column, or check `is_known()`, when a
-value from outside the schema must be rejected.
-
-**Implemented for:** every identifier type — `AkivId`, `Bic`,
-`BilanzierungsgebietId`, `BilanzkreisId`, `CrId`, `EicCode`, `Iban`,
-`Lokationsbuendelcode`, `LokationsbuendelObjektcode`, `MaloId`, `MarktpartnerId`,
-`MeloId`, `NebeId`, `NeloId`, `ObisCode`, `PaketId`, `SgId`, `SrId`, `TrId`,
-`TranchennummerId`, `Zaehlpunktbezeichnung` — and **every** generated enum.
-`PgHasArrayType` is on both, so `Vec<Sparte>` binds to a `TEXT[]` column just as
-`Vec<MaloId>` does. Neither needs the `json` feature: both directions go through
-`&str`.
-
-The list is hand-maintained in `impl_sqlx_text!`, so `tests/prelude_surface.rs`
-compares it against what `src/identifiers/` exports — an identifier missing from
-it compiles fine and simply cannot be a column, which is not a failure anything
-else would notice.
 
 ## utoipa — OpenAPI Schema Derivation
 
 **Feature flag:** `utoipa`  
 **Dependency:** `utoipa = "5"`
 
-Derive `ToSchema` on all BO, COM, enum, and identifier types to auto-generate
-OpenAPI/Swagger documentation from Rust types.
+Derives `ToSchema` on all BO, COM, enum, and identifier types.
 
 ```sh
 cargo add rubo4e --features utoipa
@@ -148,8 +63,7 @@ struct ApiDoc;
 let openapi = ApiDoc::openapi();
 ```
 
-Property names in the generated OpenAPI schema use German camelCase, consistent
-with the serde rename attributes and the BO4E wire format.
+Property names use German camelCase, as on the wire.
 
 ### Identifier schemas come from one table
 
@@ -165,79 +79,68 @@ and both generators emit the same three:
 }
 ```
 
-Neither derive gives you that by default. `schemars` substitutes the type's
-**rustdoc** for the `description`, overriding whatever a `schema_with` function
-sets; `utoipa` falls back to the rustdoc when its own attribute is silent. Left
-to themselves both publish Rust prose — intra-doc links, doctest assertions,
-section headings.
+Both read `rubo4e::identifiers::schema`, one `const` per identifier, rather than
+the type's rustdoc. `tests/identifier_schemas.rs` checks, for every identifier,
+that both outputs agree, that no rustdoc markup leaks in, and that each example
+matches its pattern **and** passes the type's constructor — so every example
+carries a valid check digit. Generated types publish BO4E's own descriptions;
+`tests/schema_descriptions.rs` guards those.
 
-So both are pointed at `rubo4e::identifiers::schema`, one `const` per identifier.
-`utoipa` needs the `pattern` and `example` as literals because it compiles the
-regex at build time, so those two are written twice.
+## Storing values in a database
 
-`tests/identifier_schemas.rs` keeps that safe, checking for all twenty-one:
-
-| Check | Why |
-|---|---|
-| All three fields present in both outputs | the claim above, made testable |
-| The two outputs agree, field for field | `utoipa`'s literals cannot drift from the table |
-| No rustdoc marker survives into either | code fences, `assert_eq!`, `# ` headings, `](crate::` links |
-| Each example matches its own pattern | a generated client must not fail on the documentation's own sample |
-| Each example survives the type's **constructor** | a pattern cannot express a check digit |
-
-The last one is why the table is safe to hand-maintain: an example that merely
-*looks* like a MaLo-ID fails the build.
-
-The same rule covers the generated types. Three enums carry a curated maintainer
-note in their rustdoc — codelist provenance, an upstream gap — and pin BO4E's own
-sentence as the schema description instead. `tests/schema_descriptions.rs` walks
-every property description of a representative BO for the same markers.
-
-## strum — Enum `FromStr` + iteration
-
-**Feature flag:** `strum`  
-**Dependency:** `strum = "0.28"` (with `derive` feature)
-
-> **Note:** `Display`, `AsRef<str>`, `as_wire()`, `from_wire()`, `VARIANTS`,
-> `COUNT`, and `iter_known()` are **always available** — no `strum` needed. See
-> [strict enum parsing](@/docs/serialization.md).
-> The `strum` feature adds only `FromStr`, `EnumIter` (iteration including
-> `Unknown`), and `Into<&'static str>`.
-
-```sh
-cargo add rubo4e --features strum
-```
+`rubo4e` has no database dependency. Identifiers and enums cross a database
+boundary as their wire strings, so the same code works with any driver and any
+version of it — shown here with `sqlx`:
 
 ```rust
-// FromStr — accepts the BO4E SCREAMING_SNAKE_CASE wire value (strum feature)
-let sparte: Sparte = "STROM".parse()?;
-assert_eq!(sparte, Sparte::Strom);
+use rubo4e::current::Sparte;
+use rubo4e::identifiers::MaloId;
+use sqlx::Row as _;
 
-// Static str reference (zero allocation) — strum's IntoStaticStr
-let s: &'static str = Sparte::Strom.into();
+// Write: the wire string.
+sqlx::query("INSERT INTO malo (id, sparte) VALUES ($1, $2)")
+    .bind(malo_id.as_ref())          // &str
+    .bind(sparte.as_wire())          // &'static str
+    .execute(&pool).await?;
 
-// Iterate every variant, including the Unknown catch-all — strum's EnumIter
-use strum::IntoEnumIterator as _;
-let n = Sparte::iter().count();
+// Read: parse, which validates exactly as the constructor does.
+let id: MaloId = row.try_get::<&str, _>("id")?.parse()?;
+let sparte: Sparte = row.try_get::<&str, _>("sparte")?.parse()?;   // strict
+
+// Lenient, for rows a newer schema version may have written:
+let sparte = Sparte::from_wire(s).unwrap_or(Sparte::Unknown);
 ```
 
-Without `strum`, use the always-on equivalents instead: `to_string()` /
-`as_wire()` for the wire string, `from_wire()` for **strict** parsing, and
-`iter_known()` for iteration over the schema-defined variants.
+`TEXT[]` columns take a `Vec<&str>` built the same way.
 
-### Unknown Variant
+**Reading an identifier back validates it.** `MaloId`'s `FromStr` runs the same
+check-digit test as `MaloId::new`, so a malformed value already in the table
+surfaces as an error rather than as a silently accepted bad ID.
 
-All enums include a catch-all `Unknown` variant (serializes as `"UNKNOWN"`)
-that captures unrecognised values for forward-compatibility.
-
-### Error Handling
+**Reading an enum back is strict or lenient — your choice, at the call site.**
+Every generated enum implements `FromStr`, with no feature needed. It accepts
+exactly the wire values the schema version defines, the same as `from_wire`, and
+rejects anything else — including `"UNKNOWN"`, which is the catch-all's own
+spelling rather than a value — with `rubo4e::error::UnknownVariant`:
 
 ```rust
+use rubo4e::error::UnknownVariant;
+
 match "INVALID_SPARTE".parse::<Sparte>() {
-    Err(strum::ParseError::VariantNotFound) => { /* handle */ }
-    Ok(sparte) => { /* ... */ }
+    Err(UnknownVariant { value, .. }) => { /* `value` is the rejected string */ }
+    Ok(sparte) => { /* … */ }
 }
 ```
+
+`Deserialize`, by contrast, maps an unrecognised string to `Unknown`. A column
+holds what your application wrote, so strict is usually right there; use
+`from_wire(s).unwrap_or(E::Unknown)` where rows may come from a newer schema
+version.
+
+To keep a `CHECK (col IN (...))` constraint in step with an enum, generate or test
+it from `VARIANTS` — see
+[Schema Versioning](@/docs/versioning.md#what-pinning-does-and-does-not-buy-you) for a drift
+guard that does exactly that.
 
 ## proptest — Property Testing
 
@@ -278,11 +181,9 @@ proptest! {
 }
 ```
 
-Deriving the check digit rather than reimplementing it is the point. BDEW §8.1
-weights **odd** positions by 1 and **even** positions by 2 and sums the products
-whole — it is not Luhn, which halves the alphabet by reducing any product ≥ 10 by
-9, and a strategy built on Luhn generates strings `MaloId::new` rejects. The same
-shape works for every identifier that has a `from_base` or a `from_prefix`.
+Derive the check digit with `from_base` / `from_prefix` rather than
+reimplementing it: BDEW §8.1 is not Luhn, and a Luhn-based strategy generates
+strings `MaloId::new` rejects.
 
 See `tests/proptest_roundtrips.rs` in the `rubo4e` source for complete reference
 strategy implementations for all identifier types, enum variants, and date fields.
@@ -315,17 +216,42 @@ struct MyRecord {
 }
 ```
 
-Both submodules use a proper `Visitor` pattern: `visit_str` borrows from the input
-without heap allocation.  `opt_date_serde::deserialize` uses `deserialize_option`
-so that JSON `null` maps to `None` without constructing an intermediate `String`.
+JSON `null` maps to `None`; neither deserializer allocates.
 
 ## convenience — Ergonomic Helpers on Generated Types
 
-**Feature flag:** `versioned` + `time`  
+**Feature flag:** `versioned`, plus `time` for date accessors and `decimal` for amounts  
 **Module:** `rubo4e::convenience`
 
-Hand-written extension methods on generated BO4E types — useful accessor shortcuts
-that keep application code concise:
+Hand-written accessors on generated types.
+
+### Amounts and invoices
+
+```rust
+use rubo4e::prelude::*;   // BetragExt, MengeExt, PreisExt, PreisstaffelSliceExt
+
+// Option<Com> → Option<Decimal>, instead of `.as_ref().and_then(|b| b.wert)`.
+let net  = pos.gesamtpreis.wert_decimal();       // BetragExt
+let qty  = pos.positions_menge.wert_decimal();   // MengeExt
+let unit = pos.einzelpreis.wert_decimal();       // PreisExt
+
+// Rechnung
+let net   = rechnung.gesamtnetto_decimal();      // also gesamtsteuer_, gesamtbrutto_, zu_zahlen_,
+let adv   = rechnung.vorauszahlungen_summe();    //   rabatt_netto_, zukuenftiger_abschlag_decimal()
+let due   = rechnung.faelligkeitsdatum_date();
+let start = rechnung.period_start();             // and period_end()
+if rechnung.is_storno() { /* … */ }              // and is_original(); false when absent
+for pos in rechnung.positions() { /* … */ }
+
+// Rechnungsposition — delivery period from lieferungszeitraum
+let von = pos.lieferung_von_date();
+let in_period = pos.lieferungszeitraum_contains(date!(2026-10-01));
+```
+
+`PreisstaffelSliceExt::select_for(value)` picks a price tier, including BO4E's rule
+that a value between two tiers *"rutscht in die obere Zone"*.
+
+### Periods and validity
 
 ```rust
 use rubo4e::v202607::{Rechnung, PreisblattNetznutzung, Zeitraum};
@@ -349,7 +275,7 @@ match p.validity() {
     (None, None)             => println!("no validity stated"),
 }
 
-// Zeitraum — range accessors (also works for all 18+ types with gueltigkeit)
+// Zeitraum — range accessors (every `gueltigkeit` field is a Zeitraum)
 let z: Zeitraum = todo!();
 let range   = z.as_inclusive_range();  // Option<RangeInclusive<Date>>  — both bounds stated
 let bounds  = z.bounds();              // (Option<Date>, Option<Date>)  — either may be open
@@ -358,14 +284,18 @@ let active  = z.contains(some_date);   // bool                          — end 
 let dauer   = z.duration();            // Option<Result<time::Duration, _>>
 ```
 
-**Both dates are inclusive**, as BO4E states on the fields themselves:
-*"Enddatum des betrachteten Zeitraums ist **inklusiv**"*. The schema gives
-`'2025-01-01'` as the example for `startdatum` *and* `enddatum`, so
-`start == end` is a valid one-day period.
+**Interval conventions are not uniform in BO4E:**
 
-`as_inclusive_range` returns a `RangeInclusive<Date>` rather than a tuple: the
-type carries the convention, so `range.contains(&d)` is right by construction and
-there is no `start..end` / `start..=end` decision to get wrong.
+| Kind | Interval |
+|---|---|
+| `date-time` pairs (`vertragsbeginn`/`vertragsende`, `von`/`bis`) | `[start, end)` |
+| `Zeitraum`'s **date** pair | `[start, end]` — *"Enddatum … ist inklusiv"* |
+| `Zeitraum`'s **time** pair and **instant** range | `[start, end)` |
+| price-tier bounds (`staffelgrenzeVon`/`Bis`) | `[von, bis]`, plus the gap rule above |
+
+`start == end` is a valid one-day `Zeitraum`. `as_inclusive_range` returns a
+`RangeInclusive<Date>` so the convention travels with the value.
+`tests/interval_conventions.rs` checks each convention against the schema.
 
 ### The three fields that stay `String`, and how to read them
 
@@ -384,17 +314,10 @@ let end = z.enduhrzeit_parsed();
 let switch = umschaltzeit.umschaltzeit_parsed();
 ```
 
-**`duration()`** refuses `P1Y` and `P1M` rather than approximating them: a year
-is 365 or 366 days and a month 28 to 31, so converting either without a start
-date is a guess. Weeks and below are exact. See
+**`duration()`** refuses `P1Y` and `P1M` (their length depends on a start date);
+weeks and below are exact. See
 [`iso8601_duration`](https://docs.rs/rubo4e/latest/rubo4e/iso8601_duration/).
 
-**The time-of-day accessors** return the UTC offset separately because `time`
-has no offset-bearing time-of-day type — `Time` carries no zone and
-`OffsetDateTime` demands a date. The offset is load-bearing: a Zählzeit window
-or a Doppeltarif switch written `06:00:00+01:00` is a different wall-clock
-moment in summer than in winter. It is `Option`, not defaulted to UTC, because
-BO4E does not require one and "local time, zone not stated" is a different claim.
-
-Note that these two use the **opposite** convention to the date pair on the same
-type: `startuhrzeit` is inclusive and `enduhrzeit` **exclusive**.
+**The time-of-day accessors** return the UTC offset separately, because `time` has
+no offset-bearing time-of-day type. It is an `Option`, not defaulted to UTC:
+BO4E does not require one.

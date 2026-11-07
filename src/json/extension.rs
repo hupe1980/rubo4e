@@ -8,9 +8,7 @@
 
 use serde_json::Value;
 
-use super::limits::{
-    budget_max_fields_per_struct, charge_extension_bytes, trace_limit_violation, LimitKind,
-};
+use super::limits::{budget_max_fields_per_struct, charge_extension_bytes};
 use super::sealed;
 
 /// Approximate encoded size of `value`, used to charge the extension byte budget.
@@ -275,22 +273,12 @@ impl<'de> serde::Deserialize<'de> for LimitedExtensionMap {
                     // Reject oversized keys before they enter the IndexMap to prevent
                     // memory exhaustion from adversarial payloads with huge key strings.
                     if key.len() > MAX_EXTENSION_KEY_LEN {
-                        trace_limit_violation(
-                            LimitKind::ExtensionKeyLen,
-                            key.len(),
-                            MAX_EXTENSION_KEY_LEN,
-                        );
                         return Err(serde::de::Error::custom(format!(
                             "extension field key too long: {} bytes exceeds limit {MAX_EXTENSION_KEY_LEN}",
                             key.len()
                         )));
                     }
                     if map.len() >= field_cap {
-                        trace_limit_violation(
-                            LimitKind::ExtensionFieldCount,
-                            map.len() + 1,
-                            field_cap,
-                        );
                         return Err(serde::de::Error::custom(format!(
                             "extension field count exceeds the limit of {field_cap} \
                              — rejecting payload to prevent unbounded memory growth"
@@ -303,7 +291,6 @@ impl<'de> serde::Deserialize<'de> for LimitedExtensionMap {
                     // whole tree has been built.
                     let cost = key.len() + estimated_json_value_bytes(&value);
                     if let Err((requested, remaining)) = charge_extension_bytes(cost) {
-                        trace_limit_violation(LimitKind::ExtensionValueBytes, requested, remaining);
                         return Err(serde::de::Error::custom(format!(
                             "extension value budget exceeded: field {key:?} needs {requested} \
                              bytes but only {remaining} remain in this call's allowance"

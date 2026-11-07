@@ -181,28 +181,22 @@ period, not an empty one. The accessors in `rubo4e::convenience` read the
 interval the same way — `Zeitraum::contains` includes both bounds, and
 `whole_days()` counts a one-day period as 1 and January as 31.
 
-Note the contrast with the two rules above it: `vertragsbeginn`/`vertragsende`
-are `date-time` and BO4E declares *that* end **exclusive**, which is why
-`Vertrag` requires a strict `<` and `Zeitraum` does not. The same release uses
-three interval conventions; `tests/interval_conventions.rs` reads each one out of
-the committed schema and checks it against the code, so a release that flips one
-fails CI rather than an invoice.
+`vertragsbeginn`/`vertragsende` are `date-time`, and BO4E declares *that* end
+**exclusive**, which is why `Vertrag` requires a strict `<` and `Zeitraum` does
+not. `tests/interval_conventions.rs` reads each convention out of the committed
+schema and checks it against the code.
 
 **Zeitraum, third mode** (all four boundary fields present):
 ```
 start_instant < end_instant   (strict — equal encloses no time)
 ```
 
-The same struct, the opposite rule, and both come straight out of the schema:
-`startuhrzeit` is *"im betrachteten Zeitraum **inklusiv**"* and `enduhrzeit`
-*"**exklusiv**"*, so an instant range is `[start, end)` and a start at or after
-the end covers nothing. The date check cannot see it, because both instants can
-fall on the same date — which is exactly the shape every quarter-hourly
-`Zeitreihenwert` has. See [Time Series & Units](@/docs/timeseries.md).
+`startuhrzeit` is *"inklusiv"* and `enduhrzeit` *"exklusiv"*, so an instant range
+is `[start, end)`. Both instants can fall on the same date, so the date check
+alone cannot see this. See [Time Series & Units](@/docs/timeseries.md).
 
-An unparsable `startuhrzeit` is **not** reported here: rejecting it would make
-`.validate()` answer a question about string syntax that the schema states no rule
-for. Read it through `startuhrzeit_parsed()` and decide there.
+An unparsable `startuhrzeit` is **not** reported here — the schema states no
+syntax rule for it. Read it through `startuhrzeit_parsed()` and decide there.
 
 Additionally, a `Zeitraum` must have at least one temporal attribute set (`dauer`,
 `startdatum`, `enddatum`, `startuhrzeit`, or `enduhrzeit`). A completely empty
@@ -285,20 +279,15 @@ There are three separate questions, and they need three separate answers:
 | Does it use a **value** BO4E does not define? | `Bo4eStrict::ensure_known_enums()` |
 | Does it use a **field** BO4E does not define? | `Bo4eExtensions::ensure_no_extension_data()` |
 
-The third is documented in full under
-[Serialization](@/docs/serialization.md#a-decode-does-not-validate-field-names),
-along with why a decode round-trip cannot answer it and why constructing values
-typed is better than any of the three.
+See [Strict enums](@/docs/serialization.md#strict-enums) and
+[A decode does not validate field names](@/docs/serialization.md#a-decode-does-not-validate-field-names).
 
 ## Conformance rules vs. quality rules
 
 `.validate()` runs **only rules traceable to a sentence of the BO4E schema**, so
 it answers *"does this conform to BO4E"* — a claim you can make about a document
-a **counterparty** sent. A rule this crate merely thought sensible would turn
-that into *"…and satisfies `rubo4e`"*, and `Validated::new` is all-or-nothing, so
-there would be no way to opt out.
-
-The crate's own judgements therefore live in a separate module.
+a counterparty sent. The crate's own judgements live in a separate module you
+call by name.
 
 ### Opt-in quality rules
 
@@ -325,7 +314,7 @@ rechnung.validate()?;   // conformance
 
 // Typically on documents you produce, or as a warning on ones you receive.
 if let Err(e) = quality::rechnung_totals_are_complete(&rechnung) {
-    tracing::warn!(%e, "invoice states two of three totals");
+    eprintln!("warning: {e}");   // e.g. two of three totals stated
 }
 ```
 
@@ -393,8 +382,6 @@ if let Err(report) = vertrag.validate() {
 }
 ```
 
-Both approaches collect all constraint violations simultaneously — useful for
-form-validation style responses where every error should be shown at once.
 
 ### `Validated<T>` — type-level proof of validity
 

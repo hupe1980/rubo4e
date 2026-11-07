@@ -1,6 +1,6 @@
 use anyhow::Result;
 use heck::ToUpperCamelCase;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, HashSet};
 
 use crate::ast::{EnumNode, Field, FieldType, PrimitiveType, SchemaNode, StructKind, StructNode};
 use crate::naming::{needs_non_camel_case_allow, screaming_to_camel};
@@ -190,14 +190,10 @@ fn emit_any_bo(bos: &[BoDispatch]) -> String {
     //
     // This must not re-parse the input with `serde_json::from_str`.  Doing so
     // discards whatever deserializer the caller handed us, and the crate wraps
-    // that deserializer with the two things `AnyBo` most needs:
-    //
-    //   * the snake_case ↔ German key transform — bypassing it made
-    //     `from_json_snake_case` return `Ok` with every typed field empty and the
-    //     values diverted into `_additional` (silent data loss);
-    //   * the nesting-depth limiter — bypassing it made
-    //     `from_json_german_hardened`'s `max_nesting_depth` silently unenforced,
-    //     since a `RawValue` capture is only one level deep to the wrapper.
+    // that deserializer with what `AnyBo` most needs: the nesting-depth
+    // limiter — bypassing it made
+    // `from_json_german_hardened`'s `max_nesting_depth` silently unenforced,
+    // since a `RawValue` capture is only one level deep to the wrapper.
     //
     // Buffering into a `serde_json::Value` costs an intermediate tree, which the
     // old `Box<RawValue>` capture avoided.  That is the price of routing through
@@ -411,147 +407,7 @@ pub fn emit_mod_rs(nodes: &[SchemaNode], _schema_version: &str) -> Result<String
     format_source(s)
 }
 
-// ─── Wire-key ↔ snake_case map emission ──────────────────────────────────────
-
-/// Emits `src/generated/key_map.rs` — the exact, bidirectional mapping between
-/// BO4E wire property names (German camelCase) and the Rust snake_case field
-/// names the generator derives from them.
-///
-/// A table rather than a heuristic, because the reverse direction has no
-/// algorithmic inverse: `hoechstpreis_ht` could come from `hoechstpreisHt` or
-/// `hoechstpreisHT`, and `a` from `a` or `A` — and BO4E uses all of those forms.
-/// The generator knows both names for every field, so it emits the mapping
-/// directly; lookups are exact and allocation-free.
-///
-/// # What is excluded
-///
-/// - Pairs whose two sides are identical — the lookup falls through to the
-///   identity, so storing them would only bloat the table.
-/// - Underscore-prefixed wire keys (`_typ`, `_version`, `_id`). These are BO4E
-///   metadata keys that stay verbatim in every output mode, so they must not be
-///   rewritten to their Rust field names (`typ`, `version`, `id`).
-pub fn emit_key_map(nodes: &[SchemaNode]) -> Result<String> {
-    // BTreeMap keeps the emitted arrays sorted, which the runtime binary search
-    // relies on and which keeps codegen output stable across platforms.
-    let mut wire_to_snake: BTreeMap<&str, &str> = BTreeMap::new();
-    for node in nodes {
-        let Some(fields) = node.as_struct().map(|n| &n.fields) else {
-            continue;
-        };
-        for f in fields {
-            if f.name == f.rust_name || f.name.starts_with('_') {
-                continue;
-            }
-            wire_to_snake.insert(&f.name, &f.rust_name);
-        }
-    }
-
-    // The reverse direction must be a function too: two distinct wire keys that
-    // collapse onto the same snake name would make `from_json_snake_case`
-    // ambiguous. Fail generation rather than emit a table that silently picks one.
-    let mut snake_to_wire: BTreeMap<&str, &str> = BTreeMap::new();
-    for (wire, snake) in &wire_to_snake {
-        if let Some(previous) = snake_to_wire.insert(snake, wire) {
-            anyhow::bail!(
-                "ambiguous snake_case key map: wire names {previous:?} and {wire:?} both map to \
-                 {snake:?}; from_json_snake_case could not decide which field to fill"
-            );
-        }
-    }
-
-    // Every key the schema *defines*, in both spellings — not just the pairs that
-    // differ.  `key_transform` needs it to tell a schema field from extension
-    // data: the value under a key that is not in here is a free-form JSON blob
-    // whose own keys belong to whoever wrote them, and must not be renamed.
-    //
-    // The table is keyed on the name alone, because that is all a streaming key
-    // transform has: it renames keys as the parser yields them, long before serde
-    // decides which struct they belong to.
-    //
-    // That is enough to protect *extension* data, which is the round-trip promise
-    // — an unknown key is unknown under any struct.  It is not enough for a
-    // free-form field the schema *does* define: `ZusatzAttribut.wert` holds
-    // arbitrary JSON, but `wert` is also `Betrag`'s decimal and `Messwert`'s
-    // nested COM, so the name cannot be excluded without breaking the latter.
-    // `key_transform`'s module docs state that limitation; the check below fails
-    // generation if a release ever adds a free-form field whose name is *not*
-    // shared, at which point excluding it becomes both possible and worthwhile.
-    let mut known_keys: BTreeSet<&str> = BTreeSet::new();
-    let mut free_form: Vec<(&str, &str)> = Vec::new();
-    for node in nodes {
-        let Some(st) = node.as_struct() else { continue };
-        for f in &st.fields {
-            if f.field_type == FieldType::JsonValue {
-                free_form.push((&st.name, &f.name));
-            }
-            known_keys.insert(&f.name);
-            known_keys.insert(&f.rust_name);
-        }
-    }
-    for (owner, name) in &free_form {
-        let shared = nodes
-            .iter()
-            .filter_map(SchemaNode::as_struct)
-            .flat_map(|st| st.fields.iter().map(move |f| (st, f)))
-            .any(|(st, f)| {
-                f.name == *name && holds_nested_object(&f.field_type) && st.name != *owner
-            });
-        anyhow::ensure!(
-            shared,
-            "{owner}.{name} is free-form JSON and no other schema field of that name holds a \
-             nested object, so the key transform could now leave its contents alone. Drop \
-             {name:?} from KNOWN_FIELD_KEYS and update the limitation note in \
-             `src/json/key_transform.rs`."
-        );
-    }
-
-    let mut s = String::from(
-        "// @generated — do not edit by hand.\n\
-         // This file is maintained by the code generator (`just generate`).\n\n\
-         //! Exact BO4E wire-key ↔ Rust snake_case field-name mapping.\n\
-         //!\n\
-         //! Used by `crate::json::key_transform` to convert JSON keys for\n\
-         //! `to_json_snake_case` / `from_json_snake_case`. Every table is sorted by\n\
-         //! its first element so lookups can binary-search, and every entry is\n\
-         //! `&'static str`, so a hit never allocates.\n\
-         //!\n\
-         //! Only pairs whose two sides differ are listed in the two mapping tables;\n\
-         //! any key absent from them maps to itself. Underscore-prefixed BO4E\n\
-         //! metadata keys (`_typ`, `_version`, `_id`) are deliberately absent so they\n\
-         //! survive verbatim in every mode.\n\
-         //!\n\
-         //! `KNOWN_FIELD_KEYS` is the separate question of whether a key is a schema\n\
-         //! field *at all*, which is what stops the transform from descending into\n\
-         //! somebody else's JSON.\n\n",
-    );
-
-    s.push_str("/// BO4E wire (camelCase) → Rust snake_case, sorted by wire name.\n");
-    s.push_str("pub(crate) static WIRE_TO_SNAKE: &[(&str, &str)] = &[\n");
-    for (wire, snake) in &wire_to_snake {
-        s.push_str(&format!("    ({wire:?}, {snake:?}),\n"));
-    }
-    s.push_str("];\n\n");
-
-    s.push_str("/// Rust snake_case → BO4E wire (camelCase), sorted by snake name.\n");
-    s.push_str("pub(crate) static SNAKE_TO_WIRE: &[(&str, &str)] = &[\n");
-    for (snake, wire) in &snake_to_wire {
-        s.push_str(&format!("    ({snake:?}, {wire:?}),\n"));
-    }
-    s.push_str("];\n\n");
-
-    s.push_str("/// Every key the BO4E schema defines, in both spellings, sorted.\n");
-    s.push_str("///\n");
-    s.push_str("/// A key **absent** from this list is extension data (or a free-form\n");
-    s.push_str("/// `JsonValue` field), so its value is somebody else's JSON and the key\n");
-    s.push_str("/// transform must not descend into it.\n");
-    s.push_str("pub(crate) static KNOWN_FIELD_KEYS: &[&str] = &[\n");
-    for key in &known_keys {
-        s.push_str(&format!("    {key:?},\n"));
-    }
-    s.push_str("];\n");
-
-    format_source(s)
-}
+// ─── Field helpers ────────────────────────────────────────────────────────────
 
 /// Whether a field's type has validation rules of its own, and so should be
 /// dived into by `garde`.
@@ -565,19 +421,6 @@ fn field_carries_validation(ft: &FieldType) -> bool {
         FieldType::Identifier(_) | FieldType::Bo(_) | FieldType::Com(_) => true,
         FieldType::Array(inner) => field_carries_validation(inner),
         FieldType::BoEnum(_) | FieldType::Primitive(_) | FieldType::JsonValue => false,
-    }
-}
-
-/// Whether a value of this type is a JSON object (or an array of them), i.e.
-/// whether it has keys the transform would rename.
-fn holds_nested_object(ft: &FieldType) -> bool {
-    match ft {
-        FieldType::Bo(_) | FieldType::Com(_) => true,
-        FieldType::Array(inner) => holds_nested_object(inner),
-        FieldType::Identifier(_)
-        | FieldType::BoEnum(_)
-        | FieldType::Primitive(_)
-        | FieldType::JsonValue => false,
     }
 }
 
@@ -1679,10 +1522,8 @@ fn emit_enum(en: &EnumNode, names: &DiscriminantNames) -> Result<String> {
     // derived `Ord` on a caller's struct need.  The doc comment below says so.
     s.push_str("#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]\n");
     s.push_str("#[cfg_attr(feature = \"serde\", derive(serde::Serialize, serde::Deserialize))]\n");
-    // `Display` and `AsRef<str>` are emitted as always-on hand-written impls below
-    // (via `as_wire`), so they are NOT derived from strum here — deriving both would
-    // collide.  strum remains optional for `FromStr`, iteration, and `&'static str`.
-    s.push_str("#[cfg_attr(feature = \"strum\", derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr))]\n");
+    // `Display`, `AsRef<str>` and `FromStr` are emitted as always-on hand-written
+    // impls below, all over `as_wire` / `from_wire`.
     s.push_str("#[cfg_attr(feature = \"schemars\", derive(schemars::JsonSchema))]\n");
     s.push_str("#[cfg_attr(feature = \"utoipa\", derive(utoipa::ToSchema))]\n");
 
@@ -1756,13 +1597,8 @@ fn emit_enum(en: &EnumNode, names: &DiscriminantNames) -> Result<String> {
             }
         }
         // Always emit serde(rename) so the serialized value is the canonical JSON string.
-        // Also emit strum(serialize) so strum::Display / AsRef / EnumString
-        // produce the same canonical string as serde — not the Rust variant name.
         s.push_str(&format!(
             "    #[cfg_attr(feature = \"serde\", serde(rename = \"{wire}\"))]\n"
-        ));
-        s.push_str(&format!(
-            "    #[cfg_attr(feature = \"strum\", strum(serialize = \"{wire}\"))]\n"
         ));
         s.push_str(&format!("    {rust},\n"));
     }
@@ -1776,16 +1612,12 @@ fn emit_enum(en: &EnumNode, names: &DiscriminantNames) -> Result<String> {
     // rather than the Rust identifier "Unknown".  Both attributes can coexist: `other`
     // is deserialization-only and `rename` applies to serialization.
     s.push_str("    #[cfg_attr(feature = \"serde\", serde(other, rename = \"UNKNOWN\"))]\n");
-    // Use \"UNKNOWN\" so strum::Display is consistent with the SCREAMING_SNAKE_CASE
-    // convention of all other variants (\"Unknown\" was the only variant
-    // that did not match the BO4E SCREAMING_SNAKE_CASE serialization convention).
-    s.push_str("    #[cfg_attr(feature = \"strum\", strum(serialize = \"UNKNOWN\"))]\n");
     s.push_str("    Unknown,\n");
 
     s.push_str("}\n");
 
     // Feature-independent introspection & strict-parsing surface.  Emitted for
-    // every enum without requiring `strum`, and mirrored by the `Bo4eEnum` trait
+    // every enum without any optional feature, and mirrored by the `Bo4eEnum` trait
     // impl below for generic use.  Provides strict `from_wire` and stable
     // `VARIANTS` / `COUNT` for drift-guarding SQL CHECK lists.
     let enum_name = &en.name;
@@ -1827,8 +1659,8 @@ impl {enum_name} {{
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`{enum_name}::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[{variants_list}];
 
     /// Number of schema-defined variants (equal to `VARIANTS.len()`), excluding the
@@ -1839,7 +1671,6 @@ impl {enum_name} {{
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`{enum_name}::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -1864,9 +1695,9 @@ impl {enum_name} {{
 
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`{enum_name}::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`{enum_name}::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -1898,9 +1729,9 @@ impl {enum_name} {{
     }}
 }}
 
-// `Display` / `AsRef<str>` — always available (no `strum` needed), yielding the
-// canonical BO4E wire string.  This gives non-`strum` builds ergonomic printing
-// and `&str` access, and lets the sqlx encode path avoid a `serde_json` round-trip.
+// `Display` / `AsRef<str>` / `FromStr` — always available, over the canonical
+// BO4E wire string.  `FromStr` is strict like `from_wire`; read leniently with
+// `Deserialize` or `from_wire(s).unwrap_or(Self::Unknown)`.
 impl std::fmt::Display for {enum_name} {{
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{
         f.write_str(self.as_wire())
@@ -1909,6 +1740,15 @@ impl std::fmt::Display for {enum_name} {{
 impl AsRef<str> for {enum_name} {{
     fn as_ref(&self) -> &str {{
         self.as_wire()
+    }}
+}}
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`{enum_name}::from_wire`].
+impl std::str::FromStr for {enum_name} {{
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {{
+        Self::from_wire(s)
     }}
 }}
 
@@ -1944,62 +1784,7 @@ impl crate::Bo4eStrict for {enum_name} {{
 "#
     ));
 
-    // SQLx impls for PostgreSQL.  Both directions go through the `as_wire` /
-    // `from_wire` pair, which is available without any optional dependency — so
-    // these need only the `sqlx` feature, not `json`.
-    let enum_name = &en.name;
-    s.push_str(&format!(
-        r#"
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for {enum_name} {{
-    fn type_info() -> sqlx::postgres::PgTypeInfo {{
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }}
-}}
-
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for {enum_name} {{
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {{
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }}
-}}
-
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`{enum_name}::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`{enum_name}::from_wire`] on a `String` column, or check
-/// [`{enum_name}::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for {enum_name} {{
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {{
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }}
-}}
-
-/// Lets `Vec<{enum_name}>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for {enum_name} {{
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {{
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
-    }}
-}}
-"#
-    ));
-
-    // Proptest Arbitrary impl — samples from the feature-independent
-    // known-variant table, so it needs no `strum`.
+    // Proptest Arbitrary impl — samples from the known-variant table.
     s.push_str(&format!(
         r#"
 #[cfg(test)]

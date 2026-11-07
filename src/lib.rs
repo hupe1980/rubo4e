@@ -18,12 +18,8 @@
 //! | `builder`      |         | `typed-builder` derives with `setter(into)` — accepts both `T` and `Option<T>`  |
 //! | `validate`     |         | `garde` validation                                             |
 //! | `schemars`     |         | JSON Schema generation                                         |
-//! | `sqlx`         |         | `sqlx` type integrations                                       |
 //! | `utoipa`       |         | `utoipa` OpenAPI integrations                                  |
-//! | `strum`        |         | Enum iteration and string conversion                           |
 //! | `versioned`    |         | Expose the versioned schema module (`v202607`)                 |
-//! | `tracing`      |         | Structured diagnostics via the `tracing` crate                 |
-//! | `metrics`      |         | Optional export hooks via the `metrics` crate                  |
 //!
 //! ## Where to start
 //!
@@ -82,8 +78,8 @@ pub mod identifiers;
 
 pub mod lokationsbuendel;
 
-/// JSON serialization helpers: `json::Bo4eJsonExt` with `to_json_german()`,
-/// `to_json_snake_case()`, and `to_json_canonical()`.
+/// JSON serialization helpers: `json::Bo4eJsonExt` with `to_json_german()` and
+/// `to_json_canonical()`.
 #[cfg(feature = "json")]
 #[cfg_attr(docsrs, doc(cfg(feature = "json")))]
 pub mod json;
@@ -158,9 +154,7 @@ pub mod iso8601_duration;
 /// Decimal deserialization, and what BO4E's two spellings of a number cost.
 ///
 /// BO4E-python writes `"wert": "119.00"`, go-bo4e writes `"wert": 119.00`.
-/// Both are read; only the string spelling is exact. See the module docs, and
-/// [`decimal_serde::decimal_from_json_number_count`] for the counter that tells
-/// you which one your producers use.
+/// Both are read; only the string spelling is exact. See the module docs.
 #[cfg(feature = "serde")]
 #[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
 pub mod decimal_serde;
@@ -172,13 +166,7 @@ pub mod decimal_serde;
 pub mod strict;
 
 // Generator output.  Run `just generate` to populate or refresh it.
-//
-// This holds two independently gated things: the versioned schema modules
-// (`versioned`) and the wire-key ↔ snake_case map the JSON key transforms need
-// (`json`).  Neither feature implies the other, so the module is compiled when
-// either is on and its contents are gated individually in the generated
-// `mod.rs`.
-#[cfg(any(feature = "versioned", feature = "json"))]
+#[cfg(feature = "versioned")]
 #[allow(missing_docs)]
 mod generated;
 
@@ -406,10 +394,10 @@ pub mod bo4e_component_sealed {
 /// Uniform introspection & strict-parsing surface implemented by **every**
 /// generated BO4E enum (`Zaehlertyp`, `Marktrolle`, `BdewArtikelnummer`, …).
 ///
-/// Every BO4E enum carries an `Unknown` catch-all, so the `serde` / `FromStr`
-/// path never fails on an unrecognized wire value — right for forward
-/// compatibility, wrong at an ingest boundary. These members close that gap
-/// **without the `strum` feature**.
+/// Every BO4E enum carries an `Unknown` catch-all, so the `serde` path never
+/// fails on an unrecognized wire value — right for forward compatibility, wrong
+/// at an ingest boundary. `from_wire` (and `FromStr`, which every enum
+/// implements the same way) closes that gap.
 ///
 /// They are inherent methods too, so importing the trait matters only for code
 /// generic over the enum type.
@@ -418,7 +406,7 @@ pub mod bo4e_component_sealed {
 /// ```
 /// use rubo4e::{current::Zaehlertyp, Bo4eEnum};
 ///
-/// // Introspection without `strum`:
+/// // Introspection:
 /// assert_eq!(Zaehlertyp::COUNT, Zaehlertyp::VARIANTS.len());
 ///
 /// // Strict parsing at the ingest boundary:
@@ -465,8 +453,9 @@ pub trait Bo4eEnum: bo4e_enum_sealed::Sealed + Copy + Sized + 'static {
     /// [`Err`](crate::error::UnknownVariant) for any value not defined in this
     /// schema version — including the literal `"UNKNOWN"`.
     ///
-    /// This is the opt-in strict counterpart to the lenient `serde` / `FromStr`
-    /// path, which maps unrecognized values to the `Unknown` catch-all.
+    /// This is the strict counterpart to the lenient `serde` path, which maps
+    /// unrecognized values to the `Unknown` catch-all. `str::parse` behaves the
+    /// same as this.
     fn from_wire(s: &str) -> Result<Self, crate::error::UnknownVariant>;
 
     /// Returns `true` if this value is the forward-compatibility `Unknown`

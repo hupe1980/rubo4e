@@ -33,3 +33,20 @@ REVIEW.md
 REVIEW_PROMPT.md
 .DS_Store
 
+
+# Internal design notes (see concepts/README.md).
+#
+# Anchored to the repository root. These are working documents: the vision,
+# the architecture as built and as targeted, the roadmap, the decision log and
+# research on BO4E and its ecosystem. They are not a claim this crate makes to
+# its users, and nothing in the build reads them. The published tree (README,
+# site/, rustdoc) must not cite a path here.
+/concepts/
+
+# Local Spec Kit planning: one `specs/NNN-slug/` per roadmap item,
+# `.specify/` (constitution, templates, scripts) and the `/speckit-*` skills.
+# Agent guidance in CLAUDE.md points into these, so it stays local too.
+/specs/
+/.specify/
+/.claude/
+/CLAUDE.md

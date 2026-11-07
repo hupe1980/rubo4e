@@ -6,7 +6,7 @@
 //! but the wrong default at an **ingest boundary** that must reject typos, legacy
 //! codes, or values from a newer schema.
 //!
-//! The [`Bo4eStrict`](crate::Bo4eStrict) trait — implemented by every generated BO,
+//! The [`crate::Bo4eStrict`] trait — implemented by every generated BO,
 //! COM, enum, and by `AnyBo` — walks a value **recursively** and reports the
 //! JSON-path of every enum field that decoded to `Unknown`. This turns the MaKo
 //! "round-trip as validation" pattern into an actually-strict one:

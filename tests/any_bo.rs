@@ -206,43 +206,6 @@ mod any_bo_tests {
 // loses the two wrappers this crate installs: the key transform and the depth
 // limiter.
 
-/// `to_json_snake_case` → `from_json_snake_case` must round-trip through `AnyBo`.
-///
-/// Without the key transform every typed field lands in `_additional` instead,
-/// and the call returns `Ok` with an empty object rather than failing.
-#[cfg(all(feature = "versioned", feature = "json"))]
-#[test]
-fn any_bo_snake_case_round_trip_preserves_typed_fields() {
-    use rubo4e::current::{AnyBo, Marktlokation, Sparte};
-    use rubo4e::json::{Bo4eExtensionData, Bo4eJsonExt};
-
-    let malo = Marktlokation {
-        marktlokations_id: Some("51238696781".try_into().expect("valid MaLo-ID")),
-        sparte: Some(Sparte::Strom),
-        ..Default::default()
-    };
-    let any: AnyBo = malo.clone().into();
-
-    let snake = any.to_json_snake_case().expect("serialize");
-    assert!(
-        snake.contains("\"marktlokations_id\""),
-        "snake_case output should use Rust field names: {snake}"
-    );
-
-    let back = AnyBo::from_json_snake_case(&snake).expect("deserialize");
-    let AnyBo::Marktlokation(round_tripped) = back else {
-        panic!("_typ MARKTLOKATION must select the Marktlokation variant");
-    };
-
-    assert_eq!(round_tripped.marktlokations_id, malo.marktlokations_id);
-    assert_eq!(round_tripped.sparte, malo.sparte);
-    assert!(
-        !round_tripped.has_extension_data(),
-        "typed fields must not be diverted into extension data: {:?}",
-        round_tripped.extension_data()
-    );
-}
-
 /// A hardened `max_nesting_depth` must bind `AnyBo` exactly as it binds a
 /// concrete BO type.
 ///
@@ -422,24 +385,5 @@ mod hardening {
         let ok = AnyBo::from_json_german_hardened(body, JsonParseLimits::untrusted_defaults())
             .expect("an unknown _typ is preserved, not rejected");
         assert!(matches!(ok, AnyBo::Unknown { .. }));
-    }
-
-    /// The snake_case reader rewrites keys in the same pass that
-    /// deserializes them, and `AnyBo` has to see the rewritten ones or every
-    /// typed field silently lands in `_additional`.
-    #[test]
-    fn the_snake_case_key_transform_reaches_the_dispatched_type() {
-        let body = r#"{"_typ":"MARKTLOKATION","marktlokations_id":"51238696781","sparte":"STROM"}"#;
-        let any = AnyBo::from_json_snake_case_hardened(body, JsonParseLimits::untrusted_defaults())
-            .expect("snake_case reader accepts it");
-
-        let AnyBo::Marktlokation(m) = any else {
-            panic!("expected a Marktlokation");
-        };
-        assert_eq!(
-            m.marktlokations_id.as_ref().map(AsRef::as_ref),
-            Some("51238696781"),
-            "the field must land on the struct, not in _additional"
-        );
     }
 }

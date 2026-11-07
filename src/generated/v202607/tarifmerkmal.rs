@@ -1,53 +1,39 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Produktmerkmale im Zusammenhang mit der Tarifdefinition.
 #[non_exhaustive]
 pub enum Tarifmerkmal {
     #[cfg_attr(feature = "serde", serde(rename = "STANDARD"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "STANDARD"))]
     Standard,
     #[cfg_attr(feature = "serde", serde(rename = "VORKASSE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "VORKASSE"))]
     Vorkasse,
     #[cfg_attr(feature = "serde", serde(rename = "PAKET"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "PAKET"))]
     Paket,
     #[cfg_attr(feature = "serde", serde(rename = "KOMBI"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KOMBI"))]
     Kombi,
     #[cfg_attr(feature = "serde", serde(rename = "FESTPREIS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "FESTPREIS"))]
     Festpreis,
     #[cfg_attr(feature = "serde", serde(rename = "BAUSTROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BAUSTROM"))]
     Baustrom,
     #[cfg_attr(feature = "serde", serde(rename = "HAUSLICHT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "HAUSLICHT"))]
     Hauslicht,
     #[cfg_attr(feature = "serde", serde(rename = "HEIZSTROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "HEIZSTROM"))]
     Heizstrom,
     #[cfg_attr(feature = "serde", serde(rename = "ONLINE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ONLINE"))]
     Online,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Tarifmerkmal {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Tarifmerkmal::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Standard,
         Self::Vorkasse,
@@ -66,7 +52,6 @@ impl Tarifmerkmal {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Tarifmerkmal::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -97,9 +82,9 @@ impl Tarifmerkmal {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Tarifmerkmal::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Tarifmerkmal::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -147,6 +132,15 @@ impl AsRef<str> for Tarifmerkmal {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Tarifmerkmal::from_wire`].
+impl std::str::FromStr for Tarifmerkmal {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Tarifmerkmal {}
 #[cfg(feature = "versioned")]
@@ -169,48 +163,6 @@ impl crate::Bo4eStrict for Tarifmerkmal {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Tarifmerkmal {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Tarifmerkmal {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Tarifmerkmal::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Tarifmerkmal::from_wire`] on a `String` column, or check
-/// [`Tarifmerkmal::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Tarifmerkmal {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Tarifmerkmal>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Tarifmerkmal {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

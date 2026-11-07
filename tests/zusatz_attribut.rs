@@ -15,14 +15,18 @@ use rubo4e::current::{
 use rubo4e::prelude::*;
 use rubo4e::zusatz_attribut::{Namespace, NamespaceError, ZusatzAttributeExt};
 
+const HEMS: Namespace = Namespace::from_static("hems");
+const MAKO: Namespace = Namespace::from_static("mako");
+const EDMD: Namespace = Namespace::from_static("edmd");
+
 /// The generated impls must reach components as well as Geschäftsobjekte —
 /// `Adresse`, `Betrag`, `Menge` and `Zeitraum` all declare `zusatzAttribute`.
 #[test]
 fn the_accessors_reach_bos_and_coms_alike() {
     fn tag<T: ZusatzAttributeExt>(mut value: T) -> T {
-        value.set_zusatz_attribut_in(&Namespace::HEMS, "source", "household-model");
+        value.set_zusatz_attribut_in(&HEMS, "source", "household-model");
         assert_eq!(
-            value.zusatz_attribut_str_in(&Namespace::HEMS, "source"),
+            value.zusatz_attribut_str_in(&HEMS, "source"),
             Some("household-model")
         );
         value
@@ -58,20 +62,20 @@ fn the_fourteen_a_payload_survives_the_wire() {
         steuerbare_ressource_id: Some(SrId::new("C0000000011").unwrap()),
         ..Default::default()
     };
-    sr.set_zusatz_attribut_in(&Namespace::HEMS, "eebus-ski", SKI);
-    sr.set_zusatz_attribut_in(&Namespace::HEMS, "steuerungsvariante", "EMS");
-    sr.set_zusatz_attribut_in(&Namespace::MAKO, "vorgangsnummer", "V-2026-0001");
+    sr.set_zusatz_attribut_in(&HEMS, "eebus-ski", SKI);
+    sr.set_zusatz_attribut_in(&HEMS, "steuerungsvariante", "EMS");
+    sr.set_zusatz_attribut_in(&MAKO, "vorgangsnummer", "V-2026-0001");
 
     let json = sr.to_json_german().unwrap();
     assert!(json.contains(r#""name":"hems:eebus-ski""#), "{json}");
 
     let decoded = SteuerbareRessource::from_json_german(&json).unwrap();
     assert_eq!(
-        decoded.zusatz_attribut_str_in(&Namespace::HEMS, "eebus-ski"),
+        decoded.zusatz_attribut_str_in(&HEMS, "eebus-ski"),
         Some(SKI)
     );
     assert_eq!(
-        decoded.zusatz_attribut_str_in(&Namespace::MAKO, "vorgangsnummer"),
+        decoded.zusatz_attribut_str_in(&MAKO, "vorgangsnummer"),
         Some("V-2026-0001")
     );
     assert_eq!(decoded.zusatz_attribut_namespaces(), ["hems", "mako"]);
@@ -85,11 +89,11 @@ fn the_fourteen_a_payload_survives_the_wire() {
 #[test]
 fn one_namespace_can_be_stripped_before_handing_the_document_on() {
     let mut sr = SteuerbareRessource::default();
-    sr.set_zusatz_attribut_in(&Namespace::HEMS, "eebus-ski", "aaa");
-    sr.set_zusatz_attribut_in(&Namespace::MAKO, "vorgangsnummer", "V-1");
+    sr.set_zusatz_attribut_in(&HEMS, "eebus-ski", "aaa");
+    sr.set_zusatz_attribut_in(&MAKO, "vorgangsnummer", "V-1");
     sr.set_zusatz_attribut("kundennummer", "K-9");
 
-    let stripped = sr.remove_zusatz_attribute_in(&Namespace::HEMS);
+    let stripped = sr.remove_zusatz_attribute_in(&HEMS);
     assert_eq!(stripped.len(), 1);
     assert_eq!(stripped[0].name.as_deref(), Some("hems:eebus-ski"));
 
@@ -114,8 +118,7 @@ fn a_foreign_namespace_is_visible_and_preserved() {
     let malo = Marktlokation::from_json_german(json).unwrap();
 
     assert_eq!(malo.zusatz_attribut_namespaces(), ["sap", "hems"]);
-    assert!(!"sap".parse::<Namespace>().unwrap().is_registered());
-    assert_eq!(malo.zusatz_attribute_in(&Namespace::HEMS).count(), 1);
+    assert_eq!(malo.zusatz_attribute_in(&HEMS).count(), 1);
 
     // Round-tripping keeps the foreign entry byte for byte.
     let out = malo.to_json_german().unwrap();
@@ -148,7 +151,10 @@ fn an_ambiguous_prefix_is_refused() {
         Namespace::new("a:b"),
         Err(NamespaceError::ContainsSeparator)
     );
-    assert!(Namespace::from_static("hems").unwrap() == Namespace::HEMS);
+    assert_eq!(
+        Namespace::from_static("hems"),
+        Namespace::new("hems").unwrap()
+    );
 }
 
 /// `ZusatzAttribut` is the one BO4E schema that declares no `zusatzAttribute` of
@@ -163,10 +169,7 @@ fn zusatz_attribut_itself_has_no_attributes() {
         wert: Some(serde_json::Value::String("1".into())),
         ..Default::default()
     };
-    assert_eq!(
-        Namespace::HEMS.key_of(attribut.name.as_deref().unwrap()),
-        Some("x")
-    );
+    assert_eq!(HEMS.key_of(attribut.name.as_deref().unwrap()), Some("x"));
 }
 
 /// The accessors work through `AnyBo`'s inner value, so a heterogeneous stream
@@ -174,14 +177,14 @@ fn zusatz_attribut_itself_has_no_attributes() {
 #[test]
 fn any_bo_reaches_the_accessors_through_its_variant() {
     let mut vertrag = Vertrag::default();
-    vertrag.set_zusatz_attribut_in(&Namespace::EDMD, "quelle", "sap-isu");
+    vertrag.set_zusatz_attribut_in(&EDMD, "quelle", "sap-isu");
     let any: AnyBo = vertrag.into();
 
     let AnyBo::Vertrag(inner) = &any else {
         panic!("expected a Vertrag");
     };
     assert_eq!(
-        inner.zusatz_attribut_str_in(&Namespace::EDMD, "quelle"),
+        inner.zusatz_attribut_str_in(&EDMD, "quelle"),
         Some("sap-isu")
     );
 }

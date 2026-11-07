@@ -4,8 +4,9 @@ description = "Every BO4E market identifier as a validated newtype: MaLo-ID, MeL
 weight = 20
 +++
 
-`rubo4e` wraps every BO4E domain identifier in a validated newtype. This prevents
-passing an invalid ID where a valid one is required — at compile time, not at runtime.
+`rubo4e` wraps every BO4E domain identifier in a validated newtype: a value that
+exists has been validated, and one kind of ID cannot be passed where another is
+expected.
 
 All identifier types implement:
 
@@ -28,7 +29,8 @@ that is the minimum an EDIFACT encoder or decoder needs.
 All construction failures return `IdentifierError`:
 
 ```rust
-#[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum IdentifierError {
     #[error("invalid length: expected {expected}, got {actual}")]
     InvalidLength { expected: LengthExpectation, actual: usize },
@@ -47,14 +49,13 @@ pub enum IdentifierError {
 `LengthExpectation` encodes the accepted length contract:
 
 ```rust
+#[non_exhaustive]
 pub enum LengthExpectation {
     Exact(usize),
     RangeInclusive { min: usize, max: usize },
 }
 ```
 
-`Cow<'static, str>` in `InvalidFormat` allows both zero-allocation static messages
-and runtime-constructed strings that include the actual invalid data.
 
 ## BDEW check-digit procedures
 
@@ -614,11 +615,9 @@ assert!(TranchennummerId::from_value(1_000_000).is_err());
 **Source:** ISO 13616 (IBAN), ISO 9362 (BIC)
 **Checksum:** IBAN — ISO 7064 MOD-97-10. BIC — none defined by the standard.
 
-`Zahlungsinformation.iban` and `.bic` are the two fields on a BO4E invoice that
-money actually moves against, and the schema declares both as bare strings. An
-IBAN's check digits catch **every** single-character error and **every**
-transposition of adjacent characters, so leaving them unverified was the one
-obvious hole in the identifier family.
+`Zahlungsinformation.iban` and `.bic` are the fields on a BO4E invoice that money
+moves against; the schema declares both as bare strings. An IBAN's check digits
+catch **every** single-character error and **every** adjacent transposition.
 
 ```rust
 use rubo4e::identifiers::{Bic, Iban};
@@ -647,20 +646,14 @@ assert!(!bic.is_head_office());   // …and not the XXX / 8-char head office
 
 Country-specific lengths are enforced for the codes in the ISO 13616 registry, so
 a 21-character German IBAN is rejected here rather than by the bank. A country
-the crate's table does not yet list is **not** rejected on length — the registry
-grows, and a stale table should not refuse a valid IBAN — but its checksum is
+missing from the crate's table is **not** rejected on length, but its checksum is
 still verified.
 
 ### These two fields stay `String` on the generated struct
 
-Deliberately, and against the usual rule. `Zahlungsinformation` hangs off
-`Rechnung` and nothing else, so typing `iban` as a validated newtype would mean a
-**masked** IBAN — `DE89 **** **** 3000`, routine on an invoice — destroys the
-entire `Rechnung`: line items, amounts, periods and all. That is a bad trade for
-a field most consumers never read.
-
-The check is one call away instead, and it hands you an error rather than
-costing you the invoice:
+`Zahlungsinformation` hangs off `Rechnung`, so a validated newtype would make a
+**masked** IBAN — `DE89 **** **** 3000`, routine on an invoice — fail the decode
+of the entire `Rechnung`. Run the check on demand instead:
 
 ```rust
 let z: Zahlungsinformation = todo!();
@@ -673,7 +666,7 @@ match z.iban_checked() {
 ```
 
 See [Semantic Field Typing](@/docs/generator.md#semantic-field-typing) for the
-rule this is an exception to, and why.
+general rule.
 
 ## Serialization
 
@@ -683,8 +676,7 @@ All identifiers serialize as plain JSON strings (no wrapper object):
 { "marktlokationsId": "51238696781" }
 ```
 
-The `#[serde(transparent)]` equivalent is used — the newtype is invisible in the
-serialized form.
+Deserialization runs the same validation as `new`.
 
 ## Using Identifiers as Map Keys
 

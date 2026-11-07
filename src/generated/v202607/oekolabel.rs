@@ -1,62 +1,45 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Aufzählung der Labels für Öko-Strom von verschiedenen Herausgebern.
 #[non_exhaustive]
 pub enum Oekolabel {
     #[cfg_attr(feature = "serde", serde(rename = "ENERGREEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ENERGREEN"))]
     Energreen,
     #[cfg_attr(feature = "serde", serde(rename = "GASGREEN_GRUENER_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GASGREEN_GRUENER_STROM"))]
     GasgreenGruenerStrom,
     #[cfg_attr(feature = "serde", serde(rename = "GASGREEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GASGREEN"))]
     Gasgreen,
     #[cfg_attr(feature = "serde", serde(rename = "GRUENER_STROM_GOLD"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUENER_STROM_GOLD"))]
     GruenerStromGold,
     #[cfg_attr(feature = "serde", serde(rename = "GRUENER_STROM_SILBER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUENER_STROM_SILBER"))]
     GruenerStromSilber,
     #[cfg_attr(feature = "serde", serde(rename = "GRUENER_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUENER_STROM"))]
     GruenerStrom,
     #[cfg_attr(feature = "serde", serde(rename = "GRUENES_GAS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUENES_GAS"))]
     GruenesGas,
     #[cfg_attr(feature = "serde", serde(rename = "NATURWATT_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NATURWATT_STROM"))]
     NaturwattStrom,
     #[cfg_attr(feature = "serde", serde(rename = "OK_POWER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "OK_POWER"))]
     OkPower,
     #[cfg_attr(feature = "serde", serde(rename = "RENEWABLE_PLUS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "RENEWABLE_PLUS"))]
     RenewablePlus,
     #[cfg_attr(feature = "serde", serde(rename = "WATERGREEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "WATERGREEN"))]
     Watergreen,
     #[cfg_attr(feature = "serde", serde(rename = "WATERGREEN_PLUS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "WATERGREEN_PLUS"))]
     WatergreenPlus,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Oekolabel {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Oekolabel::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Energreen,
         Self::GasgreenGruenerStrom,
@@ -78,7 +61,6 @@ impl Oekolabel {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Oekolabel::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -112,9 +94,9 @@ impl Oekolabel {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Oekolabel::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Oekolabel::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -165,6 +147,15 @@ impl AsRef<str> for Oekolabel {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Oekolabel::from_wire`].
+impl std::str::FromStr for Oekolabel {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Oekolabel {}
 #[cfg(feature = "versioned")]
@@ -187,48 +178,6 @@ impl crate::Bo4eStrict for Oekolabel {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Oekolabel {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Oekolabel {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Oekolabel::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Oekolabel::from_wire`] on a `String` column, or check
-/// [`Oekolabel::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Oekolabel {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Oekolabel>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Oekolabel {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

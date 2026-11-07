@@ -1,197 +1,112 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Auflistung möglicher abzurechnender Dienstleistungen.
 #[non_exhaustive]
 pub enum Dienstleistungstyp {
     #[cfg_attr(feature = "serde", serde(rename = "DATENBEREITSTELLUNG_TAEGLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DATENBEREITSTELLUNG_TAEGLICH"))]
     DatenbereitstellungTaeglich,
     #[cfg_attr(feature = "serde", serde(rename = "DATENBEREITSTELLUNG_WOECHENTLICH"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "DATENBEREITSTELLUNG_WOECHENTLICH")
-    )]
     DatenbereitstellungWoechentlich,
     #[cfg_attr(feature = "serde", serde(rename = "DATENBEREITSTELLUNG_MONATLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DATENBEREITSTELLUNG_MONATLICH"))]
     DatenbereitstellungMonatlich,
     #[cfg_attr(feature = "serde", serde(rename = "DATENBEREITSTELLUNG_JAEHRLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DATENBEREITSTELLUNG_JAEHRLICH"))]
     DatenbereitstellungJaehrlich,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "DATENBEREITSTELLUNG_HISTORISCHE_LG")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "DATENBEREITSTELLUNG_HISTORISCHE_LG")
-    )]
     DatenbereitstellungHistorischeLg,
     #[cfg_attr(feature = "serde", serde(rename = "DATENBEREITSTELLUNG_STUENDLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DATENBEREITSTELLUNG_STUENDLICH"))]
     DatenbereitstellungStuendlich,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "DATENBEREITSTELLUNG_VIERTELJAEHRLICH")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "DATENBEREITSTELLUNG_VIERTELJAEHRLICH")
-    )]
     DatenbereitstellungVierteljaehrlich,
     #[cfg_attr(feature = "serde", serde(rename = "DATENBEREITSTELLUNG_HALBJAEHRLICH"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "DATENBEREITSTELLUNG_HALBJAEHRLICH")
-    )]
     DatenbereitstellungHalbjaehrlich,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "DATENBEREITSTELLUNG_MONATLICH_ZUSAETZLICH")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "DATENBEREITSTELLUNG_MONATLICH_ZUSAETZLICH")
-    )]
     DatenbereitstellungMonatlichZusaetzlich,
     #[cfg_attr(feature = "serde", serde(rename = "DATENBEREITSTELLUNG_EINMALIG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DATENBEREITSTELLUNG_EINMALIG"))]
     DatenbereitstellungEinmalig,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "AUSLESUNG_2X_TAEGLICH_FERNAUSLESUNG")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_2X_TAEGLICH_FERNAUSLESUNG")
-    )]
     Auslesung2XTaeglichFernauslesung,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_TAEGLICH_FERNAUSLESUNG"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_TAEGLICH_FERNAUSLESUNG")
-    )]
     AuslesungTaeglichFernauslesung,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_MANUELL_MSB"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AUSLESUNG_MANUELL_MSB"))]
     AuslesungManuellMsb,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_MONATLICH_FERNAUSLESUNG"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_MONATLICH_FERNAUSLESUNG")
-    )]
     AuslesungMonatlichFernauslesung,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_JAEHRLICH_FERNAUSLESUNG"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_JAEHRLICH_FERNAUSLESUNG")
-    )]
     AuslesungJaehrlichFernauslesung,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_MDE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AUSLESUNG_MDE"))]
     AuslesungMde,
     #[cfg_attr(feature = "serde", serde(rename = "ABLESUNG_MONATLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLESUNG_MONATLICH"))]
     AblesungMonatlich,
     #[cfg_attr(feature = "serde", serde(rename = "ABLESUNG_VIERTELJAEHRLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLESUNG_VIERTELJAEHRLICH"))]
     AblesungVierteljaehrlich,
     #[cfg_attr(feature = "serde", serde(rename = "ABLESUNG_HALBJAEHRLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLESUNG_HALBJAEHRLICH"))]
     AblesungHalbjaehrlich,
     #[cfg_attr(feature = "serde", serde(rename = "ABLESUNG_JAEHRLICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLESUNG_JAEHRLICH"))]
     AblesungJaehrlich,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_FERNAUSLESUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AUSLESUNG_FERNAUSLESUNG"))]
     AuslesungFernauslesung,
     #[cfg_attr(feature = "serde", serde(rename = "ABLESUNG_ZUSAETZLICH_MSB"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLESUNG_ZUSAETZLICH_MSB"))]
     AblesungZusaetzlichMsb,
     #[cfg_attr(feature = "serde", serde(rename = "ABLESUNG_ZUSAETZLICH_KUNDE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABLESUNG_ZUSAETZLICH_KUNDE"))]
     AblesungZusaetzlichKunde,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "AUSLESUNG_FERNAUSLESUNG_ZUSAETZLICH_MSB")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_FERNAUSLESUNG_ZUSAETZLICH_MSB")
-    )]
     AuslesungFernauslesungZusaetzlichMsb,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_MOATLICH_FERNAUSLESUNG"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_MOATLICH_FERNAUSLESUNG")
-    )]
     AuslesungMoatlichFernauslesung,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "AUSLESUNG_STUENDLICH_FERNAUSLESUNG")
-    )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_STUENDLICH_FERNAUSLESUNG")
     )]
     AuslesungStuendlichFernauslesung,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "AUSLESUNG_TEMPERATURMENGENUMWERTER")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_TEMPERATURMENGENUMWERTER")
-    )]
     AuslesungTemperaturmengenumwerter,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_ZUSTANDSMENGENUMWERTER"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_ZUSTANDSMENGENUMWERTER")
-    )]
     AuslesungZustandsmengenumwerter,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_SYSTEMMENGENUMWERTER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AUSLESUNG_SYSTEMMENGENUMWERTER"))]
     AuslesungSystemmengenumwerter,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_VORGANG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AUSLESUNG_VORGANG"))]
     AuslesungVorgang,
     #[cfg_attr(feature = "serde", serde(rename = "AUSLESUNG_KOMPAKTMENGENUMWERTER"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AUSLESUNG_KOMPAKTMENGENUMWERTER")
-    )]
     AuslesungKompaktmengenumwerter,
     #[cfg_attr(feature = "serde", serde(rename = "SPERRUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SPERRUNG"))]
     Sperrung,
     #[cfg_attr(feature = "serde", serde(rename = "ENTSPERRUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ENTSPERRUNG"))]
     Entsperrung,
     #[cfg_attr(feature = "serde", serde(rename = "MAHNKOSTEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MAHNKOSTEN"))]
     Mahnkosten,
     #[cfg_attr(feature = "serde", serde(rename = "INKASSOKOSTEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "INKASSOKOSTEN"))]
     Inkassokosten,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Dienstleistungstyp {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Dienstleistungstyp::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::DatenbereitstellungTaeglich,
         Self::DatenbereitstellungWoechentlich,
@@ -236,7 +151,6 @@ impl Dienstleistungstyp {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Dienstleistungstyp::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -295,9 +209,9 @@ impl Dienstleistungstyp {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Dienstleistungstyp::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Dienstleistungstyp::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -375,6 +289,15 @@ impl AsRef<str> for Dienstleistungstyp {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Dienstleistungstyp::from_wire`].
+impl std::str::FromStr for Dienstleistungstyp {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Dienstleistungstyp {}
 #[cfg(feature = "versioned")]
@@ -397,48 +320,6 @@ impl crate::Bo4eStrict for Dienstleistungstyp {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Dienstleistungstyp {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Dienstleistungstyp {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Dienstleistungstyp::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Dienstleistungstyp::from_wire`] on a `String` column, or check
-/// [`Dienstleistungstyp::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Dienstleistungstyp {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Dienstleistungstyp>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Dienstleistungstyp {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

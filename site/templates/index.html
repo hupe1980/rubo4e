@@ -26,7 +26,7 @@
       <strong>rubo4e</strong> generates the full BO4E object model from the official JSON
       Schema, then adds what the schema cannot express: market identifiers that verify
       their own BDEW check digits, enums you can parse strictly at an ingest boundary,
-      and JSON that stays byte-compatible with the Python, Go, and .NET implementations.
+      and JSON that reads what BO4E-python and go-bo4e write.
     </p>
     <div class="cta">
       <a class="btn btn-primary" href="{{ get_url(path='@/docs/_index.md') }}">Read the docs</a>
@@ -72,8 +72,8 @@
       <div class="card">
         <h3>Wire-compatible JSON</h3>
         <p>
-          German camelCase output is checked against payloads produced by the Python and
-          Go implementations. Unknown fields survive a round-trip untouched.
+          German camelCase, tested against payloads from BO4E-python and go-bo4e.
+          Unknown fields survive a round-trip untouched.
         </p>
       </div>
       <div class="card">
@@ -94,16 +94,16 @@
       <div class="card">
         <h3>Fits your stack</h3>
         <p>
-          Optional <code>serde</code>, <code>sqlx</code>, <code>schemars</code>,
-          <code>utoipa</code>, <code>garde</code>, and <code>typed-builder</code>
-          integrations. Enable only what you use.
+          Optional <code>serde</code>, <code>schemars</code>, <code>utoipa</code>,
+          <code>garde</code>, and <code>typed-builder</code> integrations. Enable only
+          what you use — and no database dependency: values bind as plain strings.
         </p>
       </div>
       <div class="card">
         <h3>Versioning you can pin</h3>
         <p>
-          Import <code>rubo4e::current</code> to track the latest schema series, or a
-          version module like <code>rubo4e::v202607</code> where membership must not move.
+          Import <code>rubo4e::current</code> to track the newest schema series, or a
+          version module like <code>rubo4e::v202607</code> to stay on one series.
         </p>
       </div>
     </div>

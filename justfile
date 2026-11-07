@@ -5,12 +5,8 @@
 default:
     @just --list
 
-# Print the committed schema snapshot's tag.
-#
-# The tag lives in exactly one place — the directory name under
-# `generator/schemas/` — and everything else discovers it here. A literal spelled
-# out in a recipe, a workflow, or a test goes stale the next time BO4E ships a
-# patch, and `tests/pinned_tag.rs` fails the build when one does.
+# Print the committed schema snapshot's tag (the directory name under
+# `generator/schemas/`, the single source; `tests/pinned_tag.rs` enforces it).
 [private]
 pinned-tag:
     #!/usr/bin/env bash
@@ -30,8 +26,8 @@ generate version="":
     tag="{{ version }}"
     [[ -n "$tag" ]] || tag="$(just pinned-tag)"
     cargo run -p bo4e-generator -- --schema-version "$tag"
-    echo "Generation complete. Review changes below:"
-    git diff src/generated/
+    cargo fmt --all
+    git diff --stat -- src/generated/
 
 # Download a BO4E JSON Schema release snapshot into generator/schemas/<TAG>/
 # Usage: just download-schemas v202607.1.0
@@ -54,14 +50,8 @@ test-minimal:
 test-minimal-versioned:
     cargo test --workspace --no-default-features --features versioned
 
-# Run tests in the configuration where the feature-*fallback* field types are the
-# compiled ones.
-#
-# `time` and `decimal` replace a field's type, and the generator emits a second
-# declaration for each. Under `--all-features` only the primary declaration is
-# ever compiled, so nothing else in the suite reaches the fallback — including the
-# JSON Schema it produces, which once published "requires the `time` feature" in
-# place of the field's meaning.
+# Test the `String` fallback field types (`time`/`decimal` off), which
+# `--all-features` never compiles.
 test-schema-fallback:
     cargo test --workspace --no-default-features --features versioned,json,schemars,utoipa
 
@@ -69,19 +59,15 @@ test-schema-fallback:
 lint:
     cargo clippy --workspace --all-targets --all-features -- -D warnings
 
-# Lint the feature combinations that `--all-features` cannot reach.
-#
-# `--all-features` cannot see code that is dead unless an optional dependency is
-# enabled (a `metrics`-only counter emit), bindings left unread when a feature
-# compiles a body away (the `time`/`decimal` validators), or a feature that does
-# not build on its own.
+# Lint each feature alone and in realistic combinations; `--all-features` hides
+# dead code and features that do not build on their own.
 lint-features:
     #!/usr/bin/env bash
     set -euo pipefail
     combos=(
         # Each feature on its own — `time` alone once failed to build outright.
         "serde" "json" "time" "decimal" "builder" "validate" "schemars"
-        "sqlx" "utoipa" "strum" "tracing" "metrics" "identifiers" "versioned"
+        "utoipa" "identifiers" "versioned"
         # Realistic combinations.
         "versioned,json"
         # The two the timeseries module lives under: `time` alone gives the
@@ -95,10 +81,7 @@ lint-features:
         "versioned,validate,decimal,time"
         "versioned,builder,validate"
         "versioned,json,schemars,utoipa"
-        "versioned,sqlx"
-        "versioned,json,sqlx"
-        "versioned,strum,tracing,metrics"
-        "json,time,decimal,builder,validate,schemars,utoipa,strum"
+        "json,time,decimal,builder,validate,schemars,utoipa"
     )
     for f in "${combos[@]}"; do
         echo "==> --no-default-features --features $f"
@@ -146,21 +129,13 @@ fmt-check:
 fmt:
     cargo fmt --all
 
-# Full CI suite (mirrors GitHub Actions)
-#
-# Recipe order tracks .github/workflows/ci.yml.  `test-all` rather than `test`:
-# the workflow's primary test job runs --all-features, and the default-feature
-# run alone leaves most of the crate uncompiled.  `check-msrv` is deliberately
-# omitted — it installs a second toolchain, which is CI's job, not a local
-# pre-push gate; run it explicitly before a release.
+# Full CI suite (mirrors .github/workflows/ci.yml). `check-msrv` is not included
+# because it installs a second toolchain; run it before a release.
 ci: fmt-check lint lint-features check-strict check-fuzz check-docs test-all test-minimal test-minimal-versioned test-schema-fallback check-docs-examples check-codegen-size check-docs-drift site-build deny-check
     @echo "All CI checks passed."
 
-# Fail only if regenerating changes the generated output (true drift), regardless
-# of any other uncommitted edits in the working tree.  Snapshots src/generated/,
-# regenerates + formats, and compares against the snapshot — so it passes on an
-# already-regenerated (but uncommitted) tree and fails only when the on-disk code
-# genuinely differs from what the generator + schemas produce.
+# Fail if regenerating changes src/generated/ (compares against a snapshot, so
+# other uncommitted edits do not matter).
 check-docs-drift:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -177,19 +152,11 @@ check-docs-drift:
         exit 1
     fi
 
-# Run cargo-deny license/advisory/ban checks
-#
-# `--all-features` because that is what `cargo-deny-action` defaults to in CI.
-# Without it only the default feature set is checked, leaving the optional
-# dependencies (sqlx, utoipa, schemars, …) out of the graph entirely.
+# Run cargo-deny over the full (all-features) dependency graph, as CI does.
 deny-check:
     cargo deny --all-features check
 
-# Type-check the fuzz targets.
-#
-# `fuzz/` declares its own `[workspace]`, so `cargo check --workspace` never sees
-# it and the targets rot silently. No nightly needed: `cargo check` compiles them
-# without the sanitizer instrumentation `cargo fuzz run` adds.
+# Type-check the fuzz targets (`fuzz/` is its own workspace; no nightly needed).
 check-fuzz:
     cd fuzz && cargo check --all-targets
 

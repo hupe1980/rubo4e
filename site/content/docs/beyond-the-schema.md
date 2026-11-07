@@ -31,7 +31,7 @@ So a market rule BO4E has not modelled has three honest answers, in order:
    invent a value.
 3. **It genuinely is not there, and it qualifies a BO4E field.** Carry it as a
    value type in a
-   [registered `ZusatzAttribut` key](@/docs/serialization.md#typed-keys-and-the-keys-this-crate-registers),
+   [typed `ZusatzAttribut` key](@/docs/serialization.md#typed-keys-and-the-keys-this-crate-defines),
    never as a new `_typ` and never as a new enum member.
 
 And a fourth that is not an answer at all: **it is a domain aggregate of another
@@ -48,9 +48,8 @@ that is the boundary in one sentence, and it is the same one that makes
 [`Lokationsbuendel`](@/docs/lokationsbuendel.md#there-is-no-lokationsbuendel-business-object)
 a *view* rather than a Geschäftsobjekt.
 
-It decides **naming** too. There is no `rubo4e::mabis` module and no `mabis` page:
-a module or page named for a *standard* invites everything that standard covers.
-Naming by what the code does *to BO4E* keeps the boundary self-enforcing.
+It decides **naming** too: modules are named for what the code does to BO4E,
+never for a standard (there is no `rubo4e::mabis`).
 
 ---
 
@@ -99,7 +98,7 @@ by one.
 BO4E `v202607.1.0` has **no** `Bilanzierungsgebiet` schema and `BoTyp` has no
 member for one. It carries the EIC alone — as a `String` on
 `Marktlokation.bilanzierungsgebiet`, and typed on
-`StandorteigenschaftenStrom.bilanzierungsgebiet Eic`.
+`StandorteigenschaftenStrom.bilanzierungsgebietEic`.
 
 The field stays a `String` on the generated struct, because BO4E documents it only
 as *"Bilanzierungsgebiet, dem das Netzgebiet zugeordnet ist"* without naming a
@@ -127,19 +126,11 @@ assert!(wrong.bilanzierungsgebiet_checked().unwrap().is_err());
 ```
 
 **That is where `rubo4e` stops.** The rest of what MaBiS says a Bilanzierungsgebiet
-is — the Regelzone, a Gültigkeitsbeginn that may fall only on the first of a month,
-the owning Marktpartner-ID, the e-mobility Zusatzinformation, the Bilanzkreis named
-to carry the Netzbetreiber-Deltazeitreihe — reads **no BO4E field**. Modelling it
-here would fail the crate's own test above: it would be a new aggregate wrapped in a
-`ZusatzAttribut` that no other BO4E implementation understands, which is the very
-thing [`Lokationsbuendel`](@/docs/lokationsbuendel.md#there-is-no-lokationsbuendel-business-object)
-is a *view* rather than a Geschäftsobjekt to avoid.
-
-Those Stammdaten belong in the crate that owns the MaBiS processes, which can
-depend on `rubo4e` for the identifier layer — `BilanzierungsgebietId` already
-tells an area code (`11Y…`) from a Bilanzkreis (`11X…`), which MSCONS carries as
-free text — and register its own key in its own namespace with
-`AttributKey::new`.
+is — Regelzone, Gültigkeitsbeginn, owning Marktpartner-ID, the Bilanzkreis for the
+Netzbetreiber-Deltazeitreihe — reads **no BO4E field**, so it fails
+[the test](#the-test). Those Stammdaten belong in a crate that owns the MaBiS
+processes; it can use `BilanzierungsgebietId` for the identifier and register its
+own key with `AttributKey::new`.
 
 ## The Zählpunkt that is not a Messlokation
 
@@ -168,14 +159,13 @@ assert!(zp.is_emobilitaet());
 assert_eq!(zp.as_melo_id(), None);   // …and never will be
 ```
 
-`Zaehlpunktart` covers the four MaBiS names: `Messlokation`, `Netzuebergabe`
-(the NGZ between two VNB Bilanzierungsgebiete), `NetzgangzeitreiheEmob` (the
-Zählpunkt (eMob)), `NetzzeitreiheEmob` (the MaBiS-Zählpunkt für NZR (eMob)) and
-the generic `MabisZaehlpunkt`. It is `#[non_exhaustive]` — unlike the closed BDEW
-codelists this crate ships, MaBiS gains Zählpunktarten as processes are added, and
-the eMob pair arrived with BK6-20-160 itself.
+`Zaehlpunktart` has five variants: `Messlokation`, `Netzuebergabe` (the NGZ
+between two VNB Bilanzierungsgebiete), `NetzgangzeitreiheEmob` (the Zählpunkt
+(eMob)), `NetzzeitreiheEmob` (the MaBiS-Zählpunkt für NZR (eMob)) and the generic
+`MabisZaehlpunkt`. It is `#[non_exhaustive]`, because MaBiS is not a closed
+codelist.
 
-A Zählpunkt rides on the Messlokation under a registered key, so a
+A Zählpunkt rides on the Messlokation under a well-known key, so a
 [Lokationsbündel](@/docs/lokationsbuendel.md) carries it without a new BO:
 
 ```rust
@@ -237,10 +227,8 @@ assert!(ladesaeule.is_emobilitaetsladesaeule());
 ```
 
 `EMobilitaetsart` is `WALLBOX` / `E_MOBILITAETSLADESAEULE` / `LADEPARK`, so the
-distinction the Anwendungshilfe draws — the MaLo carries the Verbrauchsart
-*"E-Mobilitätsladesäule"* — is expressible, and **no `ZusatzAttribut` should be
-used for it**. A downstream crate reaching for a namespaced key here would be
-inventing a second spelling of a value the standard already has.
+distinction the Anwendungshilfe draws is expressible — **do not use a
+`ZusatzAttribut` for it**.
 
 ---
 

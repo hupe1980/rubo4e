@@ -4,293 +4,147 @@ description = "The eight testing layers that back this crate: schema drift guard
 weight = 80
 +++
 
-`rubo4e` uses eight distinct testing layers. Each layer has its own purpose, test corpus,
-and command to run.
+`rubo4e` uses eight testing layers, plus a set of targeted integration tests.
 
 ## Test Layer Summary
 
-| Layer | Purpose | Feature flags | Location | Approx. runtime |
-|-------|---------|---------------|----------|-----------------|
-| 0. Drift guard | Committed codegen matches the schemas | `versioned` | `tests/generated_contract.rs` | < 1 s |
-| 1. Golden | Wire compatibility | `json`, `versioned` | `tests/golden/` | < 5 s |
-| 2. Snapshot | Serialization stability | `schemars` | `tests/snapshots/` | < 5 s |
-| 3. Property | Identifier invariants | (dev dep only) | `tests/proptest_roundtrips.rs` | 30–60 s |
-| 4. Fuzz | Panic safety | nightly + `json` | `fuzz/` | minutes (CI: 1M runs) |
-| 5. Compat | Cross-impl interop | `json`, `versioned` | `tests/compat/` | < 10 s |
-| 6. Doctest | Documentation is executable | all | `src/**` rustdoc comments | ~50 s |
-| 7. Feature matrix | Every feature builds warning-free | (per combination) | CI job / `just lint-features` | minutes |
+| Layer | Purpose | Location | Run |
+|-------|---------|----------|-----|
+| 0. Drift guard | Committed codegen matches the schemas | `tests/generated_contract.rs` | `cargo test --features versioned --test generated_contract` |
+| 1. Golden | Wire round-trip | `tests/golden/` | `cargo test --features json,versioned --test golden` |
+| 2. Snapshot | JSON Schema output stability | `tests/snapshots/` | `cargo test --all-features --test schemars_snapshots` |
+| 3. Property | Identifier, enum and date round-trips | `tests/proptest_roundtrips.rs` | `cargo test --all-features --test proptest_roundtrips` |
+| 4. Fuzz | Panic safety | `fuzz/` | `cargo +nightly fuzz run <target>` |
+| 5. Compat | Cross-implementation interop | `tests/compat/` | `cargo test --features json,versioned --test compat` |
+| 6. Doctest | Documentation is executable | rustdoc in `src/` | `cargo test --all-features --doc` |
+| 7. Feature matrix | Every feature builds warning-free | CI job / justfile | `just lint-features` |
 
-Compiling a feature combination is not the same as running it. `time` and
-`decimal` **replace field types**, so the generator emits a second declaration for
-each affected field, and `--all-features` compiles only the primary one.
-`just test-schema-fallback` runs the suite with those two off — the only
-configuration where the fallback declarations exist. It is part of `just ci`.
+`just ci` runs everything CI runs, locally.
 
-Two Criterion benches sit alongside them, measured rather than asserted:
-`benches/json_perf.rs` for the three serialization modes and
-`benches/timeseries_perf.rs` for the coverage audit at a day, a month and a
-settlement year, across clean, gappy, duplicated and reversed series.
+`time` and `decimal` **replace field types**, so the generator emits a second
+declaration for each affected field that `--all-features` never compiles.
+`just test-schema-fallback` runs the suite with those two off; it is part of
+`just ci`.
+
+Two Criterion benches are measured rather than asserted: `benches/json_perf.rs`
+(German deserialization, German and canonical serialization) and
+`benches/timeseries_perf.rs` (the coverage audit over a day, a month and a
+settlement year, across clean and pathological series).
 
 ## Layer 0 — Schema Drift Guards
 
 `src/generated/` is committed, so nothing at build time forces it to agree with
-`generator/schemas/`. These tests read both sides and compare.
+`generator/schemas/`. These tests read both sides and compare:
 
-**Run:**
-```bash
-cargo test --features versioned --test generated_contract
-```
-
-**What the tests check:**
-- Every schema emitted exactly one Rust module, and no module is left over
-- Every struct stamps the `_typ` its schema pins with a `const` — BOs *and* COMs
-- Every struct stamps the `_version` its schema declares as a default
+- every schema emitted exactly one Rust module, and no module is left over
+- every struct stamps the `_typ` its schema pins — BOs *and* COMs
+- every struct stamps the `_version` its schema declares
 - `BoTyp` / `ComTyp` variants are named after the structs they discriminate
-- No two BO4E wire values collapse onto one Rust enum variant
+- no two BO4E wire values collapse onto one Rust enum variant
 
-`just check-docs-drift` complements this by regenerating into a scratch copy and
-diffing, which catches changes these assertions do not name.
+`just check-docs-drift` regenerates and diffs, catching anything these assertions
+do not name. See [Code Generator](@/docs/generator.md#drift-guards).
 
-The pinned schema tag is not written out anywhere: every test, recipe, workflow
-step, and the site config derive it from the single committed snapshot directory
-under `generator/schemas/`. `pinned_tag.rs` fails the build if one starts pinning
-a literal, and checks the same for the MSRV. A within-series bump therefore
-touches the snapshot, the codegen, and the changelog — not a scattering of
-strings.
+## Layer 1 — Golden Tests
 
-More guards of the same kind sit alongside them, in `tests/`:
-
-| Test | Catches |
-|---|---|
-| `prelude_surface.rs` | an identifier type reachable via `rubo4e::identifiers::` but missing from the prelude — and any identifier whose `Borrow<str>` disagrees with its `Hash` / `Ord`, which silently breaks `HashMap::get(&str)` |
-| `extension_round_trip.rs` | the snake_case key transform renaming keys inside extension data |
-| `hash_keys.rs` | generated types deriving `Hash` without `Eq`, which no `HashMap` key can use |
-| `json_strictness.rs` | a JSON entry point that stops at the end of the first value and ignores the rest, or one that skips the nesting-depth cap — either makes this crate accept a payload `serde_json` rejects |
-| `site_examples.rs` | a README or site snippet that stopped compiling, or stopped meaning what the surrounding prose says |
-| `interval_conventions.rs` | a validator or accessor reading an interval bound the opposite way to the schema it came from |
-| `pinned_tag.rs` | a schema tag or MSRV written out in a workflow, recipe, or the site config instead of derived |
-| `lokationsbuendel.rs` | a bundle audit that stops seeing a departure from the structure it declares — and every published structure's own minimum being rejected by it |
-| `intervals.rs` | `Lastgang`, `Zeitreihe` and `Energiemenge` disagreeing on the energy they carry, or a round trip through `IntervalReading` losing something the schema has a field for |
-| `zusatz_attribut.rs` | a generated type losing the namespaced accessors, or a namespaced attribute not surviving the BO4E wire format |
-| `modell2.rs` | any of the six BK6-20-160 Modell-2 answers going stale — including the two negative ones: that `Zeitreihentyp` is exactly the DE7111 Summenzeitreihen list, and that a mobile Marktlokation still validates |
-
-## Layer 1 — Golden Schema Tests
-
-Deserialize official BO4E JSON payloads and re-serialize; compare field values.
-
-**Run:**
-```bash
-cargo test --features json,versioned --test golden
-```
-
-**Corpus location:** `tests/golden/`
+Deserialize committed BO4E payloads, re-serialize with `to_json_german()`, and
+check the result decodes back to an equal value, with unknown fields preserved.
 
 ```
 tests/golden/
 ├── vertrag_minimal.json        # only _typ + _version
-├── vertrag_typical.json        # common fields populated
-├── marktlokation_minimal.json
-├── marktlokation_typical.json
-├── messlokation_minimal.json
-├── messlokation_typical.json
-├── netzlokation_minimal.json
-├── netzlokation_typical.json
-├── rechnung_minimal.json
-├── rechnung_typical.json
+├── vertrag_typical.json
+├── marktlokation_{minimal,typical}.json
+├── messlokation_{minimal,typical}.json
+├── netzlokation_{minimal,typical}.json
+├── rechnung_{minimal,typical}.json
 ├── lastgang_minimal.json       # only the required zeitIntervallLaenge
 ├── lastgang_typical.json       # a clean quarter-hourly hour in kW
 ├── zeitreihe_minimal.json
 └── zeitreihe_typical.json      # the same hour as kWh readings
 ```
 
-Files are **not** nested in a version subdirectory — all live directly under
-`tests/golden/`. The schema version is encoded in each file’s `"_version"` field.
+The schema version is each file's `"_version"`; there is no version subdirectory.
+The two time-series fixtures must also audit clean and integrate to the same
+450 kWh — see [Time Series & Units](@/docs/timeseries.md).
 
-**What the test checks:**
-- Deserialization does not return an error
-- Re-serialized output with `to_json_german()` deserializes back to a value equal
-  to the original (field values identical; key ordering not required to match)
-- Unknown fields in the payload are preserved in `_additional` and survive the round-trip
+## Layer 2 — Snapshot Tests
 
-The two time-series fixtures carry a second assertion beyond the round-trip: the
-`Lastgang` must audit clean (`is_usable()`, full coverage, 450 kWh integrated)
-and the `Zeitreihe` must sum to the same 450 kWh. That pins them as the
-*reference shape a producer should emit*, not merely as something that survives a
-round-trip — see [Time Series & Units](@/docs/timeseries.md).
-
-## Layer 2 — Snapshot Serialization Tests
-
-Verify that canonical and German serialization output does not change unexpectedly.
-Uses `insta` for snapshot management.
-
-**Run:**
-```bash
-cargo test --features schemars --test schemars_snapshots
-```
-
-**Update snapshots** after intentional changes:
-```bash
-cargo insta review
-```
-
-Snapshots are committed to the repository. A changed snapshot in CI is a CI failure
-that requires explicit review and acceptance with `cargo insta accept`.
+`insta` snapshots of the `schemars` JSON Schema for `Marktlokation`, `Vertrag`
+and `Sparte`. They need `schemars`, `versioned`, `time` and `decimal`. Review
+intentional changes with `cargo insta review`; an unreviewed change fails CI.
 
 ## Layer 3 — Property-Based Tests
 
-Verify identifier round-trip invariants, serde correctness for date types, and
-enum `Display`/`FromStr` for all generated variants.
+`proptest` (a plain dev-dependency) checks:
 
-**Run:**
-```bash
-cargo test --all-features --test proptest_roundtrips
-```
+- every identifier type: `Display` ↔ `FromStr` round-trip, with strategies that
+  generate the base and let `from_base` / `from_prefix` derive the check digit
+- EIC object type and the restricted EIC types; OBIS spelling-independence and
+  canonical form
+- enum `Display` ↔ `FromStr` over every known variant (`Sparte`, `BoTyp`)
+- `date_serde` / `opt_date_serde` round-trips, `null` → `None`, and the
+  `"YYYY-MM-DD"` wire form
 
-> **Note:** `proptest` is a plain dev-dependency, and the `Arbitrary` impls for
-> identifier types are `#[cfg(test)]` only — not available to external crates.
-
-**Properties covered:**
-
-```rust
-// Identifier: Display ↔ FromStr round-trip
-proptest! {
-    fn malo_id_display_from_str_roundtrip(s in valid_11digit()) {
-        let id = MaloId::new(&s).unwrap();
-        prop_assert_eq!(id.to_string().parse::<MaloId>().unwrap(), id);
-    }
-}
-
-// Serde round-trip for required time::Date
-proptest! {
-    fn required_date_serde_roundtrip(date in any_date()) {
-        // serializes as "YYYY-MM-DD", deserializes back to the same Date
-    }
-}
-
-// Enum: Display ↔ FromStr round-trip over all known variants (strum)
-proptest! {
-    fn sparte_display_from_str_roundtrip(variant in any_sparte()) { … }
-}
-```
-
-Also covered: `opt_date_serde` `None`/`Some` round-trips, JSON null → `None` deserialization,
-ISO 8601 wire-format assertion (`"YYYY-MM-DD"`).
+The `Arbitrary` impls are `#[cfg(test)]` only. To reuse the strategy pattern in
+your own crate, see [Ecosystem](@/docs/ecosystem.md#proptest-property-testing).
 
 ## Layer 4 — Fuzz Testing
 
-Feed arbitrary bytes to the deserialization path and verify no panics occur.
-Requires nightly Rust.
+Feed arbitrary bytes to the deserializers and validators; any panic, stack
+overflow or memory-safety violation is a failure. An `Err` is not.
 
-**Setup:**
+CI only **type-checks** the targets (`fuzz/` is its own workspace, so
+`cargo check --workspace` does not see it); `just check-fuzz` does the same
+locally. Running them needs nightly and `cargo-fuzz`, and is done locally or on
+demand:
+
 ```bash
 cargo install cargo-fuzz
+cargo +nightly fuzz run fuzz_deserialize_vertrag                   # until stopped
+cargo +nightly fuzz run fuzz_deserialize_vertrag -- -runs=1000000  # bounded run
+cargo +nightly fuzz run fuzz_deserialize_vertrag fuzz/artifacts/fuzz_deserialize_vertrag/<id>  # reproduce
 ```
 
-**Run (CI — 1 million iterations):**
-```bash
-cargo +nightly fuzz run fuzz_deserialize_vertrag -- -runs=1000000
-```
-
-**Run (continuous — local development):**
-```bash
-cargo +nightly fuzz run fuzz_deserialize_vertrag
-```
-
-**Targets:**
 ```
 fuzz/fuzz_targets/
 ├── fuzz_deserialize_marktlokation.rs  — identifiers, Ortsangabe exclusivity
 ├── fuzz_deserialize_vertrag.rs        — date-time ordering
 ├── fuzz_deserialize_rechnung.rs       — multi-Betrag arithmetic, currency agreement
-├── fuzz_deserialize_kosten.rs         — Kostenposition line-total arithmetic, two levels down; the `Value` reader and both recursive walks
+├── fuzz_deserialize_kosten.rs         — Kostenposition line totals; the `Value` reader and both recursive walks
 ├── fuzz_deserialize_bilanzierung.rs   — nested temporal ranges
 ├── fuzz_deserialize_lastgang.rs       — large Zeitreihenwert arrays; depth and budget limits; the coverage audit
-├── fuzz_deserialize_zeitreihenwert.rs — the hot path in batch market-data processing
+├── fuzz_deserialize_zeitreihenwert.rs — the per-entry time-series hot path
 └── fuzz_parse_identifiers.rs          — every identifier parser, the duration and time-of-day parsers
 ```
 
-Each BO target runs three separate code paths over the same bytes —
-`serde_json::from_slice`, the hardened German reader, the hardened snake_case
-reader — and **validates** whatever decoded. The `Lastgang` target additionally
-runs the coverage audit: it parses every `startuhrzeit` off the wire, joins each
-with its date, sorts the results and accumulates `time::Duration`s over them —
-and `Duration` addition *panics* rather than saturating, so the accumulation is
-fuzzed rather than reasoned about. The `Kosten` target runs the two recursive
-walks — `extension_paths` and `unknown_enum_paths` — because
-`collect_extension_paths` is the one place a JSON-path is assembled from bytes
-the payload chose rather than from the schema, and it runs the
-`serde_json::Value` reader, which is a fourth deserializer over the same input. The validators do `Decimal`
-arithmetic over wire values, and `rust_decimal` panics rather than errors on
-several of its constructors, so a validator that aborts on a decodable payload is
-as exploitable as a deserializer that does. Hence `validate` in the fuzz build
-alongside `time` and `decimal`.
-
-**What constitutes a fuzz failure:**
-- Any panic (including `unwrap`, `expect`, index out of bounds)
-- Stack overflow
-- Memory safety violation
-
-An `Err` return from `from_slice` is **not** a failure — malformed input is expected
-to return an error, not panic.
-
-**Reproducing a crash:**
-```bash
-cargo +nightly fuzz run fuzz_deserialize_vertrag fuzz/artifacts/fuzz_deserialize_vertrag/<id>
-```
+Each BO target decodes the same bytes through `serde_json::from_slice` and the
+hardened German reader, and validates whatever decoded: the validators do
+`Decimal` arithmetic over wire values, and `rust_decimal` panics on some inputs.
+The targets build with `time`, `decimal` and `validate`, so the date, time and
+decimal parsers are fuzzed too.
 
 ## Layer 5 — Cross-Implementation Compatibility
 
-Verify that `rubo4e` correctly deserializes payloads produced by the Python and Go
-reference implementations.
+Payloads in BO4E-python and go-bo4e output format are decoded and at least three
+field values per payload asserted; an outbound module checks that rubo4e's own
+output carries `_typ` and `_version` on BOs and COMs.
 
-**Run:**
-```bash
-cargo test --features json,versioned --test compat
-```
-
-**Corpus location:**
 ```
 tests/compat/
-├── README.md           — how to regenerate vectors
-├── python/
-│   ├── marktlokation.json
-│   ├── messlokation.json
-│   ├── rechnung.json
-│   └── vertrag.json
-└── go/
-    ├── marktlokation.json
-    ├── messlokation.json
-    ├── rechnung.json
-    └── vertrag.json
+├── README.md     — how to regenerate the vectors
+├── python/       — marktlokation, messlokation, rechnung, vertrag
+└── go/           — the same four
 ```
-
-**What the test checks:**
-- Deserialization does not error
-- Specific field values are asserted (not just "no error") — at least 3 fields per payload
-
-**Regenerating vectors:**
-See `tests/compat/README.md` for instructions on how to regenerate when either reference
-implementation releases a new version.
 
 ## Layer 6 — Doctests
 
-Every code block in a rustdoc comment is compiled and run. There are no
-`rust,ignore` blocks anywhere in the crate: an example that cannot be executed
-is written as a ```` ```text ```` block so it is never mistaken for verified code.
+Every rustdoc code block is compiled and run. There are no `ignore` blocks: an
+example that cannot be executed is a ```` ```text ```` block, and one that cannot
+run standalone is `no_run` (still type-checked). The generator emits the per-enum
+`iter_known` / `from_wire` examples with real assertions taken from the schema.
 
-**Run:**
-```bash
-cargo test --all-features --doc
-```
-
-This matters more here than in most crates because the majority of the public
-API is generated. The per-enum `iter_known` and `from_wire` examples are emitted
-by the generator with real assertions — including a positive `wire → variant`
-mapping taken from the schema — so a generator change that breaks the documented
-behaviour fails the build instead of silently producing wrong documentation.
-
-Examples that need a feature the doctest harness may not have are wrapped rather
-than ignored, so they compile in every configuration:
+Examples needing a feature are wrapped so they compile in every configuration:
 
 ```rust
 /// ```
@@ -300,83 +154,40 @@ than ignored, so they compile in every configuration:
 /// ```
 ```
 
-Examples needing external resources (a live database) use `no_run`: they are
-still type-checked, just not executed.
-
 ## Layer 7 — Feature Matrix
 
-`--all-features` is not sufficient to prove the crate builds. It cannot catch:
+`--all-features` cannot catch code that is dead unless an optional dependency is
+enabled, bindings left unread when a feature compiles a body away, or a feature
+that does not build on its own. Every feature is therefore checked alone and in
+realistic combinations, warnings denied: a CI matrix job, and
+`just lint-features` locally.
 
-- code that is dead unless an optional dependency is enabled,
-- bindings left unread when a feature compiles a function body away,
-- a feature that does not build **at all** on its own.
+## Other integration tests
 
-Every feature is therefore checked in isolation and in realistic combinations,
-with warnings denied.
-
-**Run:**
-```bash
-just lint-features
-```
-
-In CI this is a matrix job, so a failing combination names itself in the job list.
-
-## Keeping the fuzz targets alive
-
-`fuzz/` declares its own `[workspace]`, so `cargo check --workspace` does not see
-it. `just check-fuzz` (and a CI step) type-checks the targets on stable; only
-*running* them needs nightly.
-
-The targets build with `time` and `decimal` enabled: those two features replace
-`String` fields with `time::OffsetDateTime`, `time::Date`, and
-`rust_decimal::Decimal` — three parsers over attacker-controlled text that are
-not compiled in at all without them.
-
-## CI Safety Notes
-
-When piping test output through `tee` in CI scripts, enable `set -o pipefail`
-(or check `PIPESTATUS`) to prevent a failing test command from appearing to succeed:
-
-```bash
-set -o pipefail
-cargo test --features json,versioned --test golden 2>&1 | tee test-output.log
-```
-
-Without `pipefail`, a non-zero exit from `cargo test` is masked by `tee`'s success.
-
-## Running the Full Suite
-
-```bash
-# All unit and integration tests (default features)
-cargo test --workspace
-
-# All tests with all features
-cargo test --workspace --all-features
-
-# Just golden corpus tests
-cargo test --features json,versioned --test golden
-
-# Identifier + serde + enum property tests (no extra feature flag needed)
-cargo test --all-features --test proptest_roundtrips
-
-# Cross-impl compatibility
-cargo test --features json,versioned --test compat
-
-# schemars snapshot tests
-cargo test --features schemars --test schemars_snapshots
-
-# Validation integration tests
-cargo test --all-features --test validation
-
-# Doctests only
-cargo test --all-features --doc
-
-# Every feature combination, warnings denied
-just lint-features
-
-# Fuzz (nightly, 1M iterations)
-cargo +nightly fuzz run fuzz_deserialize_vertrag -- -runs=1000000
-
-# Everything CI runs
-just ci
-```
+| Test | Checks |
+|---|---|
+| `any_bo.rs` | `AnyBo` dispatch on `_typ`, including every hardened limit through it |
+| `builder.rs` | typed-builder behaviour, with compile-fail cases under `tests/builder/ui/` |
+| `current_series_alignment.rs` | every hand-written module targets the series `current` does |
+| `enum_from_str.rs` | every enum has a strict `FromStr` that rejects `"UNKNOWN"` and anything `from_wire` rejects |
+| `enum_strict.rs` | `VARIANTS`, `COUNT`, `iter_known`, `as_wire`, `from_wire` |
+| `extension_paths.rs` | the recursive `Bo4eExtensions` check |
+| `hardening_nested.rs` | hardened limits apply at every nesting level |
+| `hash_keys.rs` | generated types as `HashMap` / `BTreeMap` keys; no `Hash` without `Eq` |
+| `identifier_schemas.rs` | every identifier's schemars and utoipa output agree, with a valid example |
+| `interval_conventions.rs` | each interval bound is read the way the schema states |
+| `intervals.rs` | `Lastgang`, `Zeitreihe`, `Energiemenge` agree via `IntervalReading` |
+| `json_strictness.rs` | every JSON entry point consumes its whole input and caps nesting |
+| `lokationsbuendel.rs` | the bundle audit against every published structure |
+| `modell2.rs` | the BK6-20-160 Modell-2 answers on [Beyond the Schema](@/docs/beyond-the-schema.md) |
+| `pinned_tag.rs` | the schema tag and MSRV are derived, not written out in workflows, recipes or the site config |
+| `prelude_surface.rs` | the prelude re-exports every identifier; `Borrow<str>` agrees with `Hash` / `Ord` |
+| `schema_descriptions.rs` | no Rust-facing prose reaches a published schema description |
+| `serde_round_trip.rs` | serde round-trips and `_typ` / `_version` stamping |
+| `site_examples.rs` | the README and site snippets still compile and mean what the prose says |
+| `strict_decode.rs` | the recursive `Bo4eStrict` walker |
+| `struct_sizes.rs` | identifier newtypes stay within their size bounds |
+| `timeseries.rs` | a `Lastgang` from JSON through audit to billed energy |
+| `utoipa_compile.rs` | key types implement `ToSchema` |
+| `validation.rs` | the `garde` rules and `Validated<T>` |
+| `zusatz_attribut.rs` | namespaced accessors on every type, and their wire form |

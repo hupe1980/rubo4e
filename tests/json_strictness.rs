@@ -49,21 +49,6 @@ fn german_bytes_rejects_trailing_content() {
 }
 
 #[test]
-fn snake_case_rejects_trailing_content() {
-    for tail in TRAILING_GARBAGE {
-        let body = format!(r#"{{"marktlokations_id":"51238696781"}}{tail}"#);
-        assert!(
-            Marktlokation::from_json_snake_case(&body).is_err(),
-            "from_json_snake_case accepted {tail:?} after the document"
-        );
-        assert!(
-            Marktlokation::from_json_snake_case_bytes(body.as_bytes()).is_err(),
-            "from_json_snake_case_bytes accepted {tail:?} after the document"
-        );
-    }
-}
-
-#[test]
 fn the_hardened_paths_reject_trailing_content_too() {
     let limits = JsonParseLimits::untrusted_defaults();
     for tail in TRAILING_GARBAGE {
@@ -75,16 +60,6 @@ fn the_hardened_paths_reject_trailing_content_too() {
         assert!(
             Marktlokation::from_json_german_bytes_hardened(german.as_bytes(), limits).is_err(),
             "from_json_german_bytes_hardened accepted {tail:?}"
-        );
-
-        let snake = format!(r#"{{"marktlokations_id":"51238696781"}}{tail}"#);
-        assert!(
-            Marktlokation::from_json_snake_case_hardened(&snake, limits).is_err(),
-            "from_json_snake_case_hardened accepted {tail:?}"
-        );
-        assert!(
-            Marktlokation::from_json_snake_case_bytes_hardened(snake.as_bytes(), limits).is_err(),
-            "from_json_snake_case_bytes_hardened accepted {tail:?}"
         );
     }
 }
@@ -148,14 +123,6 @@ fn every_path_caps_nesting_depth() {
             "from_json_german_bytes",
             Marktlokation::from_json_german_bytes(deep.as_bytes()).err(),
         ),
-        (
-            "from_json_snake_case",
-            Marktlokation::from_json_snake_case(&deep).err(),
-        ),
-        (
-            "from_json_snake_case_bytes",
-            Marktlokation::from_json_snake_case_bytes(deep.as_bytes()).err(),
-        ),
     ] {
         assert!(err.is_some(), "{name} accepted a 400-level payload");
     }
@@ -177,12 +144,4 @@ fn a_hardened_depth_limit_lowers_the_default() {
 
     // …and the same payload is fine under the default.
     assert!(Marktlokation::from_json_german_hardened(&deep, JsonParseLimits::unlimited()).is_ok());
-
-    // The snake_case reader honours the same setting.
-    let err = Marktlokation::from_json_snake_case_hardened(&deep, tight)
-        .expect_err("8 levels must exceed a cap of 4");
-    assert!(
-        err.to_string().contains("nesting depth"),
-        "unexpected error: {err}"
-    );
 }

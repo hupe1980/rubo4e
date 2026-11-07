@@ -1,94 +1,62 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Auflistung der verschiedenen Berechnungsmethoden für ein Preisblatt.
 #[non_exhaustive]
 pub enum Kalkulationsmethode {
     #[cfg_attr(feature = "serde", serde(rename = "STUFEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "STUFEN"))]
     Stufen,
     #[cfg_attr(feature = "serde", serde(rename = "ZONEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZONEN"))]
     Zonen,
     #[cfg_attr(feature = "serde", serde(rename = "VORZONEN_GP"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "VORZONEN_GP"))]
     VorzonenGp,
     #[cfg_attr(feature = "serde", serde(rename = "SIGMOID"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SIGMOID"))]
     Sigmoid,
     #[cfg_attr(feature = "serde", serde(rename = "BLINDARBEIT_GT_50_PROZENT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BLINDARBEIT_GT_50_PROZENT"))]
     BlindarbeitGt50Prozent,
     #[cfg_attr(feature = "serde", serde(rename = "BLINDARBEIT_GT_40_PROZENT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BLINDARBEIT_GT_40_PROZENT"))]
     BlindarbeitGt40Prozent,
     #[cfg_attr(feature = "serde", serde(rename = "BLINDARBEIT_MIT_FREIMENGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BLINDARBEIT_MIT_FREIMENGE"))]
     BlindarbeitMitFreimenge,
     #[cfg_attr(feature = "serde", serde(rename = "AP_GP_ZONEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AP_GP_ZONEN"))]
     ApGpZonen,
     #[cfg_attr(feature = "serde", serde(rename = "LP_INSTALL_LEISTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "LP_INSTALL_LEISTUNG"))]
     LpInstallLeistung,
     #[cfg_attr(feature = "serde", serde(rename = "AP_TRANSPORT_ODER_VERTEILNETZ"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "AP_TRANSPORT_ODER_VERTEILNETZ"))]
     ApTransportOderVerteilnetz,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "AP_TRANSPORT_ODER_VERTEILNETZ_ORTSVERTEILNETZ_SIGMOID")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "AP_TRANSPORT_ODER_VERTEILNETZ_ORTSVERTEILNETZ_SIGMOID")
-    )]
     ApTransportOderVerteilnetzOrtsverteilnetzSigmoid,
     #[cfg_attr(feature = "serde", serde(rename = "LP_JAHRESVERBRAUCH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "LP_JAHRESVERBRAUCH"))]
     LpJahresverbrauch,
     #[cfg_attr(feature = "serde", serde(rename = "LP_TRANSPORT_ODER_VERTEILNETZ"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "LP_TRANSPORT_ODER_VERTEILNETZ"))]
     LpTransportOderVerteilnetz,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "LP_TRANSPORT_ODER_VERTEILNETZ_ORTSVERTEILNETZ_SIGMOID")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "LP_TRANSPORT_ODER_VERTEILNETZ_ORTSVERTEILNETZ_SIGMOID")
-    )]
     LpTransportOderVerteilnetzOrtsverteilnetzSigmoid,
     #[cfg_attr(feature = "serde", serde(rename = "FUNKTIONEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "FUNKTIONEN"))]
     Funktionen,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(
-            serialize = "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK"
-        )
-    )]
     VerbrauchUeberSlpGrenzeFunktionsbezogenWeitereBerechnungAlsLgk,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Kalkulationsmethode {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Kalkulationsmethode::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Stufen,
         Self::Zonen,
@@ -114,7 +82,6 @@ impl Kalkulationsmethode {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Kalkulationsmethode::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -158,9 +125,9 @@ impl Kalkulationsmethode {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Kalkulationsmethode::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Kalkulationsmethode::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -221,6 +188,15 @@ impl AsRef<str> for Kalkulationsmethode {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Kalkulationsmethode::from_wire`].
+impl std::str::FromStr for Kalkulationsmethode {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Kalkulationsmethode {}
 #[cfg(feature = "versioned")]
@@ -243,48 +219,6 @@ impl crate::Bo4eStrict for Kalkulationsmethode {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Kalkulationsmethode {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Kalkulationsmethode {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Kalkulationsmethode::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Kalkulationsmethode::from_wire`] on a `String` column, or check
-/// [`Kalkulationsmethode::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Kalkulationsmethode {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Kalkulationsmethode>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Kalkulationsmethode {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

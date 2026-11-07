@@ -1,58 +1,39 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Auflistung möglicher abzurechnender Gerätetypen.
 #[non_exhaustive]
 pub enum Geraetetyp {
     #[cfg_attr(feature = "serde", serde(rename = "MULTIPLEXANLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MULTIPLEXANLAGE"))]
     Multiplexanlage,
     #[cfg_attr(feature = "serde", serde(rename = "PAUSCHALANLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "PAUSCHALANLAGE"))]
     Pauschalanlage,
     #[cfg_attr(feature = "serde", serde(rename = "VERSTAERKERANLAGE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "VERSTAERKERANLAGE"))]
     Verstaerkeranlage,
     #[cfg_attr(feature = "serde", serde(rename = "SUMMATIONSGERAET"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SUMMATIONSGERAET"))]
     Summationsgeraet,
     #[cfg_attr(feature = "serde", serde(rename = "IMPULSGEBER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "IMPULSGEBER"))]
     Impulsgeber,
     #[cfg_attr(feature = "serde", serde(rename = "MENGENUMWERTER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MENGENUMWERTER"))]
     Mengenumwerter,
     #[cfg_attr(feature = "serde", serde(rename = "STROMWANDLER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "STROMWANDLER"))]
     Stromwandler,
     #[cfg_attr(feature = "serde", serde(rename = "SPANNUNGSWANDLER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SPANNUNGSWANDLER"))]
     Spannungswandler,
     #[cfg_attr(feature = "serde", serde(rename = "KOMBIMESSWANDLER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KOMBIMESSWANDLER"))]
     Kombimesswandler,
     #[cfg_attr(feature = "serde", serde(rename = "BLOCKSTROMWANDLER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BLOCKSTROMWANDLER"))]
     Blockstromwandler,
     #[cfg_attr(feature = "serde", serde(rename = "DATENLOGGER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DATENLOGGER"))]
     Datenlogger,
     #[cfg_attr(feature = "serde", serde(rename = "KOMMUNIKATIONSANSCHLUSS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KOMMUNIKATIONSANSCHLUSS"))]
     Kommunikationsanschluss,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM"))]
     Modem,
     #[cfg_attr(feature = "serde", serde(rename = "TELEKOMMUNIKATIONSEINRICHTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "TELEKOMMUNIKATIONSEINRICHTUNG"))]
     Telekommunikationseinrichtung,
     #[cfg_attr(feature = "serde", serde(rename = "MODERNE_MESSEINRICHTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODERNE_MESSEINRICHTUNG"))]
     ModerneMesseinrichtung,
     ///
     /// **Wire spelling:** `INTELLIGENTES_MESSYSTEM` (two `s`).  ⚠ BO4E spells the
@@ -60,110 +41,78 @@ pub enum Geraetetyp {
     /// uses `INTELLIGENTES_MESSSYSTEM` (three `s`).  This divergence is upstream, not a
     /// `rubo4e` transcription error; each BO keeps its own canonical spelling.
     #[cfg_attr(feature = "serde", serde(rename = "INTELLIGENTES_MESSYSTEM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "INTELLIGENTES_MESSYSTEM"))]
     IntelligentesMessystem,
     #[cfg_attr(feature = "serde", serde(rename = "STEUEREINRICHTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "STEUEREINRICHTUNG"))]
     Steuereinrichtung,
     #[cfg_attr(feature = "serde", serde(rename = "TARIFSCHALTGERAET"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "TARIFSCHALTGERAET"))]
     Tarifschaltgeraet,
     #[cfg_attr(feature = "serde", serde(rename = "RUNDSTEUEREMPFAENGER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "RUNDSTEUEREMPFAENGER"))]
     Rundsteuerempfaenger,
     #[cfg_attr(feature = "serde", serde(rename = "OPTIONALE_ZUS_ZAEHLEINRICHTUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "OPTIONALE_ZUS_ZAEHLEINRICHTUNG"))]
     OptionaleZusZaehleinrichtung,
     #[cfg_attr(feature = "serde", serde(rename = "MESSWANDLERSATZ_IMS_MME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MESSWANDLERSATZ_IMS_MME"))]
     MesswandlersatzImsMme,
     #[cfg_attr(feature = "serde", serde(rename = "KOMBIMESSWANDLER_IMS_MME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KOMBIMESSWANDLER_IMS_MME"))]
     KombimesswandlerImsMme,
     #[cfg_attr(feature = "serde", serde(rename = "TARIFSCHALTGERAET_IMS_MME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "TARIFSCHALTGERAET_IMS_MME"))]
     TarifschaltgeraetImsMme,
     #[cfg_attr(feature = "serde", serde(rename = "RUNDSTEUEREMPFAENGER_IMS_MME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "RUNDSTEUEREMPFAENGER_IMS_MME"))]
     RundsteuerempfaengerImsMme,
     #[cfg_attr(feature = "serde", serde(rename = "TEMPERATUR_KOMPENSATION"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "TEMPERATUR_KOMPENSATION"))]
     TemperaturKompensation,
     #[cfg_attr(feature = "serde", serde(rename = "HOECHSTBELASTUNGS_ANZEIGER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "HOECHSTBELASTUNGS_ANZEIGER"))]
     HoechstbelastungsAnzeiger,
     #[cfg_attr(feature = "serde", serde(rename = "SONSTIGES_GERAET"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SONSTIGES_GERAET"))]
     SonstigesGeraet,
     #[cfg_attr(feature = "serde", serde(rename = "EDL_21"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "EDL_21"))]
     Edl21,
     #[cfg_attr(feature = "serde", serde(rename = "EDL_40_ZAEHLERAUFSATZ"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "EDL_40_ZAEHLERAUFSATZ"))]
     Edl40Zaehleraufsatz,
     #[cfg_attr(feature = "serde", serde(rename = "EDL_40"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "EDL_40"))]
     Edl40,
     #[cfg_attr(feature = "serde", serde(rename = "TELEFONANSCHLUSS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "TELEFONANSCHLUSS"))]
     Telefonanschluss,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM_GSM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM_GSM"))]
     ModemGsm,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM_GPRS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM_GPRS"))]
     ModemGprs,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM_FUNK"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM_FUNK"))]
     ModemFunk,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM_GSM_O_LG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM_GSM_O_LG"))]
     ModemGsmOLg,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM_GSM_M_LG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM_GSM_M_LG"))]
     ModemGsmMLg,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM_FESTNETZ"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM_FESTNETZ"))]
     ModemFestnetz,
     #[cfg_attr(feature = "serde", serde(rename = "MODEM_GPRS_M_LG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MODEM_GPRS_M_LG"))]
     ModemGprsMLg,
     #[cfg_attr(feature = "serde", serde(rename = "PLC_KOM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "PLC_KOM"))]
     PlcKom,
     #[cfg_attr(feature = "serde", serde(rename = "ETHERNET_KOM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ETHERNET_KOM"))]
     EthernetKom,
     #[cfg_attr(feature = "serde", serde(rename = "DSL_KOM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DSL_KOM"))]
     DslKom,
     #[cfg_attr(feature = "serde", serde(rename = "LTE_KOM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "LTE_KOM"))]
     LteKom,
     #[cfg_attr(feature = "serde", serde(rename = "KOMPAKT_MU"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KOMPAKT_MU"))]
     KompaktMu,
     #[cfg_attr(feature = "serde", serde(rename = "SYSTEM_MU"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SYSTEM_MU"))]
     SystemMu,
     #[cfg_attr(feature = "serde", serde(rename = "TEMPERATUR_MU"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "TEMPERATUR_MU"))]
     TemperaturMu,
     #[cfg_attr(feature = "serde", serde(rename = "ZUSTANDS_MU"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZUSTANDS_MU"))]
     ZustandsMu,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Geraetetyp {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Geraetetyp::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Multiplexanlage,
         Self::Pauschalanlage,
@@ -219,7 +168,6 @@ impl Geraetetyp {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Geraetetyp::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -287,9 +235,9 @@ impl Geraetetyp {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Geraetetyp::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Geraetetyp::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -374,6 +322,15 @@ impl AsRef<str> for Geraetetyp {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Geraetetyp::from_wire`].
+impl std::str::FromStr for Geraetetyp {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Geraetetyp {}
 #[cfg(feature = "versioned")]
@@ -396,48 +353,6 @@ impl crate::Bo4eStrict for Geraetetyp {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Geraetetyp {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Geraetetyp {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Geraetetyp::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Geraetetyp::from_wire`] on a `String` column, or check
-/// [`Geraetetyp::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Geraetetyp {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Geraetetyp>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Geraetetyp {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

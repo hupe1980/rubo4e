@@ -1,138 +1,9 @@
-//! Parse-limit counters, [`JsonParseLimits`], and low-level helpers
+//! [`JsonParseLimits`] and low-level helpers
 //! for the hardened deserialization entry points.
 
-use std::sync::atomic::{AtomicU64, Ordering};
-#[cfg(feature = "tracing")]
-use std::time::Instant;
-
+use super::depth::{DepthLimitedDeserializer, DepthState};
 use serde::de::DeserializeOwned;
 use serde::de::Error as _;
-// depth is a sibling module. depth imports only `trace_limit_violation` from limits,
-// and limits imports only `DepthLimitedDeserializer`/`DepthState` from depth —
-// no true circular data dependency exists, Rust handles this fine within a module tree.
-use super::depth::{DepthLimitedDeserializer, DepthState};
-
-#[inline]
-pub(super) fn trace_deser_error<T>(result: &Result<T, serde_json::Error>, context: &'static str) {
-    #[cfg(feature = "tracing")]
-    if let Err(ref e) = result {
-        tracing::debug!(error = %e, "{context}");
-    }
-    #[cfg(not(feature = "tracing"))]
-    {
-        let _ = (result, context);
-    }
-}
-
-#[cfg(feature = "tracing")]
-pub(super) fn trace_json_outcome(
-    operation: &'static str,
-    mode: &'static str,
-    bo_type: &'static str,
-    input_len: Option<usize>,
-    output_len: Option<usize>,
-    start: Instant,
-    ok: bool,
-) {
-    let elapsed_us = start.elapsed().as_micros() as u64;
-    tracing::debug!(
-        operation,
-        mode,
-        bo_type,
-        input_len,
-        output_len,
-        ok,
-        elapsed_us,
-        "bo4e json operation completed"
-    );
-}
-
-/// The resource limits this crate enforces while parsing JSON.
-///
-/// A closed enum rather than a string tag: it makes the counter dispatch below
-/// exhaustive, so adding a limit cannot silently miss its counter.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum LimitKind {
-    PayloadBytes,
-    NestingDepth,
-    ExtensionValueBytes,
-    ExtensionFieldCount,
-    ExtensionKeyLen,
-}
-
-impl LimitKind {
-    /// Stable label used for `tracing` fields and the `metrics` counter tag.
-    #[cfg(any(feature = "tracing", feature = "metrics"))]
-    const fn as_str(self) -> &'static str {
-        match self {
-            Self::PayloadBytes => "payload_bytes",
-            Self::NestingDepth => "nesting_depth",
-            Self::ExtensionValueBytes => "extension_value_bytes",
-            Self::ExtensionFieldCount => "extension_field_count",
-            Self::ExtensionKeyLen => "extension_key_len",
-        }
-    }
-
-    fn counter(self) -> &'static AtomicU64 {
-        match self {
-            Self::PayloadBytes => &JSON_LIMIT_HIT_PAYLOAD_BYTES,
-            Self::NestingDepth => &JSON_LIMIT_HIT_NESTING_DEPTH,
-            Self::ExtensionValueBytes => &JSON_LIMIT_HIT_EXTENSION_VALUE_BYTES,
-            Self::ExtensionFieldCount => &JSON_LIMIT_HIT_EXTENSION_FIELD_COUNT,
-            Self::ExtensionKeyLen => &JSON_LIMIT_HIT_EXTENSION_KEY_LEN,
-        }
-    }
-}
-
-pub(super) fn trace_limit_violation(kind: LimitKind, actual: usize, limit: usize) {
-    kind.counter().fetch_add(1, Ordering::Relaxed);
-
-    #[cfg(feature = "metrics")]
-    metrics::counter!("bo4e_json_limit_hit_total", "kind" => kind.as_str()).increment(1);
-
-    #[cfg(feature = "tracing")]
-    tracing::warn!(
-        kind = kind.as_str(),
-        actual,
-        limit,
-        "bo4e json parse limit exceeded"
-    );
-    #[cfg(not(any(feature = "tracing", feature = "metrics")))]
-    let _ = (actual, limit);
-}
-
-static JSON_LIMIT_HIT_PAYLOAD_BYTES: AtomicU64 = AtomicU64::new(0);
-static JSON_LIMIT_HIT_NESTING_DEPTH: AtomicU64 = AtomicU64::new(0);
-static JSON_LIMIT_HIT_EXTENSION_VALUE_BYTES: AtomicU64 = AtomicU64::new(0);
-static JSON_LIMIT_HIT_EXTENSION_FIELD_COUNT: AtomicU64 = AtomicU64::new(0);
-static JSON_LIMIT_HIT_EXTENSION_KEY_LEN: AtomicU64 = AtomicU64::new(0);
-
-/// Snapshot of JSON hardening limit-hit counters.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct JsonLimitHitCounters {
-    /// Number of payload-size limit violations.
-    pub payload_bytes: u64,
-    /// Number of nesting-depth limit violations.
-    pub nesting_depth: u64,
-    /// Number of extension-value-budget limit violations.
-    pub extension_value_bytes: u64,
-    /// Number of extension-field-count limit violations.
-    pub extension_field_count: u64,
-    /// Number of extension-field-key-length limit violations.
-    pub extension_key_len: u64,
-}
-
-/// Returns a snapshot of JSON hardening limit-hit counters for this process.
-#[must_use]
-pub fn json_limit_hit_counters() -> JsonLimitHitCounters {
-    JsonLimitHitCounters {
-        payload_bytes: JSON_LIMIT_HIT_PAYLOAD_BYTES.load(Ordering::Relaxed),
-        nesting_depth: JSON_LIMIT_HIT_NESTING_DEPTH.load(Ordering::Relaxed),
-        extension_value_bytes: JSON_LIMIT_HIT_EXTENSION_VALUE_BYTES.load(Ordering::Relaxed),
-        extension_field_count: JSON_LIMIT_HIT_EXTENSION_FIELD_COUNT.load(Ordering::Relaxed),
-        extension_key_len: JSON_LIMIT_HIT_EXTENSION_KEY_LEN.load(Ordering::Relaxed),
-    }
-}
 
 /// Hardening limits for the `*_hardened` deserialization entry points.
 ///
@@ -342,7 +213,7 @@ pub(super) fn charge_extension_bytes(bytes: usize) -> Result<(), (usize, usize)>
 }
 
 /// Default maximum JSON nesting depth, applied on **every** deserialization
-/// path — German or snake_case, string or bytes, hardened or not.
+/// path — string or bytes, hardened or not.
 ///
 /// Valid BO4E structures are at most 6–8 levels deep in practice.  128 is a
 /// generous allowance that eliminates the stack-overflow DoS surface while
@@ -366,7 +237,6 @@ pub(super) fn check_payload_limit(
 ) -> Result<(), serde_json::Error> {
     if let Some(max) = limits.max_payload_bytes {
         if payload_len > max {
-            trace_limit_violation(LimitKind::PayloadBytes, payload_len, max);
             return Err(serde_json::Error::custom(format!(
                 "payload too large: {payload_len} bytes exceeds limit {max}"
             )));

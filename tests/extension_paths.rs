@@ -301,21 +301,6 @@ fn any_bo_delegates_to_the_dispatched_type() {
     assert_eq!(unknown.extension_paths(), ["_typ"]);
 }
 
-// ─── The snake_case reader ───────────────────────────────────────────────────
-
-/// The key transform is a table lookup: a key it does not know passes through
-/// unchanged, so the path reports what the producer actually wrote rather than a
-/// camelCase guess at it.
-#[test]
-fn the_snake_case_reader_reports_the_key_as_written() {
-    let body =
-        r#"{"_typ":"MARKTLOKATION","marktlokations_id":"51238696781","kostenblock_BEZEICHNUNG":1}"#;
-    let malo = Marktlokation::from_json_snake_case(body).unwrap();
-
-    assert!(malo.marktlokations_id.is_some(), "the known key mapped");
-    assert_eq!(malo.extension_paths(), ["kostenblock_BEZEICHNUNG"]);
-}
-
 // ─── The `serde_json::Value` reader ──────────────────────────────────────────
 
 /// The `Value` readers carry the same budgets as the text ones, which is the

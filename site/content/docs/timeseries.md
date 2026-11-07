@@ -12,20 +12,12 @@ interchangeable:
 | **Interval series** | `Lastgang`, `Zeitreihe`, `Energiemenge` | a value **over** a `Zeitraum` | `Bo4eTimeSeries`, `Bo4eIntervals` |
 | **Register series** | `Zaehlwerk` | a `Messwert`: the meter's cumulative state **at** an instant | `Zaehlwerk::readings` |
 
-The distinction decides the arithmetic: interval values are quantities you sum or
-integrate, register values are *states* you difference. Everything up to
-[Register readings](#register-readings) is about the first half.
+Interval values are quantities you sum or integrate; register values are
+*states* you difference. For interval series, each entry states its own
+`Zeitraum`, and nothing requires the entries to be sorted, contiguous, disjoint,
+or the length the `Lastgang` declares.
 
-The three interval shapes look nothing alike in the schema —
-[One reading shape for all three](#one-reading-shape-for-all-three) is the layer
-that makes them one.
-
-Interval series are the highest-volume payload in German market communication — a
-year of quarter-hours is 35 040 entries — and the ones the schema leaves most
-open. Each entry states its own `Zeitraum`, and nothing requires the entries to
-be sorted, contiguous, disjoint, or the length the `Lastgang` declares.
-
-Two modules cover this: [`rubo4e::timeseries`](https://docs.rs/rubo4e/latest/rubo4e/timeseries/)
+Modules: [`rubo4e::timeseries`](https://docs.rs/rubo4e/latest/rubo4e/timeseries/)
 and [`rubo4e::units`](https://docs.rs/rubo4e/latest/rubo4e/units/).
 
 ---
@@ -56,9 +48,8 @@ with the date pair on the same struct:
 | `startuhrzeit` / `enduhrzeit` | `[start, end)` — **half-open** |
 | all four together (an instant range) | `[start, end)` — **half-open** |
 
-So `as_instant_range()` returns a `Range`, not a `RangeInclusive`. Consecutive
-quarter-hours abut without overlapping, and `00:15` belongs to exactly one of
-them — the property a load profile has to have before it can be summed.
+So `as_instant_range()` returns a `Range`, not a `RangeInclusive`: consecutive
+quarter-hours abut without overlapping.
 
 ```rust
 use rubo4e::current::Zeitraum;
@@ -92,28 +83,23 @@ if z.is_instant_range() {
 ### The offset is not optional here
 
 `start_instant()` fails with `ZeitpunktError::MissingOffset` when the time of day
-carries no UTC offset. A wall-clock reading is not a moment, and Germany changes
-offset twice a year: assuming `+01:00` is wrong for half of it and assuming UTC is
-wrong for all of it. BO4E's own examples all carry one.
+carries no UTC offset: a wall-clock reading is not a moment, and Germany changes
+offset twice a year.
 
 Because the offset travels with each boundary, slots written in different offsets
 land on one timeline: `01:30+02:00` and `00:30+01:00` are the same instant, and
 the audit below reports them as an overlap rather than as two adjacent slots.
 
-`contains_instant()` distinguishes the two open ends. An **absent** bound is
-unbounded on that side, matching `contains()` on the date pair. A **malformed**
-one answers `false` outright: a bound you cannot read is not one you can
-establish you are inside, and dropping the record is the safe direction for the
-`.filter()` this predicate exists for. Reach for `as_instant_range()` when a
-malformed value has to stay distinguishable from an out-of-range one.
+`contains_instant()` treats an **absent** bound as unbounded on that side and a
+**malformed** one as `false`. Use `as_instant_range()` when a malformed value has
+to stay distinguishable from an out-of-range one.
 
 ---
 
 ## Auditing a series
 
 `Bo4eTimeSeries::audit()` walks the entries once and returns a `CoverageReport`
-of facts — not a verdict. A gappy Lastgang is still a valid Lastgang (a meter
-that was not installed yet produces one), and whether to accept it is your call.
+of facts, not a verdict: a gappy Lastgang is still a valid Lastgang.
 
 ```rust
 use rubo4e::timeseries::Bo4eTimeSeries;
@@ -167,9 +153,8 @@ that:
 | `is_substitute()` | `ERSATZWERT`, `VORSCHLAGSWERT`, `PROGNOSEWERT`, `VORLAEUFIGERWERT`, `ENERGIEMENGESUMMIERT`, `ANGABE_FUER_LIEFERSCHEIN` |
 | `!is_usable()` | `FEHLT`, `NICHT_VERWENDBAR`, and the `Unknown` catch-all |
 
-The audit only refuses the third group. Whether an `ERSATZWERT` is good enough for
-what you are doing is a settlement question, not a data-quality one, so it stays
-yours.
+The audit only refuses the third group; whether an `ERSATZWERT` is good enough is
+your call.
 
 ### `audit()` is not `validate()`
 
@@ -182,11 +167,9 @@ crate's own judgements.
 
 ## Units have dimensions
 
-BO4E puts every quantity it knows into one flat `Mengeneinheit`: energies, powers,
-their reactive counterparts, a volume, eleven durations, a percentage, a frequency
-and a dimensionless marker, side by side. Nothing in the schema says which may be
-added, which convert into which, or how long a `MONAT` is — so every consumer
-re-derives it, and the derivations disagree.
+BO4E puts every quantity into one flat `Mengeneinheit` — energies, powers, their
+reactive counterparts, a volume, eleven durations, a percentage, a frequency and
+a dimensionless marker. `rubo4e::units` says which may be added and which convert:
 
 ```rust
 use rubo4e::units::Dimension;
@@ -286,9 +269,8 @@ alike:
 | `Zeitreihe` | `werte[].wert` | `einheit` on the BO | many |
 | `Energiemenge` | `menge.wert` | `menge.einheit` | one |
 
-A consumer that wants "a series of readings" therefore writes the mapping three
-times. `IntervalReading` is that mapping, written once — `Bo4eIntervals` produces
-it from all three, and it writes back into all three.
+`IntervalReading` is one mapping over all three: `Bo4eIntervals` produces it from
+each, and it writes back into each.
 
 ```rust
 use rubo4e::current::{Energiemenge, Lastgang, Mengeneinheit, Zeitreihe};
@@ -317,9 +299,8 @@ nothing.
 | a power — `KW`, `MW`, `KVAR` | value × interval length in hours, in the matching energy unit |
 | anything else, or absent | `None` |
 
-`None` too when the reading is not usable. A `FEHLT` slot carrying `0` is an
-absence, not a zero, and this refuses to launder it into one — `usable_intervals()`
-skips it, and `audit()` is where the gap it leaves gets reported.
+`None` too when the reading is not usable: a `FEHLT` slot carrying `0` is an
+absence, not a zero. `usable_intervals()` skips it, and `audit()` reports the gap.
 
 ### Writing back
 
@@ -344,12 +325,9 @@ assert_eq!(zeitreihe.einheit, Some(Mengeneinheit::Kwh));
 ```
 
 `Lastgang::from_intervals` takes the `zeitIntervallLaenge` as its first argument,
-because nothing can infer it: a series of four quarter-hours and a series with
-three of them missing look identical. Pass it, and `audit()` will then measure the
-readings against it.
+because it cannot be inferred from readings that may have gaps.
 
-Three things do not survive each direction, and the API says so rather than
-inventing them:
+What does not survive the conversion:
 
 - `to_zeitreihenwert()` drops the **unit** — `Zeitreihenwert` has no field for it.
   `Zeitreihe::from_intervals` / `Lastgang::from_intervals` carry it up to the BO,
@@ -409,10 +387,9 @@ register.consumption_between(dec!(999_998), dec!(12));    // Ok(560)  — 14 × 
 dec!(12) - dec!(999_998);                                 // -999_986 — the naive answer
 ```
 
-**A fall it cannot explain.** With no `vorkommastelle` stated, a wrap-around
-cannot be told from a fault, so it is refused rather than picked. And a fall
-*larger* than one whole revolution is not a wrap-around at all — adding the
-capacity back still leaves it negative — so that is refused too.
+**A fall it cannot explain** is refused: with no `vorkommastelle` a wrap-around
+cannot be told from a fault, and a fall larger than one full revolution is not a
+wrap-around.
 
 ### Where it stops rather than guessing
 
@@ -457,25 +434,14 @@ doing the work; a unit that does not convert is an error, not an omission.
 
 ## Cost
 
-`placed()` parses each entry's `Zeitraum` as it goes and allocates nothing.
-`audit()` sorts a `Vec` of the resulting ranges, so it is `O(n log n)` in the
-number of entries and allocates once. A year of quarter-hours is 35 040 ranges —
-one allocation of roughly a megabyte, and a single pass.
-
-Parsing the two `format: "time"` strings dominates, so each entry is parsed
-exactly once: `audit()` derives its reference span from the ranges it has already
-placed rather than calling `span()` first. On a 2026 laptop that is ≈ 10 M
-entries/s — a settlement year in about 3.4 ms — for every shape, clean or
-pathological. `benches/timeseries_perf.rs` measures all four:
+`placed()` allocates nothing. `audit()` parses each entry once, sorts the ranges
+(`O(n log n)`) and allocates once — about a megabyte for a settlement year of
+35 040 quarter-hours. `all_values_usable()` checks only the readings, in one pass
+without allocating. Measure with:
 
 ```text
 cargo bench --bench timeseries_perf --features versioned,time,decimal
 ```
 
-If the timeline is not in question and only the readings are, `all_values_usable()`
-answers that in one pass with no allocation at all.
-
-`Bo4eTimeSeries` is deliberately **not** sealed: implementing it takes two methods
-(`werte` and `expected_interval`, plus `einheit`), and everything else is a
-default, so a downstream type that wraps a series of its own opts in the same way
-it can into `Bo4eStrict`.
+`Bo4eTimeSeries` is not sealed: implement `werte`, `expected_interval` and
+`einheit`, and the rest are default methods.

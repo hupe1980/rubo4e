@@ -1,53 +1,39 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Abbildung verschiedener in der INVOIC angegebenen Rechnungstypen.
 #[non_exhaustive]
 pub enum NetznutzungRechnungstyp {
     #[cfg_attr(feature = "serde", serde(rename = "ABSCHLUSSRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABSCHLUSSRECHNUNG"))]
     Abschlussrechnung,
     #[cfg_attr(feature = "serde", serde(rename = "ABSCHLAGSRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABSCHLAGSRECHNUNG"))]
     Abschlagsrechnung,
     #[cfg_attr(feature = "serde", serde(rename = "TURNUSRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "TURNUSRECHNUNG"))]
     Turnusrechnung,
     #[cfg_attr(feature = "serde", serde(rename = "MONATSRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MONATSRECHNUNG"))]
     Monatsrechnung,
     #[cfg_attr(feature = "serde", serde(rename = "WIMRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "WIMRECHNUNG"))]
     Wimrechnung,
     #[cfg_attr(feature = "serde", serde(rename = "ZWISCHENRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZWISCHENRECHNUNG"))]
     Zwischenrechnung,
     #[cfg_attr(feature = "serde", serde(rename = "INTEGRIERTE_13TE_RECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "INTEGRIERTE_13TE_RECHNUNG"))]
     Integrierte13TeRechnung,
     #[cfg_attr(feature = "serde", serde(rename = "ZUSAETZLICHE_13TE_RECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZUSAETZLICHE_13TE_RECHNUNG"))]
     Zusaetzliche13TeRechnung,
     #[cfg_attr(feature = "serde", serde(rename = "MEHRMINDERMENGENRECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MEHRMINDERMENGENRECHNUNG"))]
     Mehrmindermengenrechnung,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl NetznutzungRechnungstyp {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`NetznutzungRechnungstyp::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Abschlussrechnung,
         Self::Abschlagsrechnung,
@@ -66,7 +52,6 @@ impl NetznutzungRechnungstyp {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`NetznutzungRechnungstyp::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -97,9 +82,9 @@ impl NetznutzungRechnungstyp {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`NetznutzungRechnungstyp::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`NetznutzungRechnungstyp::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -147,6 +132,15 @@ impl AsRef<str> for NetznutzungRechnungstyp {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`NetznutzungRechnungstyp::from_wire`].
+impl std::str::FromStr for NetznutzungRechnungstyp {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for NetznutzungRechnungstyp {}
 #[cfg(feature = "versioned")]
@@ -169,48 +163,6 @@ impl crate::Bo4eStrict for NetznutzungRechnungstyp {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for NetznutzungRechnungstyp {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for NetznutzungRechnungstyp {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`NetznutzungRechnungstyp::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`NetznutzungRechnungstyp::from_wire`] on a `String` column, or check
-/// [`NetznutzungRechnungstyp::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for NetznutzungRechnungstyp {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<NetznutzungRechnungstyp>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for NetznutzungRechnungstyp {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

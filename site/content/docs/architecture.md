@@ -4,8 +4,6 @@ description = "Workspace layout, module tree, and the feature-gate taxonomy — 
 weight = 10
 +++
 
-This page describes the workspace layout, module structure, feature gate taxonomy,
-and the design boundary between this library and application code.
 
 ## Workspace Layout
 
@@ -20,24 +18,23 @@ rubo4e/
 │   ├── error.rs             — IdentifierError, LengthExpectation, UnknownVariant
 │   ├── strict.rs            — StrictError and the JSON-path helpers Bo4eStrict emits
 │   ├── convenience.rs       — hand-written ergonomic methods on generated types
-│   ├── decimal_serde.rs     — reads a decimal from either wire spelling; counts the lossy one
+│   ├── decimal_serde.rs     — reads a decimal from either wire spelling (string or number)
 │   ├── time_serde.rs        — date_serde / opt_date_serde modules (time feature)
 │   ├── offset_time.rs       — the `format: "time"` fields: time of day + UTC offset
 │   ├── iso8601_duration.rs  — Zeitraum.dauer, refusing Y/M rather than approximating
 │   ├── units.rs             — Mengeneinheit dimensions, conversion, energy ↔ power
 │   ├── timeseries.rs        — interval series (audit) and register series (consumption)
-│   ├── zusatz_attribut.rs   — namespaced ZusatzAttribute + typed AttributKey registry
+│   ├── zusatz_attribut.rs   — namespaced ZusatzAttribute + typed AttributKey
 │   ├── lokationsbuendel/     — the EDI@Energy Lokationsbündel codelist
 │   │   ├── mod.rs           — Objekttyp / Flussrichtung / Objektrolle / Struktur
 │   │   ├── codelist.rs      — the published 15 structures and 27 object codes
 │   │   └── bo4e.rs          — the Lokationszuordnung view and audit_buendel
 │   ├── schema_helpers.rs    — schemars schema_with= helpers (dates, every identifier)
 │   ├── json/                — Bo4eJsonExt and the parsing hardening
-│   │   ├── mod.rs           — the three output modes + the sorted serializer
-│   │   ├── key_transform.rs — camelCase ↔ snake_case, scoped to the schema's edge
+│   │   ├── mod.rs           — the two output modes + the sorted serializer
 │   │   ├── extension.rs     — LimitedExtensionMap, Bo4eExtensionData, Bo4eExtensions
 │   │   ├── depth.rs         — the nesting-depth guard, as a Deserializer wrapper
-│   │   └── limits.rs        — JsonParseLimits, the budgets, the hit counters
+│   │   └── limits.rs        — JsonParseLimits and the budgets
 │   ├── identifiers/         — validated domain newtypes
 │   │   ├── macros.rs        — trait boilerplate + §8.2 / EIC-restricted generators
 │   │   ├── checksum.rs      — BDEW chapter-8 check-digit arithmetic (one impl)
@@ -45,13 +42,11 @@ rubo4e/
 │   │   ├── ascii_ids.rs     — NeloId, NebeId, CrId, SgId, SrId, TrId, PaketId
 │   │   ├── lokationsbuendel_codes.rs — the two 13-digit Lokationsbündel codes
 │   │   ├── zaehlpunkt.rs    — the 33-char Zählpunktbezeichnung (shared with MeloId) + Zaehlpunktart
-│   │   ├── sqlx_impls.rs    — Type / Encode / Decode / PgHasArrayType (sqlx feature)
 │   │   ├── malo_id.rs, marktpartner_id.rs, melo_id.rs, bank.rs
 │   │   └── eic_code.rs, bilanzkreis_id.rs, obis_code.rs, akiv_id.rs, …
 │   ├── validation/          — garde-based cross-field validators
 │   └── generated/           — written by generator; never pub outside crate
-│       ├── mod.rs           — declares key_map (json) and each series (versioned)
-│       ├── key_map.rs       — the exact wire ↔ snake_case table, shared by all series
+│       ├── mod.rs           — declares each series (versioned)
 │       └── v202607/         — flat .rs files, one per BO/COM/enum type
 │           ├── mod.rs       — re-exports all types + BoTyp / ComTyp / AnyBo
 │           ├── marktlokation.rs
@@ -72,17 +67,25 @@ rubo4e/
 │       ├── round_trip.rs    — generator snapshot tests
 │       └── snapshots/       — expected generator output
 │
-├── fuzz/                    — cargo-fuzz targets
+├── fuzz/                    — cargo-fuzz targets (own workspace)
 │   └── fuzz_targets/
-│       └── fuzz_deserialize_vertrag.rs
+│       ├── fuzz_deserialize_bilanzierung.rs
+│       ├── fuzz_deserialize_kosten.rs
+│       ├── fuzz_deserialize_lastgang.rs
+│       ├── fuzz_deserialize_marktlokation.rs
+│       ├── fuzz_deserialize_rechnung.rs
+│       ├── fuzz_deserialize_vertrag.rs
+│       ├── fuzz_deserialize_zeitreihenwert.rs
+│       └── fuzz_parse_identifiers.rs
 │
+├── benches/                 — Criterion benches (json_perf, timeseries_perf)
 ├── examples/                — runnable usage examples
 │   ├── builder.rs
 │   └── serialize.rs
 │
-└── tests/
+└── tests/                   — integration tests; see Testing
     ├── generated_contract.rs — drift guards: schemas ↔ committed generated code
-    ├── golden/              — official JSON payloads for round-trip tests (flat, no version subdir)
+    ├── golden/              — JSON payloads for round-trip tests
     ├── compat/              — cross-implementation compatibility vectors
     │   ├── python/
     │   └── go/
@@ -130,7 +133,7 @@ is a re-export, which is why a schema bump never requires hand-editing types.
 
   <rect class="box" x="590" y="16"  width="176" height="56" rx="9"/>
   <text class="lbl" x="678" y="40"  text-anchor="middle">::v202607</text>
-  <text class="sub" x="678" y="58"  text-anchor="middle">pin for stable membership</text>
+  <text class="sub" x="678" y="58"  text-anchor="middle">pins the series</text>
 
   <rect class="box" x="590" y="106" width="176" height="56" rx="9"/>
   <text class="lbl" x="678" y="130" text-anchor="middle">::current</text>
@@ -162,14 +165,12 @@ a type has to be looked up per type.
 |---|---|---|
 | Always | `Debug`, `Clone`, `PartialEq`, `Default`&nbsp;\* | `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash` |
 | Without `json` | **`Eq`, `Hash`** | — |
-| `versioned` | `Bo4eTyped` with `TYP` / `TYP_WIRE` / `SCHEMA_VERSION` / `SCHEMA_SERIES`, plus the `Bo4eObject` or `Bo4eComponent` marker, and `Bo4eStrict` | `Bo4eEnum`, `VARIANTS` / `COUNT` / `as_wire` / `from_wire` / `iter_known` |
+| `versioned` | `Bo4eTyped` with `TYP` / `TYP_WIRE` / `SCHEMA_VERSION` / `SCHEMA_SERIES`, plus the `Bo4eObject` or `Bo4eComponent` marker, and `Bo4eStrict` | `Bo4eEnum`, `FromStr`, `Display`, `AsRef<str>`, `VARIANTS` / `COUNT` / `as_wire` / `from_wire` / `iter_known` |
 | `json` | `Bo4eJsonExt`, `Bo4eExtensionData`, `Display` | — |
 | `serde` | `Serialize`, `Deserialize` | `Serialize`, `Deserialize` |
 | `builder` | `TypedBuilder` | — |
 | `validate` | `garde::Validate` | — |
 | `schemars` / `utoipa` | `JsonSchema` / `ToSchema` | `JsonSchema` / `ToSchema` |
-| `strum` | — | `EnumString`, `EnumIter`, `IntoStaticStr` |
-| `sqlx` | — | `Type` / `Encode` / `Decode` / `PgHasArrayType` |
 
 \* `Default` is absent on the two structs BO4E declares a *required* field on
 (`Lastgang`, `Tarif`) — a required field's type need not have one. Each gets a
@@ -209,42 +210,31 @@ reorder the values, so never persist a sort key derived from it. Compare
 
 ## Feature Gate Reference
 
-| Feature | Default | External dep added | MSRV impact | Description |
-|---------|---------|-------------------|-------------|-------------|
-| `identifiers` | ✓ | `serde` | none | Identifier newtypes with serde, without the versioned schema |
-| `serde` | ✓ (via `identifiers`) | `serde` | none | Derive `Serialize`/`Deserialize` on all types |
-| `json` | — | `serde_json` | none | `to_json_*()` methods; `serde` implied |
-| `time` | — | `time` | none | `OffsetDateTime` for datetime fields; `Date` for date-only fields; enables `rubo4e::time_serde` when `serde` is also on |
-| `decimal` | — | `rust_decimal` | none | `Decimal` for all monetary/quantity fields; without it they are `String` and still accept a JSON number. Also turns on `schemars?/rust_decimal1` and `utoipa?/decimal` — see the note below |
-| `builder` | — | `typed-builder` | none | Typed builder derives on all BO/COM structs |
-| `validate` | — | `garde` | none | `.validate()` on all structs — recursive: descends into nested BOs, COMs, and identifiers |
-| `schemars` | — | `schemars` | none | `JsonSchema` derive on all types; enables `rubo4e::schema_helpers` |
-| `versioned` | — | none | none | Conditional compilation of `v202607` and `current` modules; enables `rubo4e::convenience`, `rubo4e::strict`, `rubo4e::units`, `rubo4e::zusatz_attribut`, the `LokationsbuendelExt` half of `rubo4e::lokationsbuendel`, and the `Bo4eEnum` / `Bo4eStrict` traits |
-| `time` + `versioned` | — | `time` | none | Additionally enables `rubo4e::offset_time`, `rubo4e::iso8601_duration` and `rubo4e::timeseries`, and the `Zeitraum` / `Rechnung` accessors that return their types |
-| `decimal` + `versioned` | — | `rust_decimal` | none | Additionally enables the `rubo4e::units` conversion arithmetic (`factor_to_base`, `conversion_factor`, `Menge::convert_to`) and, with `time`, the `Bo4eTimeSeries` aggregates |
-| `sqlx` | — | `sqlx` | none | `sqlx::Type`/`Encode`/`Decode`/`PgHasArrayType` for every identifier and every enum; no `json` required — both directions go through `&str` |
-| `utoipa` | — | `utoipa` | none | `ToSchema` derive on all types |
-| `strum` | — | `strum` | none | `FromStr`, `EnumIter`, `Into<&'static str>` on all enums (`Display`/`AsRef<str>`/introspection are always on) |
-| `tracing` | — | `tracing` | none | Structured diagnostics (identifier failures, extension-data events) |
-| `metrics` | — | `metrics` | none | Counter export hooks (metrics ecosystem) |
+| Feature | Default | Dependency | Description |
+|---------|---------|------------|-------------|
+| `identifiers` | ✓ | — | Identifier newtypes with serde, without the versioned schema; implies `serde` |
+| `serde` | ✓ (via `identifiers`) | `serde`, `indexmap` | `Serialize`/`Deserialize` on all types |
+| `json` | — | `serde_json` | `Bo4eJsonExt` (`to_json_*()`, hardened readers), `Bo4eExtensions`; implies `serde` |
+| `time` | — | `time` | `OffsetDateTime` for date-time fields, `Date` for date fields; `rubo4e::offset_time`, `rubo4e::iso8601_duration`; `rubo4e::time_serde` with `serde` |
+| `decimal` | — | `rust_decimal` | `Decimal` for monetary/quantity fields; without it they are `String` and still accept a JSON number |
+| `builder` | — | `typed-builder` | Typed builder derives on all BO/COM structs |
+| `validate` | — | `garde` | `.validate()` on all structs, recursive; `rubo4e::validation` |
+| `schemars` | — | `schemars` | `JsonSchema` derive on all types; `rubo4e::schema_helpers`; implies `serde` |
+| `utoipa` | — | `utoipa` | `ToSchema` derive on all types |
+| `versioned` | — | — | The `v202607` and `current` modules; `rubo4e::convenience`, `strict`, `units`, `zusatz_attribut`, `LokationsbuendelExt`, and the `Bo4eEnum` / `Bo4eStrict` traits; implies `serde` |
+| `versioned` + `time` | | | `rubo4e::timeseries`, and the `Zeitraum` / `Rechnung` accessors that return `time` types |
+| `versioned` + `decimal` | | | `units` conversion arithmetic (`factor_to_base`, `conversion_factor`, `Menge::convert_to`); with `time`, the `Bo4eTimeSeries` aggregates |
 
-> **Scalar-type schema impls.** `JsonSchema` / `ToSchema` for `Decimal` and the
-> `time` types hang off `decimal` and `time`, not off `schemars` / `utoipa`, so
-> this crate cannot become your workspace's accidental sole provider of them —
-> see [Ecosystem](@/docs/ecosystem.md#the-decimal-and-time-schema-impls-hang-off-decimal-time).
-
-> **MSRV:** The library targets Rust ≥ **1.88** (set in `Cargo.toml` via `rust-version`). No feature raises the floor: the binding constraint is the always-available dependency tree (`time` and `home` via `sqlx` both require 1.88).
+`decimal` and `time` also enable the `JsonSchema` / `ToSchema` impls for their
+types when `schemars` / `utoipa` are on — see
+[Ecosystem](@/docs/ecosystem.md#the-decimal-and-time-schema-impls-hang-off-decimal-time).
 
 ## Design Boundary
 
-This library provides **types** and **domain logic**. It does not provide:
-
-- HTTP handler code (no Axum extractors, no Actix-web guards)
-- Database migration scripts
-- gRPC service definitions
-- Anything that requires knowledge of a specific application framework
-
-Consumers compose `rubo4e` types with their own HTTP, persistence, or messaging layer.
+This library provides **types** and **domain logic**. It ships no HTTP handlers or
+extractors, no database migrations or driver integration, and nothing tied to an
+application framework; compose `rubo4e` types with your own HTTP, persistence, or
+messaging layer.
 
 ## Code Generation Policy
 
@@ -264,12 +254,9 @@ re-exported from the version-gated module in `src/lib.rs` (e.g., `pub mod v20260
 
 ## MSRV Policy
 
-- `rust-version = "1.88"` is set in the root `Cargo.toml`, and CI checks the crate on exactly
-  that toolchain so the key is a verified claim rather than an unchecked promise.
-- The floor tracks the **dependency tree**, not this crate's own source: `time`
-  and `home` (via `sqlx`) require 1.88, and no individual feature raises it further.
-- A below-floor toolchain fails during dependency *resolution*, not compilation, because the
-  default resolver ignores `rust-version` when picking versions. The error names the offending
-  packages; pin them with `cargo update <crate> --precise <version>` to build on an older
-  toolchain.
+- `rust-version = "1.88"` in `Cargo.toml`; CI runs `cargo check --all-features` on exactly
+  that toolchain.
+- The floor is set by the dependency tree (`time` requires 1.88); no feature raises it.
+- A below-floor toolchain fails during dependency *resolution*. Pin the packages the error
+  names with `cargo update <crate> --precise <version>`.
 - Raising the floor is a **minor** version bump, never a patch.

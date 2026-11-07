@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 env:
   CARGO_TERM_COLOR: always
@@ -86,11 +87,7 @@ jobs:
           - builder
           - validate
           - schemars
-          - sqlx
           - utoipa
-          - strum
-          - tracing
-          - metrics
           - identifiers
           - versioned
           # Realistic combinations.
@@ -105,10 +102,7 @@ jobs:
           - versioned,validate,decimal,time
           - versioned,builder,validate
           - versioned,json,schemars,utoipa
-          - versioned,sqlx
-          - versioned,json,sqlx
-          - versioned,strum,tracing,metrics
-          - json,time,decimal,builder,validate,schemars,utoipa,strum
+          - json,time,decimal,builder,validate,schemars,utoipa
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

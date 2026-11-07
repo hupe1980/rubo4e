@@ -1,53 +1,39 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Der Status eines Zählerstandes
 #[non_exhaustive]
 pub enum Messwertstatus {
     #[cfg_attr(feature = "serde", serde(rename = "ABGELESEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ABGELESEN"))]
     Abgelesen,
     #[cfg_attr(feature = "serde", serde(rename = "ERSATZWERT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ERSATZWERT"))]
     Ersatzwert,
     #[cfg_attr(feature = "serde", serde(rename = "ANGABE_FUER_LIEFERSCHEIN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ANGABE_FUER_LIEFERSCHEIN"))]
     AngabeFuerLieferschein,
     #[cfg_attr(feature = "serde", serde(rename = "VORSCHLAGSWERT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "VORSCHLAGSWERT"))]
     Vorschlagswert,
     #[cfg_attr(feature = "serde", serde(rename = "NICHT_VERWENDBAR"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NICHT_VERWENDBAR"))]
     NichtVerwendbar,
     #[cfg_attr(feature = "serde", serde(rename = "PROGNOSEWERT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "PROGNOSEWERT"))]
     Prognosewert,
     #[cfg_attr(feature = "serde", serde(rename = "VORLAEUFIGERWERT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "VORLAEUFIGERWERT"))]
     Vorlaeufigerwert,
     #[cfg_attr(feature = "serde", serde(rename = "ENERGIEMENGESUMMIERT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ENERGIEMENGESUMMIERT"))]
     Energiemengesummiert,
     #[cfg_attr(feature = "serde", serde(rename = "FEHLT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "FEHLT"))]
     Fehlt,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Messwertstatus {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Messwertstatus::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Abgelesen,
         Self::Ersatzwert,
@@ -66,7 +52,6 @@ impl Messwertstatus {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Messwertstatus::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -97,9 +82,9 @@ impl Messwertstatus {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Messwertstatus::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Messwertstatus::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -147,6 +132,15 @@ impl AsRef<str> for Messwertstatus {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Messwertstatus::from_wire`].
+impl std::str::FromStr for Messwertstatus {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Messwertstatus {}
 #[cfg(feature = "versioned")]
@@ -169,48 +163,6 @@ impl crate::Bo4eStrict for Messwertstatus {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Messwertstatus {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Messwertstatus {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Messwertstatus::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Messwertstatus::from_wire`] on a `String` column, or check
-/// [`Messwertstatus::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Messwertstatus {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Messwertstatus>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Messwertstatus {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

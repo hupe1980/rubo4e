@@ -1,209 +1,129 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Aufzählung von zusätzlichen Informationen zum Status, beispielsweise in Lastgängen oder Zählwerkständen.
 #[non_exhaustive]
 pub enum Messwertstatuszusatz {
     #[cfg_attr(feature = "serde", serde(rename = "Z84_LEERSTAND"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z84_LEERSTAND"))]
     Z84Leerstand,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "Z85_REALERZAEHLERUEBERLAUFGEPRUEFT")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z85_REALERZAEHLERUEBERLAUFGEPRUEFT")
-    )]
     Z85Realerzaehlerueberlaufgeprueft,
     #[cfg_attr(feature = "serde", serde(rename = "Z86_PLAUSIBELWGKONTROLLABLESUNG"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z86_PLAUSIBELWGKONTROLLABLESUNG")
-    )]
     Z86Plausibelwgkontrollablesung,
     #[cfg_attr(feature = "serde", serde(rename = "Z87_PLAUSIBELWGKUNDENHINWEIS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z87_PLAUSIBELWGKUNDENHINWEIS"))]
     Z87Plausibelwgkundenhinweis,
     #[cfg_attr(feature = "serde", serde(rename = "ZC3_AUSTAUSCHDESERSATZWERTES"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZC3_AUSTAUSCHDESERSATZWERTES"))]
     Zc3Austauschdesersatzwertes,
     #[cfg_attr(feature = "serde", serde(rename = "Z88_VERGLEICHSMESSUNG(GEEICHT)"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z88_VERGLEICHSMESSUNG(GEEICHT)"))]
     Z88VergleichsmessungGeeicht,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "Z89_VERGLEICHSMESSUNG(NICHTGEEICHT)")
-    )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z89_VERGLEICHSMESSUNG(NICHTGEEICHT)")
     )]
     Z89VergleichsmessungNichtgeeicht,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "Z90_MESSWERTNACHBILDUNGAUSGEEICHTENWERTEN")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z90_MESSWERTNACHBILDUNGAUSGEEICHTENWERTEN")
-    )]
     Z90Messwertnachbildungausgeeichtenwerten,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "Z91_MESSWERTNACHBILDUNGAUSNICHTGEEICHTENWERTEN")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z91_MESSWERTNACHBILDUNGAUSNICHTGEEICHTENWERTEN")
-    )]
     Z91Messwertnachbildungausnichtgeeichtenwerten,
     #[cfg_attr(feature = "serde", serde(rename = "Z92_INTERPOLATION"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z92_INTERPOLATION"))]
     Z92Interpolation,
     #[cfg_attr(feature = "serde", serde(rename = "Z93_HALTEWERT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z93_HALTEWERT"))]
     Z93Haltewert,
     #[cfg_attr(feature = "serde", serde(rename = "Z94_BILANZIERUNGNETZABSCHNITT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z94_BILANZIERUNGNETZABSCHNITT"))]
     Z94Bilanzierungnetzabschnitt,
     #[cfg_attr(feature = "serde", serde(rename = "Z95_HISTORISCHEMESSWERTE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z95_HISTORISCHEMESSWERTE"))]
     Z95Historischemesswerte,
     #[cfg_attr(feature = "serde", serde(rename = "ZJ2_STATISTISCHEMETHODE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZJ2_STATISTISCHEMETHODE"))]
     Zj2Statistischemethode,
     #[cfg_attr(feature = "serde", serde(rename = "Z74_KEINZUGANG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z74_KEINZUGANG"))]
     Z74Keinzugang,
     #[cfg_attr(feature = "serde", serde(rename = "Z75_KOMMUNIKATIONSSTOERUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z75_KOMMUNIKATIONSSTOERUNG"))]
     Z75Kommunikationsstoerung,
     #[cfg_attr(feature = "serde", serde(rename = "Z76_NETZAUSFALL"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z76_NETZAUSFALL"))]
     Z76Netzausfall,
     #[cfg_attr(feature = "serde", serde(rename = "Z77_SPANNUNGSAUSFALL"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z77_SPANNUNGSAUSFALL"))]
     Z77Spannungsausfall,
     #[cfg_attr(feature = "serde", serde(rename = "Z78_GERAETEWECHSEL"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z78_GERAETEWECHSEL"))]
     Z78Geraetewechsel,
     #[cfg_attr(feature = "serde", serde(rename = "Z79_KALIBRIERUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z79_KALIBRIERUNG"))]
     Z79Kalibrierung,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "Z80_GERAETARBEITETAUSSERHALBDERBETRIEBSBEDINGUNGEN")
-    )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z80_GERAETARBEITETAUSSERHALBDERBETRIEBSBEDINGUNGEN")
     )]
     Z80Geraetarbeitetausserhalbderbetriebsbedingungen,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "Z81_MESSEINRICHTUNGGESTOERT_DEFEKT")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z81_MESSEINRICHTUNGGESTOERT_DEFEKT")
-    )]
     Z81MesseinrichtunggestoertDefekt,
     #[cfg_attr(feature = "serde", serde(rename = "Z82_UNSICHERHEITMESSUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "Z82_UNSICHERHEITMESSUNG"))]
     Z82Unsicherheitmessung,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "Z98_BERUECKSICHTIGUNGSTOERMENGENZAEHLWERK")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z98_BERUECKSICHTIGUNGSTOERMENGENZAEHLWERK")
-    )]
     Z98Beruecksichtigungstoermengenzaehlwerk,
     #[cfg_attr(feature = "serde", serde(rename = "Z99_MENGENUMWERTUNGUNVOLLSTAENDIG"))]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "Z99_MENGENUMWERTUNGUNVOLLSTAENDIG")
-    )]
     Z99Mengenumwertungunvollstaendig,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "ZA0_UHRZEITGESTELLT_SYNCHRONISATION")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "ZA0_UHRZEITGESTELLT_SYNCHRONISATION")
-    )]
     Za0UhrzeitgestelltSynchronisation,
     #[cfg_attr(feature = "serde", serde(rename = "ZA1_MESSWERTUNPLAUSIBEL"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA1_MESSWERTUNPLAUSIBEL"))]
     Za1Messwertunplausibel,
     #[cfg_attr(feature = "serde", serde(rename = "ZC2_TARIFSCHALTGERAETDEFEKT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZC2_TARIFSCHALTGERAETDEFEKT"))]
     Zc2Tarifschaltgeraetdefekt,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "ZC4_IMPULSWERTIGKEITNICHTAUSREICHEND")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "ZC4_IMPULSWERTIGKEITNICHTAUSREICHEND")
-    )]
     Zc4Impulswertigkeitnichtausreichend,
     #[cfg_attr(feature = "serde", serde(rename = "ZA3_FALSCHERWANDLERFAKTOR"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA3_FALSCHERWANDLERFAKTOR"))]
     Za3Falscherwandlerfaktor,
     #[cfg_attr(feature = "serde", serde(rename = "ZA4_FEHLERHAFTEABLESUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA4_FEHLERHAFTEABLESUNG"))]
     Za4Fehlerhafteablesung,
     #[cfg_attr(feature = "serde", serde(rename = "ZA5_AENDERUNGDERBERECHNUNG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA5_AENDERUNGDERBERECHNUNG"))]
     Za5Aenderungderberechnung,
     #[cfg_attr(feature = "serde", serde(rename = "ZA6_UMBAUDERMESSLOKATION"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA6_UMBAUDERMESSLOKATION"))]
     Za6Umbaudermesslokation,
     #[cfg_attr(feature = "serde", serde(rename = "ZA7_DATENBEARBEITUNGSFEHLER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA7_DATENBEARBEITUNGSFEHLER"))]
     Za7Datenbearbeitungsfehler,
     #[cfg_attr(feature = "serde", serde(rename = "ZA8_BRENNWERTKORREKTUR"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA8_BRENNWERTKORREKTUR"))]
     Za8Brennwertkorrektur,
     #[cfg_attr(feature = "serde", serde(rename = "ZA9_Z-ZAHL-KORREKTUR"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZA9_Z-ZAHL-KORREKTUR"))]
     Za9ZZahlKorrektur,
     #[cfg_attr(
         feature = "serde",
         serde(rename = "ZB0_STOERUNG_DEFEKTMESSEINRICHTUNG")
     )]
-    #[cfg_attr(
-        feature = "strum",
-        strum(serialize = "ZB0_STOERUNG_DEFEKTMESSEINRICHTUNG")
-    )]
     Zb0StoerungDefektmesseinrichtung,
     #[cfg_attr(feature = "serde", serde(rename = "ZB9_AENDERUNGTARIFSCHALTZEITEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZB9_AENDERUNGTARIFSCHALTZEITEN"))]
     Zb9Aenderungtarifschaltzeiten,
     #[cfg_attr(feature = "serde", serde(rename = "ZG3_UMSTELLUNGGASQUALITAET"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ZG3_UMSTELLUNGGASQUALITAET"))]
     Zg3Umstellunggasqualitaet,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Messwertstatuszusatz {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Messwertstatuszusatz::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Z84Leerstand,
         Self::Z85Realerzaehlerueberlaufgeprueft,
@@ -252,7 +172,6 @@ impl Messwertstatuszusatz {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Messwertstatuszusatz::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -321,9 +240,9 @@ impl Messwertstatuszusatz {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Messwertstatuszusatz::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Messwertstatuszusatz::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -409,6 +328,15 @@ impl AsRef<str> for Messwertstatuszusatz {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Messwertstatuszusatz::from_wire`].
+impl std::str::FromStr for Messwertstatuszusatz {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Messwertstatuszusatz {}
 #[cfg(feature = "versioned")]
@@ -431,48 +359,6 @@ impl crate::Bo4eStrict for Messwertstatuszusatz {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Messwertstatuszusatz {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Messwertstatuszusatz {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Messwertstatuszusatz::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Messwertstatuszusatz::from_wire`] on a `String` column, or check
-/// [`Messwertstatuszusatz::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Messwertstatuszusatz {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Messwertstatuszusatz>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Messwertstatuszusatz {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

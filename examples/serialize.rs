@@ -21,9 +21,6 @@ fn main() {
     println!("=== Menge — German camelCase (BO4E wire format) ===");
     println!("{}", menge.to_json_german().unwrap());
 
-    println!("\n=== Menge — snake_case (Rust-friendly) ===");
-    println!("{}", menge.to_json_snake_case().unwrap());
-
     // ── Marktlokation (BO) ───────────────────────────────────────────────────
     let malo = Marktlokation {
         sparte: Some(Sparte::Strom),

@@ -6,24 +6,27 @@
 //! hilfreich, sich die eindeutigen IDs der anzubindenden Systeme zu merken"* — and
 //! then says nothing about how two systems writing into the same list stay out of
 //! each other's way. This module supplies the missing half: a `namespace:key`
-//! convention, a registry of claimed prefixes, and typed accessors over it.
+//! convention and typed accessors over it.
 //!
 //! ```
 //! # #[cfg(all(feature = "versioned", feature = "json"))] {
 //! use rubo4e::current::SteuerbareRessource;
 //! use rubo4e::zusatz_attribut::{Namespace, ZusatzAttributeExt};
 //!
+//! // Declared once, in the crate that owns the namespace.
+//! const HEMS: Namespace = Namespace::from_static("hems");
+//!
 //! let mut sr = SteuerbareRessource::default();
 //!
 //! // BO4E has no slot for an EEBUS SKI, so it travels in a namespace.
 //! sr.set_zusatz_attribut_in(
-//!     &Namespace::HEMS,
+//!     &HEMS,
 //!     "eebus-ski",
 //!     "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0",
 //! );
 //!
 //! assert_eq!(
-//!     sr.zusatz_attribut_str_in(&Namespace::HEMS, "eebus-ski"),
+//!     sr.zusatz_attribut_str_in(&HEMS, "eebus-ski"),
 //!     Some("d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0"),
 //! );
 //!
@@ -113,54 +116,12 @@ impl std::error::Error for NamespaceError {}
 /// they both choose. A namespace makes that impossible by construction, and makes
 /// "everything this system wrote" a query rather than a guess.
 ///
-/// # Registered prefixes
-///
-/// [`REGISTERED`](Namespace::REGISTERED) lists the ones the rubo4e ecosystem has
-/// claimed. It is a convention, not an enforcement: [`Namespace::new`] takes any
-/// well-formed prefix, and [`is_registered`](Namespace::is_registered) says
-/// whether a given one is on the list.
+/// Each system declares its own, usually as a `const` with
+/// [`Namespace::from_static`]; runtime strings go through [`Namespace::new`].
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Namespace(Cow<'static, str>);
 
 impl Namespace {
-    /// `mako:` — market-communication projections (EDIFACT/AS4 vorgang metadata,
-    /// message references, sender and receiver context).
-    pub const MAKO: Self = Self(Cow::Borrowed("mako"));
-
-    /// `hems:` — home energy management: device keys such as an EEBUS SKI, the
-    /// § 14a EnWG Steuerungsvariante, and anything else the household model knows
-    /// that BO4E does not.
-    pub const HEMS: Self = Self(Cow::Borrowed("hems"));
-
-    /// `edmd:` — Energiedaten-Management: series provenance, replacement-value
-    /// procedure, and the identifiers a metering back end keys on.
-    pub const EDMD: Self = Self(Cow::Borrowed("edmd"));
-
-    /// `mabis:` — settlement facts from the Marktregeln für die
-    /// Bilanzkreisabrechnung Strom that BO4E has no field for.
-    ///
-    /// The keys this crate itself registers live here — see [`well_known`].
-    /// Reserved for values whose *shape* is fixed by a published BNetzA or BDEW
-    /// document, so that two producers writing one are writing the same thing.
-    ///
-    /// # Why a namespace may name a standard, and a module may not
-    ///
-    /// There is deliberately no `rubo4e::mabis` **module**: a module named for a
-    /// standard invites everything that standard covers, and this crate holds only
-    /// what reads a BO4E field. A namespace is the opposite kind of name. It is a
-    /// wire-level **provenance** tag, read by a consumer who has to decide whether
-    /// an attribute means anything to them — and "this came from the MaBiS rules"
-    /// is precisely the useful answer. `mako`, `hems` and `edmd` name systems
-    /// because those systems' data has no published provenance to name instead.
-    pub const MABIS: Self = Self(Cow::Borrowed("mabis"));
-
-    /// The prefixes claimed within the rubo4e ecosystem.
-    ///
-    /// Claiming a new one means adding it here and shipping it, so a collision is
-    /// caught in review rather than in production. Anything not on this list is
-    /// still usable — see [`Namespace::new`].
-    pub const REGISTERED: &'static [Self] = &[Self::MAKO, Self::HEMS, Self::EDMD, Self::MABIS];
-
     /// Creates a namespace, validating the prefix.
     ///
     /// # Errors
@@ -181,16 +142,38 @@ impl Namespace {
         Ok(Self(Cow::Owned(prefix.to_owned())))
     }
 
-    /// Creates a namespace from a `'static` prefix without allocating.
+    /// Creates a namespace from a `'static` literal, in `const` context.
     ///
-    /// Validates the same way as [`new`](Self::new); the difference is only that
-    /// the prefix is borrowed rather than copied.
+    /// Validates the same way as [`new`](Self::new), but at compile time when
+    /// used in a `const`, so an application declares its namespaces once:
     ///
-    /// # Errors
-    /// As [`new`](Self::new).
-    pub fn from_static(prefix: &'static str) -> Result<Self, NamespaceError> {
-        Self::check(prefix)?;
-        Ok(Self(Cow::Borrowed(prefix)))
+    /// ```
+    /// # #[cfg(feature = "versioned")] {
+    /// use rubo4e::zusatz_attribut::Namespace;
+    ///
+    /// const HEMS: Namespace = Namespace::from_static("hems");
+    /// assert_eq!(HEMS.as_str(), "hems");
+    /// # }
+    /// ```
+    ///
+    /// # Panics
+    /// If the literal is not a valid prefix (empty, contains the separator, or a
+    /// character outside `[A-Za-z0-9_-]`). In a `const` that is a compile error.
+    /// For strings that arrive at run time, use [`new`](Self::new).
+    #[must_use]
+    pub const fn from_static(prefix: &'static str) -> Self {
+        let bytes = prefix.as_bytes();
+        assert!(!bytes.is_empty(), "namespace prefix is empty");
+        let mut i = 0;
+        while i < bytes.len() {
+            let b = bytes[i];
+            assert!(
+                b.is_ascii_alphanumeric() || b == b'_' || b == b'-',
+                "namespace prefix may contain only [A-Za-z0-9_-]"
+            );
+            i += 1;
+        }
+        Self(Cow::Borrowed(prefix))
     }
 
     fn check(prefix: &str) -> Result<(), NamespaceError> {
@@ -215,12 +198,6 @@ impl Namespace {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-
-    /// `true` if this prefix is on [`REGISTERED`](Namespace::REGISTERED).
-    #[must_use]
-    pub fn is_registered(&self) -> bool {
-        Self::REGISTERED.contains(self)
     }
 
     /// The full `ZusatzAttribut` name for `key` — `"hems"` + `"eebus-ski"` →
@@ -296,7 +273,8 @@ impl std::str::FromStr for Namespace {
 /// # #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 /// # struct Ladepunkt { evse_id: String }
 /// // Declared once, in the crate that owns the namespace.
-/// const LADEPUNKT: AttributKey<Ladepunkt> = AttributKey::new(Namespace::HEMS, "ladepunkt");
+/// const HEMS: Namespace = Namespace::from_static("hems");
+/// const LADEPUNKT: AttributKey<Ladepunkt> = AttributKey::new(HEMS, "ladepunkt");
 ///
 /// let mut malo = Marktlokation::default();
 /// malo.set_zusatz_attribut_key(&LADEPUNKT, &Ladepunkt { evse_id: "DE*ABC*E123".into() }).unwrap();
@@ -321,8 +299,8 @@ impl<T: ?Sized> AttributKey<T> {
     ///
     /// `key` is not validated here — a `const fn` cannot return an error — but it
     /// must not contain the [`SEPARATOR`], or [`Namespace::split`] will read part
-    /// of it as the namespace. `tests` in this module pin that for every key the
-    /// crate registers; do the same for yours.
+    /// of it as the namespace. `tests` in this module pin that for the crate's
+    /// own keys; do the same for yours.
     #[must_use]
     pub const fn new(namespace: Namespace, key: &'static str) -> Self {
         Self {
@@ -400,7 +378,7 @@ pub mod well_known {
     /// Messlokation; BK6-20-160 § 1.6.2 says the Zählpunkt (eMob) explicitly is
     /// not. See [`crate::identifiers::Zaehlpunkt`].
     pub const ZAEHLPUNKT: AttributKey<crate::identifiers::Zaehlpunkt> =
-        AttributKey::new(Namespace::MABIS, "zaehlpunkt");
+        AttributKey::new(Namespace::from_static("mabis"), "zaehlpunkt");
 }
 
 // ─── The generated half ──────────────────────────────────────────────────────
@@ -615,18 +593,19 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
     /// use rubo4e::zusatz_attribut::{Namespace, ZusatzAttributeExt};
     ///
     /// // A code list BO4E does not publish stays a type in *your* crate.
+    /// const HEMS: Namespace = Namespace::from_static("hems");
     /// #[derive(Debug, PartialEq, serde::Serialize, serde::Deserialize)]
     /// #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
     /// enum Steuerungsvariante { Direktansteuerung, Ems }
     ///
     /// let mut tr = TechnischeRessource::default();
     /// tr.set_zusatz_attribut_as(
-    ///     Namespace::HEMS.name("steuerungsvariante"),
+    ///     HEMS.name("steuerungsvariante"),
     ///     &Steuerungsvariante::Ems,
     /// ).unwrap();
     ///
     /// let read: Steuerungsvariante = tr
-    ///     .zusatz_attribut_as(&Namespace::HEMS.name("steuerungsvariante"))
+    ///     .zusatz_attribut_as(&HEMS.name("steuerungsvariante"))
     ///     .unwrap()
     ///     .unwrap();
     /// assert_eq!(read, Steuerungsvariante::Ems);
@@ -733,6 +712,30 @@ impl<T: HasZusatzAttribute + ?Sized> ZusatzAttributeExt for T {}
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const HEMS: Namespace = Namespace::from_static("hems");
+    const MAKO: Namespace = Namespace::from_static("mako");
+
+    #[test]
+    fn from_static_accepts_what_new_accepts() {
+        assert_eq!(HEMS, Namespace::new("hems").unwrap());
+        assert_eq!(
+            Namespace::from_static("acme-billing_2").as_str(),
+            "acme-billing_2"
+        );
+    }
+
+    #[test]
+    #[should_panic(expected = "namespace prefix may contain only")]
+    fn from_static_rejects_the_separator() {
+        let _ = Namespace::from_static("a:b");
+    }
+
+    #[test]
+    #[should_panic(expected = "namespace prefix is empty")]
+    fn from_static_rejects_empty() {
+        let _ = Namespace::from_static("");
+    }
     use crate::current::{Marktlokation, SteuerbareRessource};
 
     #[test]
@@ -749,15 +752,11 @@ mod tests {
         assert!(Namespace::new("acme-billing_2").is_ok());
     }
 
-    /// Every registered key must be well formed, or `Namespace::split` reads part
-    /// of the key as a namespace and the registry silently means nothing.
+    /// Every key the crate defines must be well formed, or `Namespace::split`
+    /// reads part of the key as a namespace.
     #[test]
-    fn registered_keys_are_well_formed() {
+    fn well_known_keys_are_well_formed() {
         fn check(name: &str, ns: &Namespace, key: &str) {
-            assert!(
-                ns.is_registered(),
-                "{name}: {ns} is not a registered namespace"
-            );
             assert!(!key.is_empty(), "{name}: empty key");
             assert!(
                 !key.contains(SEPARATOR),
@@ -773,19 +772,8 @@ mod tests {
     }
 
     #[test]
-    fn registered_namespaces_are_well_formed_and_unique() {
-        let mut seen = std::collections::BTreeSet::new();
-        for ns in Namespace::REGISTERED {
-            assert!(Namespace::new(ns.as_str()).is_ok(), "{ns}");
-            assert!(ns.is_registered());
-            assert!(seen.insert(ns.as_str()), "duplicate namespace {ns}");
-        }
-        assert!(!Namespace::new("acme").unwrap().is_registered());
-    }
-
-    #[test]
     fn display_and_from_str_round_trip() {
-        let ns = Namespace::HEMS;
+        let ns = HEMS;
         assert_eq!(ns.to_string(), "hems:");
         assert_eq!("hems:".parse::<Namespace>().unwrap(), ns);
         assert_eq!("hems".parse::<Namespace>().unwrap(), ns);
@@ -796,42 +784,31 @@ mod tests {
         assert_eq!(Namespace::split("mako:ref:1"), Some(("mako", "ref:1")));
         // An empty prefix is not a namespace — `new` would never hand one out.
         assert_eq!(Namespace::split(":orphan"), None);
-        assert_eq!(Namespace::HEMS.key_of("hems:a:b"), Some("a:b"));
-        assert_eq!(Namespace::HEMS.key_of("mako:a"), None);
-        assert_eq!(Namespace::HEMS.key_of("plain"), None);
+        assert_eq!(HEMS.key_of("hems:a:b"), Some("a:b"));
+        assert_eq!(HEMS.key_of("mako:a"), None);
+        assert_eq!(HEMS.key_of("plain"), None);
     }
 
     #[test]
     fn set_replaces_rather_than_appends() {
         let mut sr = SteuerbareRessource::default();
-        assert!(sr
-            .set_zusatz_attribut_in(&Namespace::HEMS, "ski", "aaa")
-            .is_none());
+        assert!(sr.set_zusatz_attribut_in(&HEMS, "ski", "aaa").is_none());
         let old = sr
-            .set_zusatz_attribut_in(&Namespace::HEMS, "ski", "bbb")
+            .set_zusatz_attribut_in(&HEMS, "ski", "bbb")
             .expect("the first value comes back");
         assert_eq!(old.name.as_deref(), Some("hems:ski"));
         assert_eq!(sr.zusatz_attribute().count(), 1);
-        assert_eq!(
-            sr.zusatz_attribut_str_in(&Namespace::HEMS, "ski"),
-            Some("bbb")
-        );
+        assert_eq!(sr.zusatz_attribut_str_in(&HEMS, "ski"), Some("bbb"));
     }
 
     #[test]
     fn namespaces_do_not_collide() {
         let mut malo = Marktlokation::default();
-        malo.set_zusatz_attribut_in(&Namespace::MAKO, "id", "M-1");
-        malo.set_zusatz_attribut_in(&Namespace::HEMS, "id", "H-1");
+        malo.set_zusatz_attribut_in(&MAKO, "id", "M-1");
+        malo.set_zusatz_attribut_in(&HEMS, "id", "H-1");
         assert_eq!(malo.zusatz_attribute().count(), 2);
-        assert_eq!(
-            malo.zusatz_attribut_str_in(&Namespace::MAKO, "id"),
-            Some("M-1")
-        );
-        assert_eq!(
-            malo.zusatz_attribut_str_in(&Namespace::HEMS, "id"),
-            Some("H-1")
-        );
+        assert_eq!(malo.zusatz_attribut_str_in(&MAKO, "id"), Some("M-1"));
+        assert_eq!(malo.zusatz_attribut_str_in(&HEMS, "id"), Some("H-1"));
         assert_eq!(malo.zusatz_attribut_namespaces(), ["mako", "hems"]);
 
         // A leading separator is not a namespace, so it does not appear.
@@ -842,22 +819,22 @@ mod tests {
     #[test]
     fn removing_a_namespace_leaves_the_others() {
         let mut malo = Marktlokation::default();
-        malo.set_zusatz_attribut_in(&Namespace::MAKO, "a", "1");
+        malo.set_zusatz_attribut_in(&MAKO, "a", "1");
         malo.set_zusatz_attribut("kundennummer", "K-9");
-        malo.set_zusatz_attribut_in(&Namespace::MAKO, "b", "2");
+        malo.set_zusatz_attribut_in(&MAKO, "b", "2");
 
-        let taken = malo.remove_zusatz_attribute_in(&Namespace::MAKO);
+        let taken = malo.remove_zusatz_attribute_in(&MAKO);
         assert_eq!(taken.len(), 2);
         assert_eq!(malo.zusatz_attribute().count(), 1);
         assert_eq!(malo.zusatz_attribut_str("kundennummer"), Some("K-9"));
-        assert!(!malo.has_zusatz_attribute_in(&Namespace::MAKO));
+        assert!(!malo.has_zusatz_attribute_in(&MAKO));
     }
 
     #[test]
     fn remove_on_an_absent_list_is_a_no_op() {
         let mut malo = Marktlokation::default();
         assert!(malo.remove_zusatz_attribut("nope").is_none());
-        assert!(malo.remove_zusatz_attribute_in(&Namespace::HEMS).is_empty());
+        assert!(malo.remove_zusatz_attribute_in(&HEMS).is_empty());
         assert!(malo.zusatz_attribute_field().is_none());
     }
 
@@ -881,7 +858,7 @@ mod tests {
 
         let mut sr = SteuerbareRessource::default();
         sr.set_zusatz_attribut_as_in(
-            &Namespace::HEMS,
+            &HEMS,
             "steuerung",
             &Steuerung {
                 variante: "EMS".into(),
@@ -891,20 +868,17 @@ mod tests {
         .unwrap();
 
         let read: Steuerung = sr
-            .zusatz_attribut_as_in(&Namespace::HEMS, "steuerung")
+            .zusatz_attribut_as_in(&HEMS, "steuerung")
             .unwrap()
             .unwrap();
         assert_eq!(read.stufen, 4);
 
         // A structured value is not a string, and does not pretend to be one.
-        assert_eq!(
-            sr.zusatz_attribut_str_in(&Namespace::HEMS, "steuerung"),
-            None
-        );
+        assert_eq!(sr.zusatz_attribut_str_in(&HEMS, "steuerung"), None);
 
         // A type mismatch is an error, not a silent `None`.
         assert!(sr
-            .zusatz_attribut_as_in::<u8>(&Namespace::HEMS, "steuerung")
+            .zusatz_attribut_as_in::<u8>(&HEMS, "steuerung")
             .unwrap()
             .is_err());
     }

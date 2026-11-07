@@ -30,41 +30,19 @@ prefix (e.g. `v202607`).
 
 ## Updating to a New Schema Version
 
-When BO4E releases a new schema:
+Follow [Schema Versioning](@/docs/versioning.md#upgrading-within-a-series) —
+within a series it is `just download-schemas <tag>`, removing the old snapshot,
+`just generate`, and `just ci`. When reviewing the `src/generated/` diff:
 
-1. **Download the schema tag** into `generator/schemas/<NEW_TAG>/`:
-   ```bash
-   # Uses scripts/download_schemas.sh which pulls the release archive from GitHub
-   just download-schemas v202701.0.0
-   ```
-2. **Retire the previous snapshot of the same series.** Exactly one snapshot per
-   series is committed; the test suite reads the pinned tag off that directory
-   rather than from a constant, and fails if it finds two.
-   ```bash
-   git rm -r generator/schemas/v202607.1.0    # only when staying in the series
-   ```
-3. **Run the generator** for the new tag:
-   ```bash
-   cargo run -p bo4e-generator -- --schema-version v202701.0.0 && cargo fmt --all
-   ```
-4. **Inspect the diff** in `src/generated/`:
-   - Added fields → inspect; update the convenience wrappers if needed
-   - Removed fields and removed types → check nothing in `src/convenience.rs` or
-     `src/validation/` still names them. The generator deletes the module of a
-     type the release retired, so a stale reference is a compile error, not a
-     silently orphaned file.
-   - New identifier-bearing fields → add them to `generator/src/inference.rs`
-   - Enum membership → record **additions and removals** in the CHANGELOG's
-     **Schema deltas** section; the removals are the half that breaks a
-     downstream build
-5. **Point `current` at the new series** in `src/lib.rs` if it supersedes the old one.
-6. **Run `just ci`.** The drift guards below fail loudly if anything is stale.
-7. **Commit both** the new schema directory and the regenerated source.
+- removed fields or types → check `src/convenience.rs` and `src/validation/`;
+  the generator deletes a retired type's module, so a stale reference is a
+  compile error
+- new identifier-bearing fields → add them to `generator/src/inference.rs`
+- enum membership changes → record additions **and** removals in the
+  CHANGELOG's **Schema deltas** section
 
-There is no version constant to hand-edit. `_typ` and `_version` are read out of
-the schema files themselves (see [Metadata comes from the
-schema](#metadata-comes-from-the-schema)), so a new release carries its own
-values through with no manual step.
+There is no version constant to hand-edit: `_typ` and `_version` come from the
+schema files (see [Metadata comes from the schema](#metadata-comes-from-the-schema)).
 
 ## Schema Directory Layout
 
@@ -188,9 +166,8 @@ what turns `Marktlokation.marktlokationsId` into a `MaloId` that verifies its ow
 BDEW check digit. Four rules govern the table:
 
 1. **Keyed on `(struct, field)`** — never a bare name, never a suffix. BO4E
-   reuses names, and typing the wrong one takes the whole enclosing object down:
-   a `Geschaeftspartner` whose `kontaktwert` will not parse loses its name,
-   address, and VAT ID with it.
+   reuses names, and typing the wrong one makes the whole enclosing object fail
+   to decode.
 2. **The schema wins.** The table is consulted only for properties typed as a
    plain, unannotated `"string"`. A `$ref`, a `"format"`, or `"type": "number"`
    is authoritative — a Rust type narrower than the schema cannot read what the
@@ -253,7 +230,7 @@ Under rule 4, two fields the schema *does* name stay `String` anyway:
   `lokationsbuendel_objektcode()` and `objektrolle()` run the check on demand
   instead, the same shape `iban_checked()` takes.
 
-### What is typed today
+### Typed fields
 
 | Rust type | Fields |
 |---|---|
@@ -278,10 +255,8 @@ Two generator tests keep the table honest: every entry must name a property that
 exists and that the schema declares as a plain string, and the homonyms above
 must stay untyped.
 
-Before adding one, ask rule 4's question: what else is lost when this newtype
-refuses a value, and how often will a legitimate payload carry one it refuses? If
-the answer is "a whole invoice" and "routinely", ship the type and an
-`*_checked()` accessor instead of an entry.
+If rule 4 argues against an entry, ship the newtype and a `*_checked()` accessor
+instead.
 
 ## Determinism Guarantee
 
@@ -289,13 +264,10 @@ Running the generator twice on the same input produces **byte-identical output**
 
 - Schema files are read in sorted path order
 - Struct fields are sorted by Rust name; enum variants keep schema declaration order
-- The wire-key map is emitted from a `BTreeMap`
 - Every file is formatted through `prettyplease` before it is written
 - Files are written only when their content actually changed
 - Files this run did **not** emit are deleted, so the output directory mirrors the
-  schema snapshot exactly. A type BO4E retires leaves nothing behind: an orphan
-  module would be unreferenced by `mod.rs`, compiled nowhere, and would pass
-  every drift check while looking exactly like a live type.
+  schema snapshot exactly
 
 ## Drift guards
 
@@ -307,11 +279,8 @@ Because `src/generated/` is committed, it can go stale. What is checked:
 | Schema ↔ module coverage | `tests/generated_contract.rs` | a schema with no module, or a module with no schema |
 | `_typ` / `_version` stamping | `tests/generated_contract.rs` | metadata that disagrees with the schema |
 | Variant injectivity | `tests/generated_contract.rs` | two wire values collapsing onto one Rust variant |
-| Key-map completeness | `src/json/key_transform.rs` tests | a property that does not survive a snake_case round-trip |
-| Known-field-key table | `src/json/key_transform.rs` tests | an unsorted or incomplete `KNOWN_FIELD_KEYS`, which would scope the key transform wrongly |
-| Extension round-trip | `tests/extension_round_trip.rs` | the key transform renaming keys inside somebody else's JSON |
+| Enum `FromStr` coverage | `tests/enum_from_str.rs` | an enum schema whose generated type has no `FromStr`, or one that accepts a value `from_wire` rejects |
 | Prelude completeness | `tests/prelude_surface.rs` | an identifier type the prelude forgot to re-export |
-| `sqlx` impl coverage | `tests/prelude_surface.rs` | an identifier missing from `impl_sqlx_text!`, which compiles fine and simply cannot be a column |
 | `Borrow<str>` contract | `tests/prelude_surface.rs` | an identifier whose `Hash` / `Ord` disagrees with the string it borrows as, so a map lookup by `&str` silently misses |
 | Field-typing table | `generator/tests/round_trip.rs` | a dead entry, or one overriding a type the schema states |
 | Emitter snapshot | `generator/tests/round_trip.rs` | any change to emitted shape, as a reviewable diff |

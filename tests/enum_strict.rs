@@ -2,9 +2,8 @@
 //! parsing (`VARIANTS`, `COUNT`, `iter_known`, `as_wire`, `from_wire`,
 //! `is_known` / `is_unknown`, and the `Bo4eEnum` trait).
 //!
-//! Crucially, these tests are gated on **only** `versioned` — NOT `strum` — to
-//! prove the introspection/strict surface is available without the `strum`
-//! feature (feedback FR-2 and BUG-3).
+//! These tests are gated on **only** `versioned`, to prove the
+//! introspection/strict surface needs no other feature.
 //!
 //! Run with:
 //! ```text
@@ -16,7 +15,7 @@
 use rubo4e::current::{Geraetetyp, Sparte, Zaehlertyp};
 use rubo4e::Bo4eEnum;
 
-// ─── FR-2: variant introspection without `strum` ───────────────────────────
+// ─── Variant introspection ─────────────────────────────────────────────────
 
 #[test]
 fn variants_and_count_are_consistent() {

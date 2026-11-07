@@ -72,9 +72,6 @@
 //! 3000`, routine on an invoice — would take the whole invoice with it.
 //! `Zahlungsinformation::iban_checked()` costs the caller the field instead.
 
-#[cfg(feature = "serde")]
-use std::sync::atomic::{AtomicU64, Ordering};
-
 // Declared first and with `#[macro_use]` so the identifier macros are in textual
 // scope for every module below.
 #[macro_use]
@@ -93,8 +90,6 @@ mod melo_id;
 pub(crate) mod obis_code;
 #[cfg(any(feature = "schemars", feature = "utoipa"))]
 pub mod schema;
-#[cfg(feature = "sqlx")]
-mod sqlx_impls;
 mod tranchennummer_id;
 mod zaehlpunkt;
 
@@ -134,66 +129,4 @@ pub(crate) fn char_at(s: &str, i: usize) -> char {
     } else {
         '\u{FFFD}'
     }
-}
-
-#[cfg(feature = "serde")]
-static IDENTIFIER_DESER_FAILURES: AtomicU64 = AtomicU64::new(0);
-
-/// Returns the total number of identifier deserialization validation failures
-/// observed in this process (across all identifier types).
-///
-/// This counter is incremented each time a JSON string fails to deserialize into
-/// a typed identifier (e.g. a malformed `MaloId` in a JSON payload).  The count
-/// is monotonically non-decreasing and uses `Ordering::Relaxed` — it is suitable
-/// for monitoring but not for synchronization.
-///
-/// Use this in observability endpoints or health-check endpoints to detect data
-/// quality regressions in upstream JSON producers.  Pair with the `tracing` and
-/// `metrics` features for structured logging and metric export.
-///
-/// # Semver stability
-///
-/// This function is part of the public API and subject to semver guarantees.
-/// The counter resets to zero at process start.
-#[cfg(feature = "serde")]
-#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
-#[must_use]
-pub fn identifier_deser_failure_count() -> u64 {
-    IDENTIFIER_DESER_FAILURES.load(Ordering::Relaxed)
-}
-
-/// Records one identifier that failed validation on the way in.
-///
-/// The rejected value is **not** logged: these types carry metering points,
-/// market partners, and bank accounts, and emitting one at `warn!` copies
-/// personal and payment data into whatever the log sink happens to be. The event
-/// carries the type, the byte length, and the error — and
-/// [`IdentifierError`](crate::error::IdentifierError) already names the
-/// offending position and the expected shape. Capture the value yourself, at a
-/// boundary allowed to hold it.
-#[cfg(feature = "serde")]
-pub(crate) fn trace_identifier_deser_error(
-    identifier: &'static str,
-    input: &str,
-    error: &crate::error::IdentifierError,
-) {
-    IDENTIFIER_DESER_FAILURES.fetch_add(1, Ordering::Relaxed);
-
-    #[cfg(feature = "metrics")]
-    metrics::counter!(
-        "bo4e_identifier_deser_failure_total",
-        "identifier" => identifier,
-    )
-    .increment(1);
-
-    #[cfg(feature = "tracing")]
-    tracing::warn!(
-        identifier,
-        input_len = input.len(),
-        error = %error,
-        "identifier validation failed during deserialization"
-    );
-
-    #[cfg(not(feature = "tracing"))]
-    let _ = (identifier, input, error);
 }

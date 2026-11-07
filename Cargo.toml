@@ -3,7 +3,6 @@ members  = ["generator"]
 resolver = "2"
 
 [workspace.dependencies]
-# Shared across workspace members — pin versions here, inherit elsewhere.
 serde      = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value"] }
 indexmap   = { version = "2", features = ["serde"] }
@@ -13,7 +12,7 @@ anyhow     = "1"
 
 [package]
 name        = "rubo4e"
-version     = "0.14.0"
+version     = "0.15.0"
 edition     = "2021"
 rust-version = "1.88"
 description = "Rust implementation of the BO4E energy-market data standard"
@@ -28,108 +27,52 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
-# ── Default ──────────────────────────────────────────────────────────────────
 default = ["identifiers"]
 
-# ── Core feature gates ───────────────────────────────────────────────────────
-# Identifier types only — MaloId, MeloId, NeloId, EicCode, ObisCode, etc.
-# with serde support but WITHOUT the versioned BO/COM schema types.
-# Ideal for parser and transport crates that need identifier validation
-# without the versioned schema's compile cost. (No count here: BO4E adds and
-# removes types inside a series, so a number goes stale without anything
-# noticing.)
-#
-# Usage: rubo4e = { version = "...", default-features = false, features = ["identifiers"] }
+# Identifier types (MaloId, MeloId, EicCode, …) with serde, without the
+# versioned BO/COM schema types.
 identifiers = ["serde"]
 
 # Wire-format / serialization
 serde      = ["dep:serde", "dep:indexmap"]
 json       = ["serde", "dep:serde_json"]
 
-# Date/time backend.
-#
-# `utoipa?/time` rides along for the same reason `decimal` carries
-# `schemars?/rust_decimal1`: it is what supplies `ToSchema` for the `time` types,
-# and it is needed only when the generated fields actually *are* `time` types.
+# Typed date/time and decimal fields (`String` without them). The `?` features
+# add schema impls for these types only when `schemars` / `utoipa` are on.
 time       = ["dep:time", "utoipa?/time"]
-
-# Scalar types.
-#
-# `schemars?/rust_decimal1` is what provides `impl JsonSchema for Decimal`, and
-# it belongs *here* rather than on the `schemars` dependency itself: without
-# `decimal` the generated fields are `String` and the impl is not needed. Cargo
-# unifies features across a workspace, so enabling it unconditionally made this
-# crate a silent sole provider of that impl — a sibling crate deriving
-# `JsonSchema` over its own `Decimal` field compiled only for as long as
-# *something* in the graph turned `rubo4e/schemars` on. The `?` means "only if
-# `schemars` is already enabled", so this does not pull `schemars` in.
 decimal    = ["dep:rust_decimal", "schemars?/rust_decimal1", "utoipa?/decimal"]
 
 # Ergonomics
 builder    = ["dep:typed-builder"]
 validate   = ["dep:garde"]
 
-# Ecosystem integrations
+# JSON Schema / OpenAPI
 schemars   = ["serde", "dep:schemars"]
-# Identifier and enum SQL impls both round-trip through plain `&str`
-# (`as_ref` / `as_wire` / `from_wire`), so this needs no JSON support.
-sqlx       = ["dep:sqlx"]
 utoipa     = ["dep:utoipa"]
-strum      = ["dep:strum"]
 
-# Multi-version schema modules.
-#
-# `versioned` is a **minimal** feature: it enables only the generated BO/COM
-# type modules with `serde` wire-format support.  Date-time
-# and decimal fields fall back to `String` when `time` / `decimal` are absent,
-# preserving the ISO-8601 / decimal string value but losing native type-safety.
-#
-# Typical full-featured setup:
-#   features = ["versioned", "time", "decimal"]
-#
-# Minimal setup (no heavy date/money deps — fields become String):
-#   features = ["versioned"]
+# The generated BO/COM/enum types (`v202607`, `current`). Usually combined
+# with `time` and `decimal`.
 versioned  = ["serde"]
-
-# Structured diagnostics: identifier validation failures, migration spans,
-# and extension-data capture events (warn on unexpected fields).
-tracing    = ["dep:tracing"]
-
-# Optional metrics export hooks for counters (compatible with metrics ecosystem).
-metrics    = ["dep:metrics"]
 
 [dependencies]
 # Always-on
 thiserror = "2"
 
-# Optional — toggled via features above
+# Optional, toggled by the features above
 serde         = { workspace = true, optional = true }
 serde_json    = { workspace = true, optional = true }
 rust_decimal  = { version = "1",    features = ["serde-with-str"],       optional = true }
-# Use "0.3" (>=0.3.0, <0.4.0) so that crates with exact-pinned older
-# patch versions (e.g. lance-namespace-impls = "=0.3.47") can share the same
-# resolved version.  The minimum APIs we need (BorrowedFormatItem, format_description!)
-# are available since 0.3.35.
 time          = { version = "0.3",    features = ["serde", "serde-well-known", "formatting", "parsing", "macros"], optional = true }
 indexmap      = { workspace = true, optional = true }
 typed-builder = { version = "0.23", optional = true }
 garde         = { version = "0.23", features = ["derive"],                optional = true }
-# `indexmap2` is unconditional because `schemars` implies `serde`, which brings
-# `indexmap` in for the extension map.  `rust_decimal1` is *not* — see the
-# `decimal` feature above for why.
+# `indexmap2`/`indexmap`: the extension map's type needs a schema impl.
 schemars      = { version = "1", optional = true, features = ["indexmap2"] }
-sqlx          = { version = "0.8",  features = ["postgres"],             optional = true }
-# `indexmap` is unconditional (the extension map); `time` and `decimal` are
-# pulled in by the features that make those types appear — see above.
 utoipa        = { version = "5",    optional = true, features = ["indexmap"] }
-strum         = { version = "0.28", features = ["derive"],                optional = true }
-tracing       = { version = "0.1",  default-features = false,             optional = true }
-metrics       = { version = "0.24", default-features = false,             optional = true }
 
 [dev-dependencies]
 insta      = "1"
-# Snake-casing schema titles to generated file names, so the drift guard in
-# `tests/generated_contract.rs` derives the same name the generator does.
+# Derives generated file names in `tests/generated_contract.rs`.
 heck       = "0.5"
 serde_json = { workspace = true }
 criterion  = { version = "0.8", features = ["html_reports"] }

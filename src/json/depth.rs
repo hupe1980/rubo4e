@@ -7,8 +7,6 @@
 //! All wrapper types borrow `&'state DepthState` which is stack-allocated,
 //! so no heap allocation is needed for tracking state.
 
-use super::limits::{trace_limit_violation, LimitKind};
-
 use std::cell::Cell;
 
 /// Shared nesting-depth state, stack-allocated by the caller.
@@ -25,13 +23,12 @@ impl DepthState {
         }
     }
 
-    /// Increments the depth counter; returns a serde error (and fires the
-    /// violation counter / trace event) if the new depth would exceed the limit.
+    /// Increments the depth counter; returns a serde error if the new depth
+    /// would exceed the limit.
     #[inline]
     fn try_enter<E: serde::de::Error>(&self) -> Result<(), E> {
         let next = self.current.get() + 1;
         if next > self.max {
-            trace_limit_violation(LimitKind::NestingDepth, next, self.max);
             return Err(E::custom(format!(
                 "JSON nesting depth {next} exceeds limit {}",
                 self.max

@@ -56,10 +56,10 @@ fn the_bilanzierungsgebiet_eic_is_an_area_code() {
 fn the_bilanzierungsgebiet_stammdaten_are_not_modelled_here() {
     // The registry holds keys that qualify a BO4E field. There is no key for a
     // Bilanzierungsgebiet, and adding one would be the wrong call.
-    use rubo4e::zusatz_attribut::{well_known, Namespace};
+    use rubo4e::zusatz_attribut::well_known;
 
     assert_eq!(well_known::ZAEHLPUNKT.name(), "mabis:zaehlpunkt");
-    assert_eq!(well_known::ZAEHLPUNKT.namespace(), &Namespace::MABIS);
+    assert_eq!(well_known::ZAEHLPUNKT.namespace().as_str(), "mabis");
 
     // …and the EIC, which *is* a BO4E field, needs no key at all.
     let malo = Marktlokation {

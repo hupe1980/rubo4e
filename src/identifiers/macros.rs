@@ -99,14 +99,7 @@ macro_rules! impl_identifier_traits {
                         f.write_str($expecting)
                     }
                     fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<$ty, E> {
-                        $ty::new(v).map_err(|e| {
-                            $crate::identifiers::trace_identifier_deser_error(
-                                stringify!($ty),
-                                v,
-                                &e,
-                            );
-                            serde::de::Error::custom(e)
-                        })
+                        $ty::new(v).map_err(serde::de::Error::custom)
                     }
                 }
                 d.deserialize_str(Visitor)

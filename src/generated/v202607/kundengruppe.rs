@@ -1,131 +1,91 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Kundengruppe für eine Marktlokation (orientiert sich an den Standard-Lastprofilen).
 #[non_exhaustive]
 pub enum Kundengruppe {
     #[cfg_attr(feature = "serde", serde(rename = "RLM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "RLM"))]
     Rlm,
     #[cfg_attr(feature = "serde", serde(rename = "RLM_KOMMUNAL"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "RLM_KOMMUNAL"))]
     RlmKommunal,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_KOMMUNAL"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_KOMMUNAL"))]
     SlpKommunal,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G0"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G0"))]
     SlpSG0,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G1"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G1"))]
     SlpSG1,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G2"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G2"))]
     SlpSG2,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G3"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G3"))]
     SlpSG3,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G4"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G4"))]
     SlpSG4,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G5"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G5"))]
     SlpSG5,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G6"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G6"))]
     SlpSG6,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_G7"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_G7"))]
     SlpSG7,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_L0"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_L0"))]
     SlpSL0,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_L1"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_L1"))]
     SlpSL1,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_L2"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_L2"))]
     SlpSL2,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_H0"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_H0"))]
     SlpSH0,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_SB"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_SB"))]
     SlpSSb,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_HZ"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_HZ"))]
     SlpSHz,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_WP"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_WP"))]
     SlpSWp,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_EM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_EM"))]
     SlpSEm,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_S_HZ_GEM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_S_HZ_GEM"))]
     SlpSHzGem,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GKO"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GKO"))]
     SlpGGko,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_STANDARD"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_STANDARD"))]
     SlpGStandard,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GHA"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GHA"))]
     SlpGGha,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GMK"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GMK"))]
     SlpGGmk,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GBD"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GBD"))]
     SlpGGbd,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GGA"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GGA"))]
     SlpGGga,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GBH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GBH"))]
     SlpGGbh,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GBA"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GBA"))]
     SlpGGba,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GWA"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GWA"))]
     SlpGGwa,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GGB"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GGB"))]
     SlpGGgb,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GPD"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GPD"))]
     SlpGGpd,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_GMF"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_GMF"))]
     SlpGGmf,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_HEF"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_HEF"))]
     SlpGHef,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_HMF"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_HMF"))]
     SlpGHmf,
     #[cfg_attr(feature = "serde", serde(rename = "SLP_G_HKO"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "SLP_G_HKO"))]
     SlpGHko,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Kundengruppe {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Kundengruppe::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Rlm,
         Self::RlmKommunal,
@@ -170,7 +130,6 @@ impl Kundengruppe {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Kundengruppe::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -227,9 +186,9 @@ impl Kundengruppe {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Kundengruppe::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Kundengruppe::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -303,6 +262,15 @@ impl AsRef<str> for Kundengruppe {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Kundengruppe::from_wire`].
+impl std::str::FromStr for Kundengruppe {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Kundengruppe {}
 #[cfg(feature = "versioned")]
@@ -325,48 +293,6 @@ impl crate::Bo4eStrict for Kundengruppe {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Kundengruppe {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Kundengruppe {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Kundengruppe::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Kundengruppe::from_wire`] on a `String` column, or check
-/// [`Kundengruppe::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Kundengruppe {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Kundengruppe>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Kundengruppe {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

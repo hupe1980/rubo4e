@@ -1,4 +1,5 @@
-//! Compiles and runs the examples shown on the landing page and in the README.
+//! Compiles and runs the examples shown on the landing page, in the README and
+//! on the site.
 //!
 //! Those snippets live in Markdown, so nothing else type-checks them. Keeping an
 //! executable copy here means an API change breaks the build instead of quietly
@@ -7,7 +8,7 @@
 //! Sources:
 //! - `site/snippets/quickstart.md` — the landing page round-trip
 //! - `README.md` § Quick Start — the builder walkthrough
-//! - `README.md` § A decode does **not** validate field names
+//! - `serialization.md` § A decode does **not** validate field names
 #![cfg(all(
     feature = "versioned",
     feature = "json",
@@ -78,7 +79,7 @@ fn readme_quick_start() -> Result<(), Box<dyn std::error::Error>> {
 // canonical form, both of which were wrong before — so an executable copy is
 // what keeps the published text honest.
 
-/// `README.md` § EIC codes and object types, and the site's
+/// The site's identifiers page, EIC codes and object types, and the site's
 /// "Object type (position 3)" and "BilanzkreisId and BilanzierungsgebietId"
 /// sections.
 #[test]
@@ -115,7 +116,7 @@ fn docs_eic_object_types() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// `README.md` § OBIS codes and the site's "Canonical form" section.
+/// The site's identifiers page, "Canonical form" section.
 #[test]
 fn docs_obis_canonical_form() -> Result<(), Box<dyn std::error::Error>> {
     use rubo4e::identifiers::ObisCode;
@@ -149,7 +150,7 @@ fn docs_obis_canonical_form() -> Result<(), Box<dyn std::error::Error>> {
 
 // ─── Claims added in this release ────────────────────────────────────────────
 
-/// `README.md` § Schema Versions and the site's "Multi-version Dispatch".
+/// `README.md` § Schema versions and the site's "Multi-version Dispatch".
 ///
 /// The docs tell readers to key dispatch on the **series** and warn that keying
 /// on the full `_version` breaks the day a sender is one BO4E patch ahead. Both
@@ -178,7 +179,7 @@ fn docs_dispatch_on_the_series_not_the_release() {
     assert_ne!(series_of("202801.0.0"), malo.schema_series());
 }
 
-/// `README.md` § Convenience API and the site's ecosystem / validation pages:
+/// The site's ecosystem / validation pages:
 /// BO4E declares **both** `Zeitraum` dates inclusive.
 #[test]
 #[cfg(feature = "time")]
@@ -244,13 +245,12 @@ fn docs_json_parse_limits_are_built_not_declared() {
     assert!(Marktlokation::from_json_german_hardened(clean, strict).is_ok());
 }
 
-/// `README.md` § JSON Handling: decimals are written as strings, read from
+/// `README.md` § JSON: decimals are written as strings, read from
 /// either spelling, and the number path is counted because it is lossy.
 #[test]
 #[cfg(feature = "decimal")]
 fn docs_decimal_wire_spellings() {
     use rubo4e::current::Menge;
-    use rubo4e::decimal_serde::decimal_from_json_number_count;
 
     // Written as a string, matching BO4E-python.
     let m = Menge::from_json_german(r#"{"wert":"119.00"}"#).expect("string form");
@@ -261,13 +261,12 @@ fn docs_decimal_wire_spellings() {
         "decimals must serialize as JSON strings"
     );
 
-    // Read from a number too, the way go-bo4e writes them — and counted.
+    // Read from a number too, the way go-bo4e writes them.
     let n = Menge::from_json_german(r#"{"wert":119.50}"#).expect("number form");
     assert!(n.wert.is_some());
-    assert!(decimal_from_json_number_count() > 0);
 }
 
-/// `README.md` § IBAN and BIC, and the site's "Iban and Bic" section.
+/// The site's "Iban and Bic" section.
 ///
 /// Both show the normalisation, the accessors, and the deliberate decision to
 /// leave the generated fields as `String` — so all three are exercised here.
@@ -321,7 +320,7 @@ fn docs_iban_and_bic() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// `README.md` § Convenience API: BO4E's price-tier gap rule.
+/// The site's ecosystem page: BO4E's price-tier gap rule.
 #[test]
 #[cfg(feature = "decimal")]
 fn docs_price_tier_gap_rule() {
@@ -346,7 +345,7 @@ fn docs_price_tier_gap_rule() {
     assert!(staffeln.select_for(Decimal::from(9999)).is_none());
 }
 
-/// `README.md` § Convenience API and the site's ecosystem page: the `Rechnung`
+/// The site's ecosystem page: the `Rechnung`
 /// and `PreisblattNetznutzung` accessor walkthroughs.
 ///
 /// `billing_period()` returns a `RangeInclusive<Date>` and `validity()` a pair;
@@ -442,7 +441,7 @@ fn docs_rechnung_and_validity_accessors() {
     );
 }
 
-/// `README.md` § Convenience API and the site's ecosystem page: the three
+/// The site's ecosystem page: the three
 /// `Zeitraum` fields that stay `String` and are parsed on demand.
 #[test]
 #[cfg(feature = "time")]
@@ -483,11 +482,11 @@ fn docs_zeitraum_string_fields_parse_on_demand() {
     assert!(calendar.duration().expect("stated").is_err());
 }
 
-/// `README.md` § A decode does **not** validate field names.
+/// `serialization.md` § A decode does **not** validate field names.
 ///
 /// The claim the section is built on is a negative one — that a decode round-trip
 /// *cannot* fail on a renamed field — so if a future change made decoding strict,
-/// the README would be wrong and nothing else would notice.
+/// that page would be wrong and nothing else would notice.
 #[test]
 fn readme_decode_does_not_validate_field_names() {
     use rubo4e::current::{Kosten, Kostenblock};
@@ -529,9 +528,8 @@ fn readme_decode_does_not_validate_field_names() {
 
 // ─── Lokationsbündel, ZusatzAttribute, and the interval reading ──────────────
 //
-// `README.md` § Lokationsbündelstrukturen / § Namespaced `ZusatzAttribut`s /
-// § One reading shape for all three, and the site's `lokationsbuendel.md`,
-// `serialization.md` § ZusatzAttribute and namespaces, and `timeseries.md`
+// The site's `lokationsbuendel.md`, `serialization.md` § ZusatzAttribute and
+// namespaces, and `timeseries.md`
 // § One reading shape for all three.
 
 /// The site's Lokationsbündel page — the codelist lookups it prints verbatim.
@@ -583,7 +581,7 @@ fn docs_lokationsbuendel_codelist() {
     }
 }
 
-/// `README.md` § Lokationsbündelstrukturen and the site's audit example.
+/// The site's Lokationsbündel audit example.
 #[test]
 fn docs_lokationsbuendel_audit() {
     use rubo4e::current::{Lokationszuordnung, Marktlokation, TechnischeRessource};
@@ -625,7 +623,7 @@ fn docs_lokationsbuendel_audit() {
     assert!(Lokationszuordnung::default().buendel().is_empty());
 }
 
-/// `README.md` § Namespaced `ZusatzAttribut`s and the site's serialization page.
+/// The site's serialization page, namespaced `ZusatzAttribut`s.
 #[test]
 fn docs_namespaced_zusatz_attribute() {
     use rubo4e::current::{SteuerbareRessource, TechnischeRessource};
@@ -638,46 +636,35 @@ fn docs_namespaced_zusatz_attribute() {
         Ems,
     }
 
+    // Each system declares its own namespace, once.
+    const HEMS: Namespace = Namespace::from_static("hems");
+    const MAKO: Namespace = Namespace::from_static("mako");
+
     let ski = "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0";
     let mut sr = SteuerbareRessource::default();
-    sr.set_zusatz_attribut_in(&Namespace::HEMS, "eebus-ski", ski);
-    sr.set_zusatz_attribut_in(&Namespace::MAKO, "vorgangsnummer", "V-2026-0001");
+    sr.set_zusatz_attribut_in(&HEMS, "eebus-ski", ski);
+    sr.set_zusatz_attribut_in(&MAKO, "vorgangsnummer", "V-2026-0001");
 
-    assert_eq!(
-        sr.zusatz_attribut_str_in(&Namespace::HEMS, "eebus-ski"),
-        Some(ski)
-    );
+    assert_eq!(sr.zusatz_attribut_str_in(&HEMS, "eebus-ski"), Some(ski));
     assert_eq!(sr.zusatz_attribut_namespaces(), ["hems", "mako"]);
 
     // The wire form is the flat BO4E name.
     let json = sr.to_json_german().unwrap();
     assert!(json.contains(r#""name":"hems:eebus-ski""#), "{json}");
 
-    assert_eq!(sr.remove_zusatz_attribute_in(&Namespace::HEMS).len(), 1);
+    assert_eq!(sr.remove_zusatz_attribute_in(&HEMS).len(), 1);
 
     let mut tr = TechnischeRessource::default();
-    tr.set_zusatz_attribut_as_in(
-        &Namespace::HEMS,
-        "steuerungsvariante",
-        &Steuerungsvariante::Ems,
-    )
-    .unwrap();
+    tr.set_zusatz_attribut_as_in(&HEMS, "steuerungsvariante", &Steuerungsvariante::Ems)
+        .unwrap();
     let read: Steuerungsvariante = tr
-        .zusatz_attribut_as_in(&Namespace::HEMS, "steuerungsvariante")
+        .zusatz_attribut_as_in(&HEMS, "steuerungsvariante")
         .unwrap()
         .unwrap();
     assert_eq!(read, Steuerungsvariante::Ems);
-
-    // The three registered prefixes the docs table lists.
-    let registered: Vec<&str> = Namespace::REGISTERED
-        .iter()
-        .map(Namespace::as_str)
-        .collect();
-    assert_eq!(registered, ["mako", "hems", "edmd", "mabis"]);
-    assert!(!Namespace::new("sap").unwrap().is_registered());
 }
 
-/// `README.md` § One reading shape for all three, and the site's timeseries page.
+/// The site's timeseries page, "One reading shape for all three".
 #[test]
 #[cfg(all(feature = "time", feature = "decimal"))]
 fn docs_one_reading_shape_for_all_three() {
@@ -753,7 +740,7 @@ fn docs_one_reading_shape_for_all_three() {
 
 // ─── MaBiS & Modell 2 ────────────────────────────────────────────────────────
 //
-// `README.md` § Beyond the schema, and the site's `beyond-the-schema.md`.
+// The site's `beyond-the-schema.md`.
 // `tests/modell2.rs` carries the full argument; these are the snippets the
 // two documents print verbatim.
 
@@ -848,8 +835,8 @@ fn docs_resting_aggregationsverantwortung() {
     );
 }
 
-/// The site's "The mobile Marktlokation validates" section — and the README table
-/// row that says no field is mandatory.
+/// The site's "The mobile Marktlokation validates" section, which says no field
+/// is mandatory.
 #[test]
 fn docs_mobile_marktlokation_validates() {
     use rubo4e::current::Marktlokation;

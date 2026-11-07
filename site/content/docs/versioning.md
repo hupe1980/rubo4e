@@ -33,8 +33,7 @@ assert_eq!(Rechnung::SCHEMA_VERSION, "202607.1.0");
 assert_eq!(Rechnung::SCHEMA_SERIES,  "202607");
 ```
 
-`schema_version()` and `schema_series()` remain as methods for when a value is in
-hand.
+`schema_version()` and `schema_series()` are the same facts as methods.
 
 ## Multi-version Dispatch
 
@@ -58,7 +57,7 @@ fn process_rechnung(json: &str, bo4e_version: &str) -> Result<(), Box<dyn std::e
             // r.schema_series() == "202607"  ← always matches this arm
             handle_v202607(r)
         }
-        // When the v202701 series ships, add one arm and a migration shim if needed:
+        // Each further series is one more arm:
         // "202701" => handle_v202701(serde_json::from_str::<v202701::Rechnung>(json)?),
         _ => Err(format!("unsupported schema series: {bo4e_version}").into()),
     }
@@ -66,17 +65,14 @@ fn process_rechnung(json: &str, bo4e_version: &str) -> Result<(), Box<dyn std::e
 ```
 
 **Do not match on the full `_version`.** BO4E ships patch releases inside a
-series — `202607.0.0`, then `202607.1.0` — and a sender one patch ahead of you
-stamps a string an equality match rejects, for a payload the `v202607` types
-deserialize perfectly. `Bo4eTyped::SCHEMA_SERIES` is exactly the value
-this `match` keys on, so a test can assert the two agree.
+series, so a sender one patch ahead stamps a string an equality match rejects,
+for a payload the `v202607` types read perfectly. `Bo4eTyped::SCHEMA_SERIES` is
+exactly the value this `match` keys on.
 
-Key points:
-- `SCHEMA_SERIES` and `SCHEMA_VERSION` are on every BO and COM via the `Bo4eTyped` trait, as constants and as methods — no new API needed
-- Each new schema *series* is exactly one `match` arm; patches inside a series need none
-- Business logic (`handle_v202607`, `handle_v202701`, …) only handles the series it was written for
-- An older series is handled by a thin shim inside its own arm — this crate ships no migration API, because a mapping between two series is a decision about *your* data, not one a library can make for you
-- `AnyBo` is the sum type over the *Geschäftsobjekte*, for a payload whose `_typ` is unknown until it is read. It is not a version abstraction, and there is deliberately no `AnyVersion`: two series have different field sets, so anything unifying them would have to erase the difference that made the dispatch necessary
+There is no migration API and no cross-version type: two series have different
+field sets, and mapping between them is a decision about your data. `AnyBo` is
+the sum over the *Geschäftsobjekte* of one series (dispatch on `_typ`), not a
+version abstraction.
 
 ## Version Module Layout
 
@@ -90,13 +86,10 @@ rubo4e::v202607::Sparte
 rubo4e::current::Vertrag       // moving alias — whichever series is newest
 ```
 
-Without the `versioned` feature, none of these module paths exist. The default
-feature set (`identifiers`, which pulls in `serde`) does not include versioned types.
-
-## Feature Gate
+BOs, COMs and enums all live in the version module. Without the `versioned`
+feature (not on by default) none of these paths exist:
 
 ```sh
-# Enable version modules (pure conditional compilation; no external deps)
 cargo add rubo4e --features versioned
 ```
 
@@ -129,10 +122,8 @@ value set will eventually be wrong. The contract below says what is stable.
 
 ## `rubo4e::current` — Moving Alias
 
-`rubo4e::current` is a moving re-export module (a real `pub mod`, not a
-`pub use … as` alias) that always points to the latest stable schema series.  Use
-it when you always want the newest types and do not need to pin to a specific
-version.
+`rubo4e::current` is a re-export module that always points to the newest schema
+series. Use it when you want the newest types.
 
 ```rust
 use rubo4e::current::Vertrag;   // equivalent to rubo4e::v202607::Vertrag today
@@ -151,24 +142,20 @@ use rubo4e::v202607::Vertrag;   // stable even if rubo4e::current advances
 | `rubo4e::v202607::Foo` | Keep the **series**. Field names and types stay put; enum membership can still move, because BO4E itself moves it inside a series. |
 | `rubo4e::current::Foo` | Anything the above can do, **plus jump to a new series** — renamed fields, retyped fields, whole types added or removed. |
 
-So the honest statement is:
-
 > **The Rust module path pins the series. The `rubo4e` version pins the values.**
 
-If a variant set must not move under you, pin the **crate version** in
-`Cargo.toml` (`rubo4e = "=0.13.0"`) and upgrade deliberately. Importing
-`rubo4e::v202607::Sparte` instead of `rubo4e::current::Sparte` narrows the blast
-radius — you will not silently jump a format-version cutover — but it does not
-freeze the enum.
+If a variant set must not move under you, pin the **crate version**
+(`rubo4e = "=0.15.0"`) and upgrade deliberately. Importing
+`rubo4e::v202607::Sparte` keeps you off a new series, but does not freeze the
+enum.
 
-The rest is a test, not a promise. Anything whose shape you guard should assert
-it structurally, so a schema bump fails in CI instead of in production:
+Guard the shapes you depend on structurally, so a schema bump fails in CI:
 
 - SQL `CHECK (col IN (...))` lists generated from an enum's variants
 - Exhaustive `match` / mapping tables over an enum
 - Variant-count assertions (`assert_eq!(T::COUNT, N)`)
 
-The `strum`-free introspection surface is there for exactly this:
+The built-in introspection surface (`VARIANTS`, `COUNT`, `as_wire`) is there for exactly this:
 
 ```rust
 use rubo4e::{Bo4eEnum, v202607::Zaehlertyp};
@@ -206,8 +193,7 @@ you upgrade.
 
 ## Upgrading within a series
 
-BO4E ships a new patch inside the series the crate is already on. The module path
-does not change, so this is three commands and a changelog entry.
+For a BO4E release inside the current series the module path does not change:
 
 ```bash
 just download-schemas <new tag>          # vendors the snapshot under generator/schemas/
@@ -219,14 +205,10 @@ just ci
 The generator rewrites every file in `src/generated/v202607/` **and deletes the
 ones the release retired**, so a type BO4E drops leaves no orphan module behind.
 
-Nothing in the tree writes the tag out: the justfile, the CI workflow, the test
-helpers, and the site config all derive it from that one directory name, and
-`tests/pinned_tag.rs` fails the build if anything starts pinning a literal. The
-only manual edits are the table above and the changelog.
-
-Then read the diff. `git diff src/generated/` shows every membership change, and
-the ones that matter are the removals — those are what break a downstream build,
-and they belong in the **Schema deltas** entry.
+The justfile, CI, tests and site config derive the tag from that directory name
+(`tests/pinned_tag.rs` enforces it), so the only manual edits are the table above
+and the changelog. Review `git diff src/generated/` and record every membership
+change — removals especially — in the **Schema deltas** entry.
 
 ## Adding a New Schema Series
 
@@ -272,16 +254,11 @@ When BO4E's annual format-version cutover lands, with new or renamed types:
    | `src/timeseries.rs` | the `Bo4eTimeSeries` impls for `Lastgang` / `Zeitreihe` |
    | `src/validation/mod.rs` | `impl_validators!(vYYYYMM)` and `validation::current` |
 
-   `validation` is the one that keeps a **copy** per series, via the
-   `impl_validators!` macro — renamed fields and new rules can then diverge
-   between series instead of silently applying stale logic. The other three
-   target `current` only.
-
+   `validation` keeps a **copy** per series via the `impl_validators!` macro;
+   the other modules target `current` only.
    [`tests/current_series_alignment.rs`](https://github.com/hupe1980/rubo4e/blob/main/tests/current_series_alignment.rs)
-   enforces this: it reads the sources, and fails if any of them names a series
-   other than the one `current` re-exports — or if a *new* file starts naming
-   one without being added to the table above. That test is the real checklist;
-   this table is its documentation.
+   fails if any of them names a series other than `current`'s, or if a new file
+   starts naming one without being added to this table.
 
    A schema-breaking rename will surface as a compile error in these modules,
    which is the intended behaviour — see
@@ -290,14 +267,8 @@ When BO4E's annual format-version cutover lands, with new or renamed types:
    retiring series listed until you remove its module.
 8. Record a **Schema deltas** section in [`CHANGELOG.md`](https://github.com/hupe1980/rubo4e/blob/main/CHANGELOG.md) listing
    every enum whose membership changed and every codelist code added/removed
-   (e.g. `Zaehlertyp +2 (…)`). Downstream projects rely on this to update pinned
-   guards deliberately. Diffing `T::VARIANTS` between the old and new series makes
+   (e.g. `Zaehlertyp +2 (…)`). Diffing `T::VARIANTS` between the two series makes
    this mechanical.
-
-## COM and Enum Versioning
-
-COM and enum types live inside the versioned module alongside BO types.  They
-follow exactly the same conditional-compilation rules.
 
 ## Schema Breaking Changes
 

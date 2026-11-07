@@ -8,9 +8,7 @@ targets = []
 # ─── Licenses ────────────────────────────────────────────────────────────────
 
 [licenses]
-# cargo-deny 0.19+: `deny`, `copyleft`, `allow-osi-fsf-free`, `default` fields
-# are removed.  All licenses are denied unless explicitly listed in `allow`.
-# Copyleft licenses (GPL/AGPL/LGPL) are implicitly denied by omission.
+# Everything not listed in `allow` is denied, copyleft included.
 allow = [
     "MIT",
     "Apache-2.0",
@@ -30,8 +28,6 @@ unused-allowed-license = "allow"
 # ─── Advisories ──────────────────────────────────────────────────────────────
 
 [advisories]
-# cargo-deny 0.19+: `vulnerability`, `notice`, `severity-threshold` fields are
-# removed — all vulnerability and notice advisories now unconditionally fail.
 db-urls = ["https://github.com/rustsec/advisory-db"]
 # "workspace" = only fail for direct dependencies; transitive failures are
 # warnings.  Use "all" for maximum strictness.
@@ -52,40 +48,13 @@ multiple-versions = "deny"
 deny = []
 # Allow these crates even if they appear to violate rules above.
 allow = []
-# Known-safe version splits that cannot be resolved upstream yet.
-# Each entry must include a comment explaining why it is acceptable.
-#
-# Every entry below is a *transitive* split between two upstream crates that
-# each pin their own major — none is reachable from rubo4e's own dependency
-# declarations, so no `cargo update` or version bump here can collapse them.
-# All of them sit behind optional features (`sqlx`) or dev-only
-# tooling, so they never reach a downstream build of the default feature set.
-#
-# Note for maintainers: this list only shrinks when upstream moves. If it starts
-# growing faster than it drains, the honest fix is `multiple-versions = "warn"`
-# rather than a skip entry per dependency bump.
+# Known-safe version splits that cannot be resolved upstream yet. Each entry
+# must name both sides of the split and why it is acceptable.
 skip = [
-    # sqlx-postgres 0.8.6 -> etcetera 0.8.0 -> windows-sys 0.48
-    # vs. console / rustix / home / tempfile / winapi-util -> windows-sys 0.61.
-    # etcetera moved off 0.48 only after 0.8, and sqlx pins `etcetera = "0.8"`.
-    # Windows-only FFI shim; rubo4e never calls into it.
-    { crate = "windows-sys@0.48", reason = "sqlx-postgres pins etcetera 0.8, which predates the windows-sys 0.6x bump" },
-
-    # sqlx-core -> hashlink 0.10 -> hashbrown 0.15, vs. rubo4e -> indexmap ->
-    # hashbrown 0.17. Both are pure in-memory hash-map implementations, and the
-    # split is behind the optional `sqlx` feature.
-    { crate = "hashbrown@0.15", reason = "sqlx pulls hashbrown 0.15 via hashlink; rubo4e itself is on 0.17 via indexmap" },
-
-    # sqlx-core -> futures-intrusive -> parking_lot -> redox_syscall 0.5
-    # vs. sqlx-postgres -> whoami -> libredox -> redox_syscall 0.9.
-    # Both arms are inside sqlx itself. Redox-only; never built on any target
-    # this crate supports in practice.
-    { crate = "redox_syscall@0.5", reason = "sqlx reaches redox_syscall through both parking_lot (0.5) and whoami/libredox (0.9)" },
-
-    # garde_derive / sqlx-macros -> syn 2
-    # vs. url -> idna -> idna_adapter -> icu_normalizer -> displaydoc -> syn 3.
-    # Proc-macro dependency only; affects build time, not the shipped artifact.
-    { crate = "syn@2", reason = "the icu/idna chain moved to syn 3 while garde and sqlx macros are still on syn 2" },
+    # garde_derive / typed-builder-macro / utoipa-gen -> syn 2
+    # vs. serde_derive / schemars_derive / ref-cast-impl -> syn 3.
+    # Proc-macro dependencies only; affects build time, not the shipped artifact.
+    { crate = "syn@2", reason = "serde and schemars derive on syn 3 while garde, typed-builder and utoipa derive on syn 2" },
 ]
 
 # ─── Sources ─────────────────────────────────────────────────────────────────

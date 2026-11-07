@@ -2,65 +2,23 @@
 
 //! JSON serialization helpers for BO4E types.
 //!
-//! Import `Bo4eJsonExt` (or `use rubo4e::prelude::*`) to gain `.to_json_german()`,
-//! `.to_json_snake_case()`, and `.to_json_canonical()` on any BO or COM struct.
+//! Import `Bo4eJsonExt` (or `use rubo4e::prelude::*`) to gain `.to_json_german()`
+//! and `.to_json_canonical()` on any BO or COM struct.
 //!
 //! # Serialization modes
 //!
 //! | Method                    | Key order        | Key names                        |
 //! |---------------------------|------------------|----------------------------------|
 //! | [`to_json_german`]        | insertion order  | BO4E German camelCase            |
-//! | [`to_json_snake_case`]    | insertion order  | Rust snake_case field names      |
 //! | [`to_json_canonical`]     | alphabetical     | BO4E German camelCase            |
 //!
-//! The "snake_case" format uses the Rust struct field names as JSON keys
-//! (e.g. `marktlokationsId` → `marktlokations_id`).  A true German→English
-//! translation is intentionally out of scope; use [`to_json_german`] for
-//! wire-compatible BO4E exchange.
-//!
-//! # Key mapping is exact, not heuristic
-//!
-//! Both directions are table lookups into a mapping the generator emits from the
-//! same field data it uses to emit the structs, so
-//! `from_json_snake_case(to_json_snake_case(x))` returns `x` for every generated
-//! type.  This matters because several BO4E names have no heuristic inverse —
-//! `hoechstpreisHT`, `kundengruppeKA`, and `Sigmoidparameter`'s `A`/`B`/`C`/`D`
-//! all render to a snake form that an algorithm would map back to a different
-//! camelCase name, silently diverting the value into `_additional`.
-//!
-//! Two kinds of key are left alone in both directions:
-//!
-//! - **BO4E metadata keys** (`_typ`, `_version`, `_id`) keep their leading
-//!   underscore in every mode; they are wire metadata, not Rust field names.
-//! - **Extension keys** — anything the schema does not define — are never
-//!   renamed, and neither is anything nested under them. The transform switches
-//!   off where the schema stops, so a vendor blob holding `{"a": 3}` is not
-//!   rewritten to `{"A": 3}`.
-//!
-//! Key **order inside** a nested extension object is not preserved: the
-//! top-level map is an `IndexMap`, but a value below it is a
-//! [`serde_json::Value`], whose objects are sorted. Names and values survive.
-//!
-//! # Where snake_case stays ambiguous
-//!
-//! Keys are renamed as the parser yields them, before serde knows the struct,
-//! which leaves two cases it cannot resolve. **Prefer
-//! [`to_json_german`] whenever extension data is in play** — it renames nothing,
-//! so neither case exists there.
-//!
-//! 1. A top-level extension key that *is* a field's snake spelling is
-//!    indistinguishable from the field, and is read as it.
-//! 2. `ZusatzAttribut.wert` holds free-form JSON, but `wert` is also `Betrag`'s
-//!    decimal and `Messwert`'s nested COM, so the name cannot be excluded
-//!    without breaking the last of those. Keys inside it are renamed.
+//! Both write the BO4E wire format; only the key order differs.
 //!
 //! [`to_json_german`]: crate::json::Bo4eJsonExt::to_json_german
-//! [`to_json_snake_case`]: crate::json::Bo4eJsonExt::to_json_snake_case
 //! [`to_json_canonical`]: crate::json::Bo4eJsonExt::to_json_canonical
 
 pub(crate) mod depth;
 pub(crate) mod extension;
-pub(crate) mod key_transform;
 pub(crate) mod limits;
 
 // ── Public re-exports ──────────────────────────────────────────────────
@@ -70,90 +28,16 @@ pub use extension::{
 };
 #[cfg(feature = "versioned")]
 pub use extension::{Bo4eExtensions, UnknownFieldError};
-pub use limits::{
-    json_limit_hit_counters, JsonLimitHitCounters, JsonParseLimits, DEFAULT_MAX_NESTING_DEPTH,
-};
+pub use limits::{JsonParseLimits, DEFAULT_MAX_NESTING_DEPTH};
 
 // ── Internal imports from submodules ───────────────────────────────────
-use key_transform::{
-    camel_to_snake, deserialize_with_key_transform_from_slice,
-    deserialize_with_key_transform_from_str, serialize_with_key_transform, snake_to_camel,
-    KeyTransform,
-};
-#[cfg(feature = "tracing")]
-use limits::trace_json_outcome;
 use limits::{
     check_payload_limit, deserialize_german_from_slice, deserialize_german_from_str,
-    deserialize_german_from_value, install_extension_budget, resolved_max_depth, trace_deser_error,
+    deserialize_german_from_value, install_extension_budget, resolved_max_depth,
 };
-#[cfg(feature = "tracing")]
-use std::time::Instant;
 
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-
-// ─── Shared instrumentation ──────────────────────────────────────────────────
-//
-// Every entry point below emits the same tracing event around the same shape of
-// work.  Threading that through two helpers keeps each method's body down to the
-// part that actually differs, and compiles away entirely without `tracing`.
-
-/// Runs a serializing entry point, recording its outcome when `tracing` is on.
-#[inline]
-fn traced_serialize<T: ?Sized>(
-    mode: &'static str,
-    op: impl FnOnce() -> Result<String, serde_json::Error>,
-) -> Result<String, serde_json::Error> {
-    #[cfg(not(feature = "tracing"))]
-    {
-        let _ = mode;
-        op()
-    }
-    #[cfg(feature = "tracing")]
-    {
-        let started = Instant::now();
-        let result = op();
-        trace_json_outcome(
-            "serialize",
-            mode,
-            std::any::type_name::<T>(),
-            None,
-            result.as_ref().ok().map(String::len),
-            started,
-            result.is_ok(),
-        );
-        result
-    }
-}
-
-/// Runs a deserializing entry point, recording the error (always) and the
-/// outcome event (when `tracing` is on).
-#[inline]
-fn traced_deserialize<S: ?Sized, T>(
-    operation: &'static str,
-    mode: &'static str,
-    input_len: usize,
-    context: &'static str,
-    op: impl FnOnce() -> Result<T, serde_json::Error>,
-) -> Result<T, serde_json::Error> {
-    #[cfg(feature = "tracing")]
-    let started = Instant::now();
-    let result = op();
-    trace_deser_error(&result, context);
-    #[cfg(feature = "tracing")]
-    trace_json_outcome(
-        operation,
-        mode,
-        std::any::type_name::<S>(),
-        Some(input_len),
-        None,
-        started,
-        result.is_ok(),
-    );
-    #[cfg(not(feature = "tracing"))]
-    let _ = (operation, mode, input_len);
-    result
-}
 
 // ─── Sealed trait machinery ───────────────────────────────────────────────────
 
@@ -182,7 +66,7 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
     /// # Errors
     /// Returns [`serde_json::Error`] if the value cannot be serialized.
     fn to_json_german(&self) -> Result<String, serde_json::Error> {
-        traced_serialize::<Self>("german", || serde_json::to_string(self))
+        serde_json::to_string(self)
     }
 
     /// Serializes `self` to a JSON string with **alphabetically sorted** keys.
@@ -230,99 +114,14 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
     ///
     /// [`to_json_german`]: Bo4eJsonExt::to_json_german
     fn to_json_canonical(&self) -> Result<String, serde_json::Error> {
-        traced_serialize::<Self>("canonical", || {
+        {
             let mut out = Vec::new();
             {
                 let mut ser = serde_json::Serializer::new(&mut out);
                 self.serialize(SortedSerializer { inner: &mut ser })?;
             }
-            // serde_json::Serializer always produces valid UTF-8.
             Ok(String::from_utf8(out).expect("serde_json always produces valid UTF-8"))
-        })
-    }
-
-    /// Serializes `self` to a JSON string using Rust **snake_case** field names as keys.
-    ///
-    /// The output keys are the snake_case equivalents of the BO4E German camelCase names
-    /// (e.g. `"marktlokationsId"` → `"marktlokations_id"`).  Fields whose names start
-    /// with `_` (such as `_typ`, `_version`, `_additional`) are preserved as-is.
-    ///
-    /// Pair with [`from_json_snake_case`] to round-trip data in this format.
-    ///
-    /// Internally serialization is performed in a single pass with a key-transform
-    /// serializer wrapper. This avoids constructing an intermediate
-    /// [`serde_json::Value`] tree.
-    ///
-    /// # Errors
-    /// Returns [`serde_json::Error`] if the value cannot be serialized.
-    ///
-    /// [`from_json_snake_case`]: Bo4eJsonExt::from_json_snake_case
-    fn to_json_snake_case(&self) -> Result<String, serde_json::Error> {
-        traced_serialize::<Self>("snake_case", || {
-            serialize_with_key_transform(self, KeyTransform::new(camel_to_snake))
-        })
-    }
-
-    /// Deserializes from a JSON string produced by [`to_json_snake_case`].
-    ///
-    /// Converts snake_case keys back to German camelCase with a streaming
-    /// key-transform deserializer before handing off to serde-derived BO4E types.
-    ///
-    /// This avoids constructing an intermediate `serde_json::Value` tree.
-    ///
-    /// # Errors
-    /// Returns [`serde_json::Error`] on malformed JSON or type mismatches.
-    ///
-    /// # Diagnostics
-    ///
-    /// Structured debug logs are emitted only when the `tracing` feature is enabled.
-    /// Without `tracing`, errors are still returned normally but no internal log event
-    /// is emitted by this crate.
-    ///
-    /// [`to_json_snake_case`]: Bo4eJsonExt::to_json_snake_case
-    /// [`from_json_snake_case_bytes`]: Bo4eJsonExt::from_json_snake_case_bytes
-    fn from_json_snake_case(s: &str) -> Result<Self, serde_json::Error> {
-        traced_deserialize::<Self, _>(
-            "deserialize",
-            "snake_case_str",
-            s.len(),
-            "BO4E deserialization failed in from_json_snake_case",
-            || {
-                deserialize_with_key_transform_from_str::<Self>(
-                    s,
-                    KeyTransform::new(snake_to_camel),
-                    DEFAULT_MAX_NESTING_DEPTH,
-                )
-            },
-        )
-    }
-
-    /// Byte-slice variant of [`from_json_snake_case`] for callers that already hold
-    /// JSON data in memory.
-    ///
-    /// Accepts an immutable `&[u8]` reference.  Uses the same streaming
-    /// key-transform deserializer and avoids constructing an intermediate
-    /// `serde_json::Value` tree.
-    ///
-    /// # Errors
-    /// Returns [`serde_json::Error`] on malformed JSON or type mismatches.
-    ///
-    /// [`from_json_snake_case`]: Bo4eJsonExt::from_json_snake_case
-    fn from_json_snake_case_bytes(bytes: &[u8]) -> Result<Self, serde_json::Error> {
-        traced_deserialize::<Self, _>(
-            "deserialize",
-            "snake_case_bytes",
-            bytes.len(),
-            "BO4E deserialization failed in from_json_snake_case_bytes",
-            // Streamed key transformation avoids building an intermediate Value tree.
-            || {
-                deserialize_with_key_transform_from_slice::<Self>(
-                    bytes,
-                    KeyTransform::new(snake_to_camel),
-                    DEFAULT_MAX_NESTING_DEPTH,
-                )
-            },
-        )
+        }
     }
 
     /// Deserializes from a JSON string produced by [`to_json_german`] or any other
@@ -335,22 +134,10 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
     /// # Errors
     /// Returns [`serde_json::Error`] if the value cannot be deserialized.
     ///
-    /// # Diagnostics
-    ///
-    /// Structured debug logs are emitted only when the `tracing` feature is enabled.
-    /// Without `tracing`, errors are still returned normally but no internal log event
-    /// is emitted by this crate.
-    ///
     /// [`to_json_german`]: Bo4eJsonExt::to_json_german
     /// [`from_json_german_hardened`]: Bo4eJsonExt::from_json_german_hardened
     fn from_json_german(s: &str) -> Result<Self, serde_json::Error> {
-        traced_deserialize::<Self, _>(
-            "deserialize",
-            "german_str",
-            s.len(),
-            "BO4E deserialization failed in from_json_german",
-            || deserialize_german_from_str::<Self>(s, DEFAULT_MAX_NESTING_DEPTH),
-        )
+        deserialize_german_from_str::<Self>(s, DEFAULT_MAX_NESTING_DEPTH)
     }
 
     /// Byte-slice variant of [`from_json_german`] for callers that already hold
@@ -376,13 +163,7 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
     ///
     /// [`from_json_german`]: Bo4eJsonExt::from_json_german
     fn from_json_german_bytes(bytes: &[u8]) -> Result<Self, serde_json::Error> {
-        traced_deserialize::<Self, _>(
-            "deserialize",
-            "german_bytes",
-            bytes.len(),
-            "BO4E deserialization failed in from_json_german_bytes",
-            || deserialize_german_from_slice(bytes, DEFAULT_MAX_NESTING_DEPTH),
-        )
+        deserialize_german_from_slice(bytes, DEFAULT_MAX_NESTING_DEPTH)
     }
 
     /// Decodes an already-parsed [`serde_json::Value`], with the same nesting-depth
@@ -409,13 +190,7 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
     /// [`from_json_value_hardened`]: Bo4eJsonExt::from_json_value_hardened
     /// [`max_extension_field_count`]: JsonParseLimits::max_extension_field_count
     fn from_json_value(value: serde_json::Value) -> Result<Self, serde_json::Error> {
-        traced_deserialize::<Self, _>(
-            "deserialize",
-            "german_value",
-            0,
-            "BO4E deserialization failed in from_json_value",
-            || deserialize_german_from_value::<Self>(value, DEFAULT_MAX_NESTING_DEPTH),
-        )
+        deserialize_german_from_value::<Self>(value, DEFAULT_MAX_NESTING_DEPTH)
     }
 
     /// Hardened decode of an already-parsed [`serde_json::Value`].
@@ -460,16 +235,10 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
         value: serde_json::Value,
         limits: JsonParseLimits,
     ) -> Result<Self, serde_json::Error> {
-        traced_deserialize::<Self, _>(
-            "deserialize_hardened",
-            "german_value",
-            0,
-            "BO4E hardened deserialization failed in from_json_value_hardened",
-            || {
-                let _budget = install_extension_budget(limits);
-                deserialize_german_from_value::<Self>(value, resolved_max_depth(limits))
-            },
-        )
+        {
+            let _budget = install_extension_budget(limits);
+            deserialize_german_from_value::<Self>(value, resolved_max_depth(limits))
+        }
     }
 
     /// Hardened deserialization from BO4E German camelCase JSON with optional
@@ -488,48 +257,10 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
         limits: JsonParseLimits,
     ) -> Result<Self, serde_json::Error> {
         check_payload_limit(s.len(), limits)?;
-        traced_deserialize::<Self, _>(
-            "deserialize_hardened",
-            "german_str",
-            s.len(),
-            "BO4E hardened deserialization failed in from_json_german_hardened",
-            || {
-                let _budget = install_extension_budget(limits);
-                deserialize_german_from_str::<Self>(s, resolved_max_depth(limits))
-            },
-        )
-    }
-
-    /// Hardened deserialization from snake_case JSON with optional resource
-    /// limits for untrusted inputs.
-    ///
-    /// Keys are rewritten from snake_case to BO4E camelCase in the same pass that
-    /// deserializes them — there is no intermediate parse — and the same limits
-    /// as [`Bo4eJsonExt::from_json_german_hardened`] apply, with
-    /// `max_payload_bytes` checked up front and the rest enforced during parsing.
-    ///
-    /// # Errors
-    /// Returns [`serde_json::Error`] on malformed JSON, type mismatch, or
-    /// when any configured limit is exceeded.
-    fn from_json_snake_case_hardened(
-        s: &str,
-        limits: JsonParseLimits,
-    ) -> Result<Self, serde_json::Error> {
-        check_payload_limit(s.len(), limits)?;
-        traced_deserialize::<Self, _>(
-            "deserialize_hardened",
-            "snake_case_str",
-            s.len(),
-            "BO4E hardened deserialization failed in from_json_snake_case_hardened",
-            || {
-                let _budget = install_extension_budget(limits);
-                deserialize_with_key_transform_from_str::<Self>(
-                    s,
-                    KeyTransform::new(snake_to_camel),
-                    resolved_max_depth(limits),
-                )
-            },
-        )
+        {
+            let _budget = install_extension_budget(limits);
+            deserialize_german_from_str::<Self>(s, resolved_max_depth(limits))
+        }
     }
 
     /// Hardened byte-slice variant of [`from_json_german_bytes`].
@@ -550,42 +281,10 @@ pub trait Bo4eJsonExt: sealed::Sealed + Serialize + DeserializeOwned + Sized {
         limits: JsonParseLimits,
     ) -> Result<Self, serde_json::Error> {
         check_payload_limit(bytes.len(), limits)?;
-        traced_deserialize::<Self, _>(
-            "deserialize_hardened",
-            "german_bytes",
-            bytes.len(),
-            "BO4E hardened deserialization failed in from_json_german_bytes_hardened",
-            || {
-                let _budget = install_extension_budget(limits);
-                deserialize_german_from_slice::<Self>(bytes, resolved_max_depth(limits))
-            },
-        )
-    }
-
-    /// Hardened byte-slice variant of [`Bo4eJsonExt::from_json_snake_case_bytes`].
-    ///
-    /// # Errors
-    /// Returns [`serde_json::Error`] on malformed JSON, type mismatch, or when
-    /// any configured limit is exceeded.
-    fn from_json_snake_case_bytes_hardened(
-        bytes: &[u8],
-        limits: JsonParseLimits,
-    ) -> Result<Self, serde_json::Error> {
-        check_payload_limit(bytes.len(), limits)?;
-        traced_deserialize::<Self, _>(
-            "deserialize_hardened",
-            "snake_case_bytes",
-            bytes.len(),
-            "BO4E hardened deserialization failed in from_json_snake_case_bytes_hardened",
-            || {
-                let _budget = install_extension_budget(limits);
-                deserialize_with_key_transform_from_slice::<Self>(
-                    bytes,
-                    KeyTransform::new(snake_to_camel),
-                    resolved_max_depth(limits),
-                )
-            },
-        )
+        {
+            let _budget = install_extension_budget(limits);
+            deserialize_german_from_slice::<Self>(bytes, resolved_max_depth(limits))
+        }
     }
 }
 
@@ -1180,18 +879,6 @@ mod tests {
     }
 
     #[test]
-    fn from_json_snake_case_bytes_round_trips() {
-        let v = Sample {
-            z_field: "x".into(),
-            a_field: 7,
-            m_field: Some("y".into()),
-        };
-        let json = v.to_json_snake_case().unwrap();
-        let back = Sample::from_json_snake_case_bytes(&json.into_bytes()).unwrap();
-        assert_eq!(v, back);
-    }
-
-    #[test]
     fn bytes_and_str_variants_are_equivalent() {
         let v = Sample {
             z_field: "abc".into(),
@@ -1199,14 +886,9 @@ mod tests {
             m_field: Some("z".into()),
         };
         let german = v.to_json_german().unwrap();
-        let snake = v.to_json_snake_case().unwrap();
         assert_eq!(
             Sample::from_json_german(&german).unwrap(),
             Sample::from_json_german_bytes(&german.clone().into_bytes()).unwrap(),
-        );
-        assert_eq!(
-            Sample::from_json_snake_case(&snake).unwrap(),
-            Sample::from_json_snake_case_bytes(&snake.clone().into_bytes()).unwrap(),
         );
     }
 
@@ -1226,103 +908,6 @@ mod tests {
             json.contains("\"aField\""),
             "expected German camelCase key: {json}"
         );
-    }
-
-    /// Fixture for the snake_case mode, which only rewrites keys the generator
-    /// put in the key map — so it has to be built from real BO4E wire names.
-    ///
-    /// `hoechstpreisHT` is deliberate: its snake form is one a heuristic cannot
-    /// invert, which is what the table exists for.
-    #[derive(Debug, PartialEq, Serialize, Deserialize)]
-    struct SnakeSample {
-        #[serde(rename = "marktlokationsId")]
-        marktlokations_id: String,
-        #[serde(rename = "anteilProzent")]
-        anteil_prozent: u32,
-        #[serde(rename = "hoechstpreisHT", skip_serializing_if = "Option::is_none")]
-        hoechstpreis_ht: Option<String>,
-    }
-
-    impl sealed::Sealed for SnakeSample {}
-    impl Bo4eJsonExt for SnakeSample {}
-
-    #[test]
-    fn to_json_snake_case_uses_snake_case_keys() {
-        let v = SnakeSample {
-            marktlokations_id: "51238696781".into(),
-            anteil_prozent: 42,
-            hoechstpreis_ht: None,
-        };
-        let json = v.to_json_snake_case().unwrap();
-        assert!(
-            json.contains("\"marktlokations_id\""),
-            "expected snake_case key: {json}"
-        );
-        assert!(
-            json.contains("\"anteil_prozent\""),
-            "expected snake_case key: {json}"
-        );
-        assert!(
-            !json.contains("\"marktlokationsId\""),
-            "must not contain camelCase: {json}"
-        );
-    }
-
-    #[test]
-    fn to_json_snake_case_round_trips() {
-        let v = SnakeSample {
-            marktlokations_id: "51238696781".into(),
-            anteil_prozent: 7,
-            hoechstpreis_ht: Some("12.50".into()),
-        };
-        let json = v.to_json_snake_case().unwrap();
-        let back = SnakeSample::from_json_snake_case(&json).unwrap();
-        assert_eq!(v, back);
-    }
-
-    /// A wire key whose snake form a heuristic cannot invert must still land in
-    /// its typed field, not in the extension-data bag.
-    #[test]
-    fn acronym_keys_survive_snake_case_round_trip() {
-        let v = SnakeSample {
-            marktlokations_id: "51238696781".into(),
-            anteil_prozent: 1,
-            hoechstpreis_ht: Some("99.00".into()),
-        };
-        let json = v.to_json_snake_case().unwrap();
-        assert!(
-            json.contains("\"hoechstpreis_ht\""),
-            "expected snake_case key: {json}"
-        );
-        let back = SnakeSample::from_json_snake_case(&json).unwrap();
-        assert_eq!(back.hoechstpreis_ht.as_deref(), Some("99.00"));
-        assert_eq!(v, back);
-    }
-
-    #[test]
-    fn underscore_prefixed_keys_survive_snake_case_round_trip() {
-        #[derive(Debug, PartialEq, Serialize, Deserialize)]
-        struct WithMeta {
-            #[serde(rename = "_typ")]
-            typ: String,
-            #[serde(rename = "anteilProzent")]
-            anteil_prozent: u32,
-        }
-        impl sealed::Sealed for WithMeta {}
-        impl Bo4eJsonExt for WithMeta {}
-        let v = WithMeta {
-            typ: "Vertrag".into(),
-            anteil_prozent: 1,
-        };
-        let json = v.to_json_snake_case().unwrap();
-        // _typ is BO4E metadata, not a Rust field name — it must NOT be renamed.
-        assert!(json.contains("\"_typ\""), "_typ must survive: {json}");
-        assert!(
-            json.contains("\"anteil_prozent\""),
-            "anteil_prozent must appear: {json}"
-        );
-        let back = WithMeta::from_json_snake_case(&json).unwrap();
-        assert_eq!(v, back);
     }
 
     #[test]
@@ -1510,22 +1095,6 @@ mod tests {
     }
 
     #[test]
-    fn hardened_snake_case_accepts_within_limits() {
-        let json = r#"{"name":"ok","custom_field":"x"}"#;
-        let parsed = HardenedSample::from_json_snake_case_hardened(
-            json,
-            JsonParseLimits::unlimited()
-                .with_max_payload_bytes(Some(1024))
-                .with_max_nesting_depth(Some(8))
-                .with_max_extension_value_bytes(Some(64))
-                .with_max_extension_field_count(Some(16)),
-        )
-        .unwrap();
-        assert_eq!(parsed.name, "ok");
-        assert!(parsed.has_extension_data());
-    }
-
-    #[test]
     fn hardened_bytes_paths_round_trip() {
         let json = r#"{"name":"ok","extra":{"x":1}}"#.as_bytes().to_vec();
         let parsed_german = HardenedSample::from_json_german_bytes_hardened(
@@ -1534,45 +1103,6 @@ mod tests {
         )
         .unwrap();
         assert_eq!(parsed_german.name, "ok");
-
-        let snake = r#"{"name":"ok","extra_field":1}"#.as_bytes().to_vec();
-        let parsed_snake = HardenedSample::from_json_snake_case_bytes_hardened(
-            &snake.clone(),
-            JsonParseLimits::untrusted_defaults(),
-        )
-        .unwrap();
-        assert_eq!(parsed_snake.name, "ok");
-    }
-
-    #[test]
-    fn hardened_limit_counters_increment() {
-        let before = json_limit_hit_counters();
-
-        let json = r#"{"name":"abc"}"#;
-        let _ = HardenedSample::from_json_german_hardened(
-            json,
-            JsonParseLimits::unlimited().with_max_payload_bytes(Some(1)),
-        );
-
-        let after = json_limit_hit_counters();
-        assert!(
-            after.payload_bytes > before.payload_bytes,
-            "payload limit counter did not increase: before={before:?} after={after:?}"
-        );
-    }
-
-    #[cfg(feature = "serde")]
-    #[test]
-    fn identifier_deser_failure_counter_increments() {
-        let before = crate::identifiers::identifier_deser_failure_count();
-        // Correct length and character set, but the check digit is wrong
-        // (`41373559241` is the valid form).
-        let _ = serde_json::from_str::<crate::identifiers::MaloId>("\"41373559242\"");
-        let after = crate::identifiers::identifier_deser_failure_count();
-        assert!(
-            after > before,
-            "identifier failure counter did not increase: before={before} after={after}"
-        );
     }
 
     // ─── Helper function unit tests ───────────────────────────────────────────

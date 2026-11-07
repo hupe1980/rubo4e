@@ -68,33 +68,6 @@ fn bench_deser_german<T: Bo4eJsonExt>(
     });
 }
 
-fn bench_deser_snake<T: Bo4eJsonExt>(
-    group: &mut criterion::BenchmarkGroup<'_, criterion::measurement::WallTime>,
-    name: &str,
-    payload: &str,
-) {
-    group.throughput(Throughput::Bytes(payload.len() as u64));
-
-    group.bench_with_input(BenchmarkId::new("str", name), &payload, |b, p| {
-        b.iter(|| {
-            let parsed = T::from_json_snake_case(black_box(p));
-            black_box(parsed).expect("payload should deserialize");
-        });
-    });
-
-    let raw = payload.as_bytes().to_vec();
-    group.bench_with_input(BenchmarkId::new("bytes", name), &raw, |b, p| {
-        b.iter_batched(
-            || p.clone(),
-            |bytes| {
-                let parsed = T::from_json_snake_case_bytes(black_box(bytes.as_slice()));
-                black_box(parsed).expect("payload should deserialize");
-            },
-            BatchSize::SmallInput,
-        );
-    });
-}
-
 fn deser_german(c: &mut Criterion) {
     let mut group = c.benchmark_group("deserialize/from_json_german");
     let ml_adv = with_adversarial_extension_payload(MARKTLOKATION_TYP);
@@ -125,68 +98,6 @@ fn deser_german(c: &mut Criterion) {
     group.finish();
 }
 
-fn deser_snake(c: &mut Criterion) {
-    let mut group = c.benchmark_group("deserialize/from_json_snake_case");
-
-    let ml = Marktlokation::from_json_german(MARKTLOKATION_TYP).expect("valid golden payload");
-    let vt = Vertrag::from_json_german(VERTRAG_TYP).expect("valid golden payload");
-    let ml_filebacked = Marktlokation::from_json_german(MARKTLOKATION_COMPAT_GO)
-        .expect("valid file-backed payload");
-    let ml_filebacked_large = Marktlokation::from_json_german(MARKTLOKATION_FILEBACKED_LARGE)
-        .expect("valid large file-backed payload");
-    let vt_filebacked =
-        Vertrag::from_json_german(VERTRAG_COMPAT_GO).expect("valid file-backed payload");
-    let vt_filebacked_large = Vertrag::from_json_german(VERTRAG_FILEBACKED_LARGE)
-        .expect("valid large file-backed payload");
-    let ml_adv =
-        Marktlokation::from_json_german(&with_adversarial_extension_payload(MARKTLOKATION_TYP))
-            .expect("valid adversarial payload");
-    let vt_adv = Vertrag::from_json_german(&with_adversarial_extension_payload(VERTRAG_TYP))
-        .expect("valid adversarial payload");
-    let ml_snake = ml.to_json_snake_case().expect("snake json generation");
-    let vt_snake = vt.to_json_snake_case().expect("snake json generation");
-    let ml_filebacked_snake = ml_filebacked
-        .to_json_snake_case()
-        .expect("file-backed snake json generation");
-    let ml_filebacked_large_snake = ml_filebacked_large
-        .to_json_snake_case()
-        .expect("large file-backed snake json generation");
-    let vt_filebacked_snake = vt_filebacked
-        .to_json_snake_case()
-        .expect("file-backed snake json generation");
-    let vt_filebacked_large_snake = vt_filebacked_large
-        .to_json_snake_case()
-        .expect("large file-backed snake json generation");
-    let ml_adv_snake = ml_adv
-        .to_json_snake_case()
-        .expect("adversarial snake json generation");
-    let vt_adv_snake = vt_adv
-        .to_json_snake_case()
-        .expect("adversarial snake json generation");
-
-    bench_deser_snake::<Marktlokation>(&mut group, "marktlokation_typical", &ml_snake);
-    bench_deser_snake::<Marktlokation>(
-        &mut group,
-        "marktlokation_filebacked",
-        &ml_filebacked_snake,
-    );
-    bench_deser_snake::<Marktlokation>(
-        &mut group,
-        "marktlokation_filebacked_large",
-        &ml_filebacked_large_snake,
-    );
-    bench_deser_snake::<Marktlokation>(&mut group, "marktlokation_adversarial", &ml_adv_snake);
-    bench_deser_snake::<Vertrag>(&mut group, "vertrag_typical", &vt_snake);
-    bench_deser_snake::<Vertrag>(&mut group, "vertrag_filebacked", &vt_filebacked_snake);
-    bench_deser_snake::<Vertrag>(
-        &mut group,
-        "vertrag_filebacked_large",
-        &vt_filebacked_large_snake,
-    );
-    bench_deser_snake::<Vertrag>(&mut group, "vertrag_adversarial", &vt_adv_snake);
-    group.finish();
-}
-
 fn ser(c: &mut Criterion) {
     let mut group = c.benchmark_group("serialize");
 
@@ -194,9 +105,6 @@ fn ser(c: &mut Criterion) {
     group.throughput(Throughput::Bytes(MARKTLOKATION_TYP.len() as u64));
     group.bench_function("to_json_german/marktlokation_typical", |b| {
         b.iter(|| black_box(ml.to_json_german()).expect("serialization should succeed"));
-    });
-    group.bench_function("to_json_snake_case/marktlokation_typical", |b| {
-        b.iter(|| black_box(ml.to_json_snake_case()).expect("serialization should succeed"));
     });
     group.bench_function("to_json_canonical/marktlokation_typical", |b| {
         b.iter(|| black_box(ml.to_json_canonical()).expect("serialization should succeed"));
@@ -207,9 +115,6 @@ fn ser(c: &mut Criterion) {
     group.bench_function("to_json_german/vertrag_typical", |b| {
         b.iter(|| black_box(vt.to_json_german()).expect("serialization should succeed"));
     });
-    group.bench_function("to_json_snake_case/vertrag_typical", |b| {
-        b.iter(|| black_box(vt.to_json_snake_case()).expect("serialization should succeed"));
-    });
     group.bench_function("to_json_canonical/vertrag_typical", |b| {
         b.iter(|| black_box(vt.to_json_canonical()).expect("serialization should succeed"));
     });
@@ -217,5 +122,5 @@ fn ser(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(json_perf, deser_german, deser_snake, ser);
+criterion_group!(json_perf, deser_german, ser);
 criterion_main!(json_perf);

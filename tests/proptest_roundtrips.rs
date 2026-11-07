@@ -248,19 +248,18 @@ mod check_digit_rejects_mutation {
     law!(paket_id, rubo4e::identifiers::PaketId, valid_paket_id);
 }
 
-#[cfg(all(feature = "strum", feature = "versioned"))]
+#[cfg(feature = "versioned")]
 mod enum_roundtrips {
     use proptest::prelude::*;
     use std::str::FromStr;
-    use strum::IntoEnumIterator as _;
 
     fn any_sparte() -> impl Strategy<Value = rubo4e::v202607::Sparte> {
-        let variants: Vec<_> = rubo4e::v202607::Sparte::iter().collect();
+        let variants: Vec<_> = rubo4e::v202607::Sparte::iter_known().collect();
         proptest::sample::select(variants)
     }
 
     fn any_bo_typ() -> impl Strategy<Value = rubo4e::v202607::BoTyp> {
-        let variants: Vec<_> = rubo4e::v202607::BoTyp::iter().collect();
+        let variants: Vec<_> = rubo4e::v202607::BoTyp::iter_known().collect();
         proptest::sample::select(variants)
     }
 

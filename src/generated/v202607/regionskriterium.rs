@@ -1,125 +1,87 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Klassifizierung der Kriterien für eine regionale Eingrenzung.
 #[non_exhaustive]
 pub enum Regionskriterium {
     #[cfg_attr(feature = "serde", serde(rename = "BUNDESLANDKENNZIFFER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BUNDESLANDKENNZIFFER"))]
     Bundeslandkennziffer,
     #[cfg_attr(feature = "serde", serde(rename = "BUNDESLAND_NAME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BUNDESLAND_NAME"))]
     BundeslandName,
     #[cfg_attr(feature = "serde", serde(rename = "MARKTGEBIET_NUMMER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MARKTGEBIET_NUMMER"))]
     MarktgebietNummer,
     #[cfg_attr(feature = "serde", serde(rename = "MARKTGEBIET_NAME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MARKTGEBIET_NAME"))]
     MarktgebietName,
     #[cfg_attr(feature = "serde", serde(rename = "REGELGEBIET_NUMMER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "REGELGEBIET_NUMMER"))]
     RegelgebietNummer,
     #[cfg_attr(feature = "serde", serde(rename = "REGELGEBIET_NAME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "REGELGEBIET_NAME"))]
     RegelgebietName,
     #[cfg_attr(feature = "serde", serde(rename = "NETZ_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NETZ_STROM"))]
     NetzStrom,
     #[cfg_attr(feature = "serde", serde(rename = "NETZ_GAS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NETZ_GAS"))]
     NetzGas,
     #[cfg_attr(feature = "serde", serde(rename = "NETZBETREIBER_NUMMER_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NETZBETREIBER_NUMMER_STROM"))]
     NetzbetreiberNummerStrom,
     #[cfg_attr(feature = "serde", serde(rename = "NETZBETREIBER_NUMMER_GAS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NETZBETREIBER_NUMMER_GAS"))]
     NetzbetreiberNummerGas,
     #[cfg_attr(feature = "serde", serde(rename = "NETZBETREIBER_NAME_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NETZBETREIBER_NAME_STROM"))]
     NetzbetreiberNameStrom,
     #[cfg_attr(feature = "serde", serde(rename = "NETZBETREIBER_NAME_GAS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NETZBETREIBER_NAME_GAS"))]
     NetzbetreiberNameGas,
     #[cfg_attr(feature = "serde", serde(rename = "BILANZIERUNGS_GEBIET_NUMMER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BILANZIERUNGS_GEBIET_NUMMER"))]
     BilanzierungsGebietNummer,
     #[cfg_attr(feature = "serde", serde(rename = "MSB_NUMMER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MSB_NUMMER"))]
     MsbNummer,
     #[cfg_attr(feature = "serde", serde(rename = "MSB_NAME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "MSB_NAME"))]
     MsbName,
     #[cfg_attr(feature = "serde", serde(rename = "VERSORGER_NUMMER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "VERSORGER_NUMMER"))]
     VersorgerNummer,
     #[cfg_attr(feature = "serde", serde(rename = "VERSORGER_NAME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "VERSORGER_NAME"))]
     VersorgerName,
     #[cfg_attr(feature = "serde", serde(rename = "GRUNDVERSORGER_NUMMER_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUNDVERSORGER_NUMMER_STROM"))]
     GrundversorgerNummerStrom,
     #[cfg_attr(feature = "serde", serde(rename = "GRUNDVERSORGER_NAME_STROM"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUNDVERSORGER_NAME_STROM"))]
     GrundversorgerNameStrom,
     #[cfg_attr(feature = "serde", serde(rename = "GRUNDVERSORGER_NUMMER_GAS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUNDVERSORGER_NUMMER_GAS"))]
     GrundversorgerNummerGas,
     #[cfg_attr(feature = "serde", serde(rename = "GRUNDVERSORGER_NAME_GAS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GRUNDVERSORGER_NAME_GAS"))]
     GrundversorgerNameGas,
     #[cfg_attr(feature = "serde", serde(rename = "KREIS_NAME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KREIS_NAME"))]
     KreisName,
     #[cfg_attr(feature = "serde", serde(rename = "KREISKENNZIFFER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "KREISKENNZIFFER"))]
     Kreiskennziffer,
     #[cfg_attr(feature = "serde", serde(rename = "GEMEINDE_NAME"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GEMEINDE_NAME"))]
     GemeindeName,
     #[cfg_attr(feature = "serde", serde(rename = "GEMEINDEKENNZIFFER"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "GEMEINDEKENNZIFFER"))]
     Gemeindekennziffer,
     #[cfg_attr(feature = "serde", serde(rename = "POSTLEITZAHL"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "POSTLEITZAHL"))]
     Postleitzahl,
     #[cfg_attr(feature = "serde", serde(rename = "ORT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "ORT"))]
     Ort,
     #[cfg_attr(feature = "serde", serde(rename = "POSTORT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "POSTORT"))]
     Postort,
     #[cfg_attr(feature = "serde", serde(rename = "EINWOHNERZAHL_GEMEINDE"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "EINWOHNERZAHL_GEMEINDE"))]
     EinwohnerzahlGemeinde,
     #[cfg_attr(feature = "serde", serde(rename = "EINWOHNERZAHL_ORT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "EINWOHNERZAHL_ORT"))]
     EinwohnerzahlOrt,
     #[cfg_attr(feature = "serde", serde(rename = "PLZ_KM_UMKREIS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "PLZ_KM_UMKREIS"))]
     PlzKmUmkreis,
     #[cfg_attr(feature = "serde", serde(rename = "BUNDESWEIT"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "BUNDESWEIT"))]
     Bundesweit,
     #[cfg_attr(feature = "serde", serde(rename = "PLZ_BEREICH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "PLZ_BEREICH"))]
     PlzBereich,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl Regionskriterium {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`Regionskriterium::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::Bundeslandkennziffer,
         Self::BundeslandName,
@@ -162,7 +124,6 @@ impl Regionskriterium {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`Regionskriterium::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -217,9 +178,9 @@ impl Regionskriterium {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`Regionskriterium::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`Regionskriterium::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -291,6 +252,15 @@ impl AsRef<str> for Regionskriterium {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`Regionskriterium::from_wire`].
+impl std::str::FromStr for Regionskriterium {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for Regionskriterium {}
 #[cfg(feature = "versioned")]
@@ -313,48 +283,6 @@ impl crate::Bo4eStrict for Regionskriterium {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for Regionskriterium {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for Regionskriterium {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`Regionskriterium::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`Regionskriterium::from_wire`] on a `String` column, or check
-/// [`Regionskriterium::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for Regionskriterium {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<Regionskriterium>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for Regionskriterium {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

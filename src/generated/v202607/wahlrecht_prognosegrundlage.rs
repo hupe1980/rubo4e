@@ -1,44 +1,33 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(
-    feature = "strum",
-    derive(strum::EnumString, strum::EnumIter, strum::IntoStaticStr)
-)]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 /// Wahlrecht der Prognosegrundlage der Marktlokation.
 #[non_exhaustive]
 pub enum WahlrechtPrognosegrundlage {
     #[cfg_attr(feature = "serde", serde(rename = "DURCH_LF"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DURCH_LF"))]
     DurchLf,
     #[cfg_attr(feature = "serde", serde(rename = "DURCH_LF_NICHT_GEGEBEN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "DURCH_LF_NICHT_GEGEBEN"))]
     DurchLfNichtGegeben,
     #[cfg_attr(feature = "serde", serde(rename = "NICHT_WEGEN_GROSSEN_VERBRAUCHS"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NICHT_WEGEN_GROSSEN_VERBRAUCHS"))]
     NichtWegenGrossenVerbrauchs,
     #[cfg_attr(feature = "serde", serde(rename = "NICHT_WEGEN_EIGENVERBRAUCH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NICHT_WEGEN_EIGENVERBRAUCH"))]
     NichtWegenEigenverbrauch,
     #[cfg_attr(feature = "serde", serde(rename = "NICHT_WEGEN_TAGES_VERBRAUCH"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NICHT_WEGEN_TAGES_VERBRAUCH"))]
     NichtWegenTagesVerbrauch,
     #[cfg_attr(feature = "serde", serde(rename = "NICHT_WEGEN_ENWG"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "NICHT_WEGEN_ENWG"))]
     NichtWegenEnwg,
     /// Unknown or future variant — produced when deserializing a value
     /// that is not yet known to this version of the library.
     #[cfg_attr(feature = "serde", serde(other, rename = "UNKNOWN"))]
-    #[cfg_attr(feature = "strum", strum(serialize = "UNKNOWN"))]
     Unknown,
 }
 impl WahlrechtPrognosegrundlage {
     /// All variants defined by the BO4E schema, in declaration order.
     ///
     /// Excludes the forward-compatibility [`WahlrechtPrognosegrundlage::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire.  Available **without**
-    /// the `strum` feature — use it to drift-guard SQL `CHECK` lists and mappings.
+    /// is exactly the set of values that appear on the wire. Use it to drift-guard
+    /// SQL `CHECK` lists and mappings.
     pub const VARIANTS: &'static [Self] = &[
         Self::DurchLf,
         Self::DurchLfNichtGegeben,
@@ -54,7 +43,6 @@ impl WahlrechtPrognosegrundlage {
     ///
     /// Yields only variants that correspond to values defined in the BO4E schema
     /// (i.e. [`Self::VARIANTS`]), never the [`WahlrechtPrognosegrundlage::Unknown`] catch-all.
-    /// Available **without** the `strum` feature.
     ///
     /// # Example
     /// ```
@@ -82,9 +70,9 @@ impl WahlrechtPrognosegrundlage {
     }
     /// **Strictly** parses a BO4E wire string into a known variant.
     ///
-    /// Unlike the lenient `serde` / [`FromStr`](std::str::FromStr) path — which maps
-    /// any unrecognized value (a typo, a legacy code, or a value from a newer schema)
-    /// to [`WahlrechtPrognosegrundlage::Unknown`] — this returns
+    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
+    /// a legacy code, or a value from a newer schema) to [`WahlrechtPrognosegrundlage::Unknown`] —
+    /// this, like [`FromStr`](std::str::FromStr), returns
     /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
     /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
     /// reject bad values instead of silently degrading them.
@@ -129,6 +117,15 @@ impl AsRef<str> for WahlrechtPrognosegrundlage {
         self.as_wire()
     }
 }
+/// Strict: accepts exactly the wire values defined in this schema version and
+/// rejects anything else, including `"UNKNOWN"`. Same as
+/// [`WahlrechtPrognosegrundlage::from_wire`].
+impl std::str::FromStr for WahlrechtPrognosegrundlage {
+    type Err = crate::error::UnknownVariant;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Self::from_wire(s)
+    }
+}
 #[cfg(feature = "versioned")]
 impl crate::bo4e_enum_sealed::Sealed for WahlrechtPrognosegrundlage {}
 #[cfg(feature = "versioned")]
@@ -151,48 +148,6 @@ impl crate::Bo4eStrict for WahlrechtPrognosegrundlage {
         if self.is_unknown() {
             out.push(path.to_owned());
         }
-    }
-}
-#[cfg(feature = "sqlx")]
-impl sqlx::Type<sqlx::Postgres> for WahlrechtPrognosegrundlage {
-    fn type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::Type<sqlx::Postgres>>::type_info()
-    }
-}
-/// Encodes as the canonical BO4E wire string, borrowed from `as_wire` — no
-/// intermediate `String` or `serde_json::Value` is allocated.
-#[cfg(feature = "sqlx")]
-impl<'q> sqlx::Encode<'q, sqlx::Postgres> for WahlrechtPrognosegrundlage {
-    fn encode_by_ref(
-        &self,
-        buf: &mut <sqlx::Postgres as sqlx::Database>::ArgumentBuffer<'q>,
-    ) -> Result<sqlx::encode::IsNull, sqlx::error::BoxDynError> {
-        let s: &str = self.as_wire();
-        <&str as sqlx::Encode<'q, sqlx::Postgres>>::encode_by_ref(&s, buf)
-    }
-}
-/// Decodes leniently, matching the `serde` path: a value the schema does not
-/// define becomes [`WahlrechtPrognosegrundlage::Unknown`] rather than a decode error, so a
-/// database row written by a newer schema version still reads back.
-///
-/// Use [`WahlrechtPrognosegrundlage::from_wire`] on a `String` column, or check
-/// [`WahlrechtPrognosegrundlage::is_known`], where out-of-schema values must be rejected.
-#[cfg(feature = "sqlx")]
-impl<'r> sqlx::Decode<'r, sqlx::Postgres> for WahlrechtPrognosegrundlage {
-    fn decode(
-        value: <sqlx::Postgres as sqlx::Database>::ValueRef<'r>,
-    ) -> Result<Self, sqlx::error::BoxDynError> {
-        let s = <&str as sqlx::Decode<sqlx::Postgres>>::decode(value)?;
-        Ok(Self::from_wire(s).unwrap_or(Self::Unknown))
-    }
-}
-/// Lets `Vec<WahlrechtPrognosegrundlage>` bind to a `TEXT[]` column.  Only this crate can
-/// provide it: the trait and the enum are both foreign to any consumer, so the
-/// orphan rule rules out a downstream impl.
-#[cfg(feature = "sqlx")]
-impl sqlx::postgres::PgHasArrayType for WahlrechtPrognosegrundlage {
-    fn array_type_info() -> sqlx::postgres::PgTypeInfo {
-        <String as sqlx::postgres::PgHasArrayType>::array_type_info()
     }
 }
 #[cfg(test)]

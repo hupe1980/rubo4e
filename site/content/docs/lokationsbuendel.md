@@ -16,9 +16,8 @@ Two questions follow: where BO4E puts it, and what the code means.
 
 ## There is no `Lokationsbuendel` business object
 
-Checked against `v202607.1.0`, the release this crate is generated from: there is **no** `Lokationsbuendel` schema, and `BoTyp`
-has no `LOKATIONSBUENDEL` member. Looking for one and finding only
-`Lokationszuordnung` is not a gap in `rubo4e` — it is the model.
+BO4E `v202607.1.0` has **no** `Lokationsbuendel` schema, and `BoTyp` has no
+`LOKATIONSBUENDEL` member.
 
 The bundle is carried by one BO plus one field on each participant:
 
@@ -78,12 +77,9 @@ notices — the type does.
 
 ### The codes stay `String` on the generated structs
 
-`Marktlokation.lokationsbuendel_objektcode` is an `Option<String>`, deliberately.
-This is the same trade the crate settles the same way for
-`Zahlungsinformation.iban`: a newtype on the field would make one mistyped code
-fail the deserialization of the **whole** `Marktlokation` it sits on — id,
-address, Netzbetreiber and all. The checked accessor costs the caller one
-`Result` instead:
+`Marktlokation.lokationsbuendel_objektcode` is an `Option<String>`: a newtype
+would make one mistyped code fail the decode of the **whole** `Marktlokation`.
+The checked accessor returns a `Result` instead:
 
 ```rust
 use rubo4e::current::TechnischeRessource;
@@ -233,8 +229,7 @@ What it finds:
 | `ObjektcodeNichtInStruktur` | catalogued, but the declared structure does not use it |
 | `AnzahlVerletzt` | the count is outside `Starr`/`Flexibel` bounds — including zero where one is required |
 
-Object-level checks that do not need the structure still run when the structure
-code is missing, so a report is never empty of everything it could have said.
+Object-level checks still run when the structure code is missing.
 
 ### `audit_buendel()` is not `validate()`
 
