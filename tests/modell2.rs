@@ -31,7 +31,7 @@ fn the_bilanzierungsgebiet_eic_is_an_area_code() {
     let bg = malo.bilanzierungsgebiet_checked().unwrap().unwrap();
     assert_eq!(bg.to_eic_code().eic_type(), EicType::Area);
 
-    // A Bilanzkreis is a *party* code and must not pass as a Bilanzierungsgebiet.
+    // An `X` code is a party and must not pass as a Bilanzierungsgebiet.
     let wrong = Marktlokation {
         bilanzierungsgebiet: Some("11XSUEDWESTSTRO8".into()),
         ..Default::default()

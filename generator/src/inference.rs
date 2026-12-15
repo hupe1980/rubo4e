@@ -83,13 +83,10 @@ static FIELD_TYPES: LazyLock<HashMap<(&'static str, &'static str), FieldType>> =
             // names elsewhere hold human-readable names and stay `String`.
             (("Marktlokation", "marktgebiet"), id("EicCode")),
             (("Marktlokation", "regelzone"), id("EicCode")),
-            // Left as the general `EicCode`: a German electricity Bilanzkreis is
-            // a party code (`11X…`), so `BilanzkreisId` would be tighter — but
-            // this field also carries gas Bilanzkreise (GaBi Gas BK7-14-020),
-            // whose object type is not established here.  Narrowing it would turn
-            // an unverified assumption into a hard deserialization failure on
-            // real payloads; callers opt in via `BilanzkreisId::try_from(eic)`.
-            (("Bilanzierung", "bilanzkreis"), id("EicCode")),
+            // `Bilanzierung.bilanzkreis` is deliberately absent (rule 3): the
+            // schema does not describe it, and gas balance groups are not EICs
+            // (Trading Hub Europe numbers them `THE0BFH…`). Electricity callers
+            // narrow with `Bilanzierung::bilanzkreis_checked()`.
             // Both name their format outright: "De EIC-Nummer der Regelzone" and
             // "EIC-Code des Regel- oder Marktgebietes … Z.B. '10YDE-EON------1'".
             (

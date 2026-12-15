@@ -1069,7 +1069,7 @@ mod zahlungsinformation_impl {
 
 // ── Marktlokation / Bilanzierung / TechnischeRessource — the market rules ────
 //
-// Three accessors in the `iban_checked()` shape above: the schema leaves a field
+// Accessors in the `iban_checked()` shape above: the schema leaves a field
 // loose, a rule outside the schema tightens it, and the check runs on demand
 // rather than at deserialization, where refusing a value would take the whole
 // enclosing object down.
@@ -1084,20 +1084,15 @@ mod marktregeln_impl {
         Abwicklungsmodell, Aggregationsverantwortung, Bilanzierung, EMobilitaetsart, Marktlokation,
         TechnischeRessource, TechnischeRessourceVerbrauchsart,
     };
-    use crate::identifiers::BilanzierungsgebietId;
+    use crate::identifiers::{BilanzierungsgebietId, BilanzkreisId};
 
     impl Marktlokation {
-        /// Parses `bilanzierungsgebiet` as a [`BilanzierungsgebietId`] — an EIC
-        /// pinned to ENTSO-E object type `'Y'` (Area).
+        /// Parses `bilanzierungsgebiet` as a [`BilanzierungsgebietId`]: an EIC
+        /// of object type `'Y'` (Area).
         ///
-        /// The field stays a `String` on the generated struct because BO4E
-        /// documents it only as *"Bilanzierungsgebiet, dem das Netzgebiet
-        /// zugeordnet ist"* and names no format, and this crate types a field only
-        /// where the schema names one. MaBiS (BNetzA **BK6-24-174**, Anlage 3,
-        /// Kapitel 3.5) does name one — *"Jedes BG ist durch einen eindeutigen
-        /// Energy Identification Code (EIC) zu kennzeichnen"* — and every
-        /// published Bilanzierungsgebiet EIC carries object type `'Y'`, which is
-        /// what tells it from a Bilanzkreis (`11X…`).
+        /// The field stays a `String` because BO4E names no format for it. MaBiS
+        /// (BNetzA BK6-24-174, Anlage 3, Kapitel 3.5) does: *"Jedes BG ist durch
+        /// einen eindeutigen Energy Identification Code (EIC) zu kennzeichnen"*.
         ///
         /// Returns `None` when the field is absent, so "not stated" and "stated
         /// but invalid" stay distinguishable — the same contract as
@@ -1118,7 +1113,7 @@ mod marktregeln_impl {
         /// };
         /// assert!(malo.bilanzierungsgebiet_checked().unwrap().is_ok());
         ///
-        /// // A Bilanzkreis is a *party* code, not an area code.
+        /// // An `X` code is a party, never an area.
         /// let wrong = Marktlokation {
         ///     bilanzierungsgebiet: Some("11XSUEDWESTSTRO8".into()),
         ///     ..Default::default()
@@ -1172,6 +1167,36 @@ mod marktregeln_impl {
     }
 
     impl Bilanzierung {
+        /// Parses `bilanzkreis` as an electricity [`BilanzkreisId`]: an EIC of
+        /// object type `'X'` or `'Y'` with a valid check character.
+        ///
+        /// The field stays a `String`: BO4E does not describe it, and gas
+        /// balance groups are not EICs (Trading Hub Europe numbers them
+        /// `THE0BFH…`), so a gas value returns an error here and still decodes.
+        /// Returns `None` when the field is absent.
+        ///
+        /// # Errors
+        ///
+        /// [`IdentifierError`] when the value is not such an EIC.
+        ///
+        /// ```
+        /// # #[cfg(feature = "versioned")] {
+        /// use rubo4e::current::Bilanzierung;
+        /// use rubo4e::identifiers::EicType;
+        ///
+        /// let with = |bk: &str| Bilanzierung { bilanzkreis: Some(bk.into()), ..Default::default() };
+        ///
+        /// let strom = with("11YBK-BEISPIEL-1").bilanzkreis_checked().unwrap().unwrap();
+        /// assert_eq!(strom.eic_type(), EicType::Area);
+        /// assert!(with("THE0BFH123456789").bilanzkreis_checked().unwrap().is_err());
+        /// assert!(Bilanzierung::default().bilanzkreis_checked().is_none());
+        /// # }
+        /// ```
+        #[must_use]
+        pub fn bilanzkreis_checked(&self) -> Option<Result<BilanzkreisId, IdentifierError>> {
+            Some(BilanzkreisId::new(self.bilanzkreis.as_deref()?))
+        }
+
         /// `true` if `abwicklungsmodell` is
         /// [`Modell2`](Abwicklungsmodell::Modell2) — the ladevorgangscharfe model
         /// of BK6-20-160.

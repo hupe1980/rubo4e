@@ -12,12 +12,22 @@ error[E0061]: this method takes 1 argument but 0 arguments were supplied
 12 |     let _ = RequiredFields::builder().optional(Some(42)).build();
    |                                                          ^^^^^-- argument #1 of type `RequiredFieldsBuilder_Error_Missing_required_field_required` is missing
    |
+note: the `build` call is resolved to the method in `RequiredFieldsBuilder<((), __optional)>`, shadowing the method of the same name on the inherent impl for `RequiredFieldsBuilder<((std::string::String,), __optional)>`
+  --> tests/builder/ui/required_field_omitted.rs:12:58
+   |
+12 |     let _ = RequiredFields::builder().optional(Some(42)).build();
+   |                                                          ^^^^^ refers to `RequiredFieldsBuilder::<((), __optional)>::build`
 note: method defined here
   --> tests/builder/ui/required_field_omitted.rs:3:10
    |
  3 | #[derive(typed_builder::TypedBuilder)]
    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
    = note: this error originates in the derive macro `typed_builder::TypedBuilder` (in Nightly builds, run with -Z macro-backtrace for more info)
+help: you might have meant to call the other method; you can use the fully-qualified path to call it explicitly
+   |
+12 -     let _ = RequiredFields::builder().optional(Some(42)).build();
+12 +     let _ = RequiredFieldsBuilder::build(RequiredFields::builder().optional(Some(42)));
+   |
 help: provide the argument
    |
 12 |     let _ = RequiredFields::builder().optional(Some(42)).build(/* RequiredFieldsBuilder_Error_Missing_required_field_required */);

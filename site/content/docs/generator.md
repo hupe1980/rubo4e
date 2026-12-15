@@ -214,11 +214,6 @@ Under rule 4, two fields the schema *does* name stay `String` anyway:
   `Rechnung` and nothing else, so a **masked** IBAN — `DE89 **** **** 3000`,
   routine on an invoice — would destroy the whole invoice. `iban_checked()` runs
   the check on demand instead.
-- **`Bilanzierung.bilanzkreis`** — kept as the general `EicCode` rather than the
-  tighter `BilanzkreisId`. A German electricity Bilanzkreis is a party code
-  (`11X…`), but the same field carries gas Bilanzkreise whose object type is not
-  established here; narrowing it would turn an unverified assumption into a hard
-  deserialization failure. Callers opt in via `BilanzkreisId::try_from(eic)`.
 - **`Lokationszuordnung.lokationsbuendelcode` and the five
   `lokationsbuendelObjektcode` fields** — named outright (*"Code, der angibt wie
   die Lokationsbündelstruktur zusammengesetzt ist"*), and
@@ -238,12 +233,12 @@ Under rule 4, two fields the schema *does* name stay `String` anyway:
 | `MeloId` / `NeloId` | `Messlokation.messlokationsId`, `Netzlokation.netzlokationsId` |
 | `SrId` / `TrId` | `SteuerbareRessource.steuerbareRessourceId`, `TechnischeRessource.technischeRessourceId`, `TechnischeRessource.zugeordneteSteuerbareRessourceId` |
 | `MaloId` / `MeloId` (references) | `TechnischeRessource.zugeordneteMarktlokationId`, `TechnischeRessource.vorgelagerteMesslokationId` |
-| `EicCode` | `Marktlokation.marktgebiet`, `Marktlokation.regelzone`, `Bilanzierung.bilanzkreis`, `StandorteigenschaftenStrom.regelzoneEic`, `Fremdkostenposition.gebietcodeEic` |
+| `EicCode` | `Marktlokation.marktgebiet`, `Marktlokation.regelzone`, `StandorteigenschaftenStrom.regelzoneEic`, `Fremdkostenposition.gebietcodeEic` |
 | `BilanzierungsgebietId` | `StandorteigenschaftenStrom.bilanzierungsgebietEic` |
 | `MarktpartnerId` | `Marktteilnehmer.rollencodenummer` and the six `*Codenr` / `*Codenummer` fields |
 | `ObisCode` | `Energiemenge`, `Lastgang`, `Zaehlwerk` — `obisKennzahl`; `Netzlokation.obiskennzahl` (upstream spells it with a lower-case `k`) |
 
-And, under rule 4, what is deliberately not: `Zahlungsinformation.iban` / `.bic`, `Bilanzierung.bilanzkreis` (kept broad), and the six Lokationsbündel code fields.
+And what is deliberately not: under rule 3, `Bilanzierung.bilanzkreis` (undescribed, and gas balance groups such as `THE0BFH…` are not EICs; `bilanzkreis_checked()` narrows it); under rule 4, `Zahlungsinformation.iban` / `.bic` and the six Lokationsbündel code fields.
 
 ### Adding an entry
 

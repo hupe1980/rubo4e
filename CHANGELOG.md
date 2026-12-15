@@ -10,6 +10,48 @@ also carries a **Schema deltas** section (see [Versioning](https://hupe1980.gith
 so downstream guards (SQL `CHECK` lists, variant-count assertions, coverage
 tests) can be updated deliberately instead of discovering drift at runtime.
 
+## [0.16.0] — 2026-12-15
+
+Balance-group identifiers now match the German market.
+
+### Security
+
+- Requires `serde_json` ≥ 1.0.157. With older versions a crafted extension value
+  (`"$serde_json::private::RawValue"`) bypasses the nesting limit and aborts the
+  decoding process with a stack overflow (RUSTSEC-2026-0650); 1.0.157 also fixes
+  RUSTSEC-2026-0649 and -0659. If your lockfile is older, run
+  `cargo update -p serde_json`.
+
+### Fixed *(breaking)*
+
+- `Bilanzierung.bilanzkreis` is `Option<String>` (was `Option<EicCode>`). Gas
+  balance groups are not EICs (Trading Hub Europe: `THE0BFH…`), so every gas
+  `Bilanzierung`, and any `AnyBo` list that held one, failed to decode.
+  Narrow it with `Bilanzierung::bilanzkreis_checked()`.
+- `BilanzkreisId` accepts EIC object types `X` **and `Y`**. Since 1 June 2018 BDEW
+  assigns a company's further balance groups a `Y` code with EIC function
+  "Balance Group" (BDEW-AWH EIC-Vergabe V1.0, §3.5.1). The JSON Schema / OpenAPI
+  pattern is now `^[A-Z0-9]{2}[XY][A-Z0-9-]{12}[A-Z0-9]$`.
+
+### Changed *(breaking)*
+
+- `BilanzkreisId::EIC_TYPE` / `BilanzierungsgebietId::EIC_TYPE` are replaced by
+  `EIC_TYPES: &[EicType]`.
+- A wrong object type returns `IdentifierError::WrongEicType { allowed, found }`
+  (was `InvalidFormat`).
+- Feature `builder` implies `versioned`, and `decimal` implies `serde`; alone they
+  had nothing to act on. `indexmap` moves from `serde` to `json`, the only
+  feature that uses it.
+
+### Added
+
+- `Bilanzierung::bilanzkreis_checked()`.
+- `eic_type()` on `BilanzkreisId` and `BilanzierungsgebietId`, without allocating.
+
+### Schema deltas
+
+- Schema version unchanged: **v202607.1.0**. No enum membership or codelist changes.
+
 ## [0.15.0] — 2026-11-07
 
 Removes everything that does not read, type or guard a BO4E payload. JSON wire

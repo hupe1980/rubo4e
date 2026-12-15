@@ -213,11 +213,11 @@ reorder the values, so never persist a sort key derived from it. Compare
 | Feature | Default | Dependency | Description |
 |---------|---------|------------|-------------|
 | `identifiers` | ✓ | — | Identifier newtypes with serde, without the versioned schema; implies `serde` |
-| `serde` | ✓ (via `identifiers`) | `serde`, `indexmap` | `Serialize`/`Deserialize` on all types |
-| `json` | — | `serde_json` | `Bo4eJsonExt` (`to_json_*()`, hardened readers), `Bo4eExtensions`; implies `serde` |
+| `serde` | ✓ (via `identifiers`) | `serde` | `Serialize`/`Deserialize` on all types |
+| `json` | — | `serde_json`, `indexmap` | `Bo4eJsonExt` (`to_json_*()`, hardened readers), `Bo4eExtensions`, the extension-data map; implies `serde` |
 | `time` | — | `time` | `OffsetDateTime` for date-time fields, `Date` for date fields; `rubo4e::offset_time`, `rubo4e::iso8601_duration`; `rubo4e::time_serde` with `serde` |
-| `decimal` | — | `rust_decimal` | `Decimal` for monetary/quantity fields; without it they are `String` and still accept a JSON number |
-| `builder` | — | `typed-builder` | Typed builder derives on all BO/COM structs |
+| `decimal` | — | `rust_decimal` | `Decimal` for monetary/quantity fields; without it they are `String` and still accept a JSON number; implies `serde` |
+| `builder` | — | `typed-builder` | Typed builder derives on all BO/COM structs; implies `versioned` |
 | `validate` | — | `garde` | `.validate()` on all structs, recursive; `rubo4e::validation` |
 | `schemars` | — | `schemars` | `JsonSchema` derive on all types; `rubo4e::schema_helpers`; implies `serde` |
 | `utoipa` | — | `utoipa` | `ToSchema` derive on all types |

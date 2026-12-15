@@ -40,12 +40,12 @@ cargo add rubo4e --features versioned,json,time,decimal        # the usual appli
 | Feature       | Default | Description |
 |---------------|:-------:|-------------|
 | `identifiers` | ✓       | Identifier types (`MaloId`, `EicCode`, `ObisCode`, …), implies `serde` |
-| `serde`       | ✓       | Serde derives and the extension-data map |
+| `serde`       | ✓       | Serde derives |
 | `versioned`   |         | Generated schema modules (`v202607`, `current`) and the helpers on them |
-| `json`        |         | `serde_json` helpers (`to_json_german()`, hardened readers, …) |
+| `json`        |         | `serde_json` helpers (`to_json_german()`, hardened readers, …) and the extension-data map |
 | `time`        |         | `time::Date` / `OffsetDateTime` instead of strings |
-| `decimal`     |         | `rust_decimal::Decimal` instead of strings for amounts and quantities |
-| `builder`     |         | `typed-builder` derives on all BO/COM structs |
+| `decimal`     |         | `rust_decimal::Decimal` instead of strings for amounts and quantities, implies `serde` |
+| `builder`     |         | `typed-builder` derives on all BO/COM structs, implies `versioned` |
 | `validate`    |         | `garde` validation |
 | `schemars`    |         | `JsonSchema` derives |
 | `utoipa`      |         | `ToSchema` derives |
@@ -91,7 +91,7 @@ assert!(MaloId::new("41373559242").is_err());          // wrong check digit
 let nelo = NeloId::from_base("E000000001")?;           // §8.2 family: "E0000000019"
 assert!(NeloId::new("D0000000010").is_err());          // Codetyp D is a TrId
 
-let bk = BilanzkreisId::new("11XSUEDWESTSTRO8")?;      // EIC object type X (party)
+let bk = BilanzkreisId::new("11YBK-BEISPIEL-1")?;      // EIC type X or Y (Y since 2018)
 assert!(BilanzierungsgebietId::new("11XSUEDWESTSTRO8").is_err());   // needs Y (area)
 
 assert_eq!(ObisCode::new("01-00:01.08.00")?.as_str(), "1-0:1.8.0"); // canonical form

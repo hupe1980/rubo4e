@@ -13,6 +13,8 @@ fuzz_target!(|data: &[u8]| {
     // as exploitable as a deserializer that does.
     if let Ok(v) = serde_json::from_slice::<rubo4e::v202607::Bilanzierung>(data) {
         let _ = rubo4e::prelude::Validate::validate(&v);
+        // `bilanzkreis` decodes as any string; the checked view must not panic.
+        let _ = v.bilanzkreis_checked();
     }
 
     if let Ok(s) = std::str::from_utf8(data) {

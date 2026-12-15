@@ -117,7 +117,7 @@ let malo = Marktlokation {
 };
 assert!(malo.bilanzierungsgebiet_checked().unwrap().is_ok());
 
-// A Bilanzkreis is a *party* code (`11X…`), not an area code, and does not pass.
+// An `X` code is a party, never an area, and does not pass.
 let wrong = Marktlokation {
     bilanzierungsgebiet: Some("11XSUEDWESTSTRO8".into()),
     ..Default::default()

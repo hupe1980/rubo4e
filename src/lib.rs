@@ -11,11 +11,11 @@
 //! | Feature        | Default | Description                                                    |
 //! |----------------|---------|----------------------------------------------------------------|
 //! | `identifiers`  | ✓       | Identifier types (`MaloId`, `EicCode`, `ObisCode`, …) + serde  |
-//! | `serde`        | ✓       | Serde derives + extension-data map                             |
-//! | `json`         |         | `serde_json` helpers (`to_json_*`, `from_json_*`)              |
+//! | `serde`        | ✓       | Serde derives                                                  |
+//! | `json`         |         | `serde_json` helpers (`to_json_*`, `from_json_*`) + extension-data map |
 //! | `time`         |         | `time` crate for timestamps; also `utoipa/time`                |
-//! | `decimal`      |         | `rust_decimal::Decimal` for amounts/prices (see note below); also `schemars/rust_decimal1` and `utoipa/decimal` |
-//! | `builder`      |         | `typed-builder` derives with `setter(into)` — accepts both `T` and `Option<T>`  |
+//! | `decimal`      |         | `rust_decimal::Decimal` for amounts/prices (see note below); implies `serde`; also `schemars/rust_decimal1` and `utoipa/decimal` |
+//! | `builder`      |         | `typed-builder` derives with `setter(into)`; implies `versioned` |
 //! | `validate`     |         | `garde` validation                                             |
 //! | `schemars`     |         | JSON Schema generation                                         |
 //! | `utoipa`       |         | `utoipa` OpenAPI integrations                                  |

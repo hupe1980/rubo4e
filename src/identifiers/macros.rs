@@ -239,18 +239,17 @@ macro_rules! bdew_ascii_identifier {
     };
 }
 
-/// Defines an identifier newtype that is an [`EicCode`] pinned to one ENTSO-E
-/// object type.
+/// Defines an identifier newtype that is an [`EicCode`] restricted to a set of
+/// ENTSO-E object types.
 ///
-/// The German market reuses the EIC namespace for several distinct roles that
-/// differ *only* in the position-3 object-type character — a Bilanzkreis is
-/// `11X…` (party), a Bilanzierungsgebiet is `11Y…` (area).  Each gets its own
-/// Rust type so the two cannot be swapped at a call site, and everything except
-/// the pinned character and the documentation is generated here.
+/// The German market reuses the EIC namespace for distinct roles: a Bilanzkreis
+/// is an `X` or `Y` code, a Bilanzierungsgebiet a `Y` code. Each role gets its
+/// own Rust type, so one cannot be passed where the other is expected.
 ///
 /// Parameters:
 /// - `$ty` — the newtype name.
-/// - `$eic_type` — the [`EicType`] variant this identifier is restricted to.
+/// - `eic_types` — the [`EicType`] variants this identifier accepts; the first
+///   is the type of `$example`.
 /// - `$schema_fn` — path to the `schemars` schema function.
 /// - `$schema_meta` — the type's entry in [`crate::identifiers::schema`], read by
 ///   both derives for the description.
@@ -266,7 +265,7 @@ macro_rules! eic_restricted_identifier {
     (
         $(#[$meta:meta])*
         $ty:ident,
-        eic_type   = $eic_type:expr,
+        eic_types  = [$first_type:expr $(, $eic_type:expr)* $(,)?],
         schema     = $schema_fn:literal,
         schema_meta = $schema_meta:expr,
         pattern    = $pattern:literal,
@@ -282,11 +281,12 @@ macro_rules! eic_restricted_identifier {
         ///
         #[doc = concat!("let id = ", stringify!($ty), "::new(\"", $example, "\").unwrap();")]
         #[doc = concat!("assert_eq!(id.to_string(), \"", $example, "\");")]
-        #[doc = concat!("assert_eq!(", stringify!($ty), "::EIC_TYPE, ", stringify!($eic_type), ");")]
+        #[doc = concat!("assert_eq!(id.eic_type(), ", stringify!($first_type), ");")]
+        #[doc = concat!("assert!(", stringify!($ty), "::EIC_TYPES.contains(&id.eic_type()));")]
         ///
         /// // Widening to the general EIC type is infallible.
         /// let eic: EicCode = id.into();
-        #[doc = concat!("assert_eq!(eic.eic_type(), ", stringify!($eic_type), ");")]
+        #[doc = concat!("assert_eq!(eic.eic_type(), ", stringify!($first_type), ");")]
         /// ```
         #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
         #[cfg_attr(feature = "validate", derive(garde::Validate))]
@@ -316,36 +316,40 @@ macro_rules! eic_restricted_identifier {
         }
 
         impl $ty {
-            /// The ENTSO-E object type every value of this type carries in position 3.
-            pub const EIC_TYPE: $crate::identifiers::EicType = $eic_type;
+            /// The ENTSO-E object types this identifier accepts in position 3.
+            pub const EIC_TYPES: &'static [$crate::identifiers::EicType] =
+                &[$first_type $(, $eic_type)*];
 
             fn validate(s: &str) -> Result<(), $crate::error::IdentifierError> {
                 // Full EIC validation first: length, alphabet, object type, check character.
-                let eic = $crate::identifiers::EicCode::new(s)?;
-                if eic.eic_type() != Self::EIC_TYPE {
-                    return Err($crate::error::IdentifierError::InvalidFormat {
-                        description: format!(
-                            "{} requires EIC object type '{}' ({}) at position 3, found '{}' ({})",
-                            stringify!($ty),
-                            Self::EIC_TYPE.as_char(),
-                            Self::EIC_TYPE.description(),
-                            eic.type_char(),
-                            eic.eic_type().description(),
-                        )
-                        .into(),
+                let found = $crate::identifiers::EicCode::new(s)?.eic_type();
+                if !Self::EIC_TYPES.contains(&found) {
+                    return Err($crate::error::IdentifierError::WrongEicType {
+                        allowed: Self::EIC_TYPES,
+                        found,
                     });
                 }
                 Ok(())
             }
 
+            /// The ENTSO-E object type of this value (position 3), one of
+            /// [`EIC_TYPES`](Self::EIC_TYPES).
+            #[must_use]
+            pub fn eic_type(&self) -> $crate::identifiers::EicType {
+                $crate::identifiers::EicType::from_char(char::from(self.0.as_bytes()[2])).expect(
+                    concat!(stringify!($ty), " invariant: position 3 is validated at construction"),
+                )
+            }
+
             #[doc = concat!("Creates a new `", stringify!($ty), "` after full EIC validation,")]
-            #[doc = concat!("requiring object type `", stringify!($eic_type), "` at position 3.")]
+            /// requiring one of [`EIC_TYPES`](Self::EIC_TYPES) at position 3.
             ///
             /// # Errors
             /// - [`IdentifierError::InvalidLength`] if `s` is not exactly 16 characters.
             /// - [`IdentifierError::InvalidCharacter`] if any character is outside `[A-Z0-9-]`.
-            /// - [`IdentifierError::InvalidFormat`] if position 3 is not this type's
-            ///   object-type character.
+            /// - [`IdentifierError::InvalidFormat`] if position 3 is no EIC object type.
+            /// - [`IdentifierError::WrongEicType`] if the object type is not in
+            ///   [`EIC_TYPES`](Self::EIC_TYPES).
             /// - [`IdentifierError::InvalidChecksum`] if position 16 is not the correct
             ///   ENTSO-E check character.
             ///
@@ -353,6 +357,7 @@ macro_rules! eic_restricted_identifier {
             /// [`IdentifierError::InvalidFormat`]: crate::error::IdentifierError::InvalidFormat
             /// [`IdentifierError::InvalidCharacter`]: crate::error::IdentifierError::InvalidCharacter
             /// [`IdentifierError::InvalidChecksum`]: crate::error::IdentifierError::InvalidChecksum
+            /// [`IdentifierError::WrongEicType`]: crate::error::IdentifierError::WrongEicType
             #[must_use = "the validated identifier is returned; ignoring it discards the result"]
             pub fn new(s: &str) -> Result<Self, $crate::error::IdentifierError> {
                 Self::validate(s)?;
@@ -365,13 +370,16 @@ macro_rules! eic_restricted_identifier {
             /// # Errors
             /// - [`IdentifierError::InvalidLength`] if `prefix` is not exactly 15 characters.
             /// - [`IdentifierError::InvalidFormat`] if `prefix` is not ASCII or position 3
-            ///   is not this type's object-type character.
+            ///   is no EIC object type.
+            /// - [`IdentifierError::WrongEicType`] if the object type is not in
+            ///   [`EIC_TYPES`](Self::EIC_TYPES).
             /// - [`IdentifierError::InvalidChecksum`] if the check character cannot be
             ///   computed (ENTSO-E prohibits `'-'` as a check character).
             ///
             /// [`IdentifierError::InvalidLength`]: crate::error::IdentifierError::InvalidLength
             /// [`IdentifierError::InvalidFormat`]: crate::error::IdentifierError::InvalidFormat
             /// [`IdentifierError::InvalidChecksum`]: crate::error::IdentifierError::InvalidChecksum
+            /// [`IdentifierError::WrongEicType`]: crate::error::IdentifierError::WrongEicType
             pub fn from_prefix(prefix: &str) -> Result<Self, $crate::error::IdentifierError> {
                 let full = $crate::identifiers::EicCode::complete_prefix(prefix)?;
                 Self::new(&full)

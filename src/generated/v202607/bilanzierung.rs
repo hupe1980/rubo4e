@@ -78,8 +78,7 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(rename = "bilanzkreis"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub bilanzkreis: Option<crate::identifiers::EicCode>,
+    pub bilanzkreis: Option<String>,
     /// Prognosegrundlage.
     ///
     /// Besteht der Bedarf ein tagesparameteräbhängiges Lastprofil mit gemeinsamer Messung anzugeben,

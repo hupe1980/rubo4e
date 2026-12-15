@@ -416,7 +416,6 @@ fn v202607_resolved_field_types() {
             "technischeRessourceId",
             ident("TrId"),
         ),
-        ("Bilanzierung", "bilanzkreis", ident("EicCode")),
         ("Marktlokation", "regelzone", ident("EicCode")),
         ("Zaehlwerk", "obisKennzahl", ident("ObisCode")),
         (
@@ -447,6 +446,8 @@ fn v202607_resolved_field_types() {
         // Untyped on purpose: the schema names no format for either.
         ("MarktgebietInfo", "marktgebietcode", STR),
         ("Fremdkostenposition", "marktpartnercode", STR),
+        // Undescribed, and gas balance groups are not EICs (`THE0BFH…`).
+        ("Bilanzierung", "bilanzkreis", STR),
         // ── `"format"` wins over any name ───────────────────────────────────
         ("Vertrag", "vertragsbeginn", DT),
         ("Vertrag", "vertragsende", DT),

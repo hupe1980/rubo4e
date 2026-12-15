@@ -294,12 +294,12 @@ Position 3 encodes the ENTSO-E **object type**. There are exactly seven, and
 | `T` | `Tieline` | Tie line between two areas |
 | `V` | `Location` | Physical location |
 | `W` | `ResourceObject` | Resource object (generation/consumption unit) |
-| `X` | `Party` | Market participant — **including Bilanzkreise** |
-| `Y` | `Area` | Area or domain — control areas, bidding zones, Bilanzierungsgebiete |
+| `X` | `Party` | Market participant, and a company's first Bilanzkreis |
+| `Y` | `Area` | Area or domain: control areas, Bilanzierungsgebiete, Bilanzkreise since 2018 |
 | `Z` | `MeasurementPoint` | Measurement point |
 
-The German market relies on this distinction: BDEW/ECS issue `11X…` for
-Bilanzkreise and `11Y…` for Bilanzierungsgebiete.
+In Germany, ECS issues EICs for BDEW under the `11` prefix. The object type alone
+does not name a market role; see [BilanzkreisId](#bilanzkreisid-and-bilanzierungsgebietid).
 
 ```rust
 // Real ENTSO-E control-area code.
@@ -307,7 +307,7 @@ let eic = EicCode::new("10YDE-EON------1")?;  // TenneT TSO
 assert_eq!(eic.type_char(), 'Y');
 assert_eq!(eic.eic_type(), EicType::Area);
 
-// A Bilanzkreis is a market party, not an area.
+// A company's first Bilanzkreis is a party code.
 assert_eq!(EicCode::new("11XSUEDWESTSTRO8")?.eic_type(), EicType::Party);
 
 // Compute the check character for a 15-character prefix.
@@ -505,56 +505,54 @@ accessors cost the caller one `Result` instead of costing them the whole BO.
 
 ## BilanzkreisId and BilanzierungsgebietId
 
-**Source:** ENTSO-E EIC Reference Manual v5.5 + MaBiS BK6-06-009 + GaBi Gas BK7-14-020  
+**Source:** ENTSO-E EIC Reference Manual, BDEW-AWH EIC-Vergabe V1.0 (§3.5, §3.6), MaBiS BK6-06-009  
 **Format:** 16-character EIC code  
 **Checksum:** ENTSO-E check character at position 16 (same algorithm as [`EicCode`])
 
-Two roles in the German market share the EIC namespace and are told apart *only*
-by the object-type character:
+| Type | Accepts | Role |
+|------|---------|------|
+| `BilanzkreisId` | `X` or `Y` | Bilanzkreis (electricity balance group) |
+| `BilanzierungsgebietId` | `Y` | Bilanzierungsgebiet (balancing area) |
 
-| Type | Object type | Role |
-|------|-------------|------|
-| `BilanzkreisId` | `X` — Party | Bilanzkreis (balance group) |
-| `BilanzierungsgebietId` | `Y` — Area | Bilanzierungsgebiet (balancing area) |
+A company's first balance group is its `X` code (EIC function "Balance
+Responsible Party"). Further groups got `X` codes until 31 May 2018 and get `Y`
+codes with EIC function "Balance Group" since 1 June 2018. A Bilanzierungsgebiet
+is a `Y` code with EIC function "Metering Grid Area".
 
-A Bilanzkreis is held by a Bilanzkreisverantwortlicher — a market participant —
-so ENTSO-E classifies it as a **party**. A Bilanzierungsgebiet is a grid area, so
-it is an **area**. Each gets its own Rust type, which is what stops one being
-passed where the other is expected.
+So a `Y` code can be either. Its registered EIC function decides, and the code
+does not carry it: both types accept a `Y` code, and only the EIC registry tells
+the roles apart. The two Rust types still stop one role from being passed where
+the other is expected.
 
-Used in:
-- **MaBiS** (BK6-06-009) — electricity balance-group settlement and area assignment
-- **GaBi Gas** (BK7-14-020) — gas balance-group settlement
-- EDIFACT `NAD`/`LOC` segments with DE3227 qualifier `Z01`/`Z02`
+Each type exposes `EIC_TYPES`, and each value its `eic_type()`. Any other object
+type fails with `IdentifierError::WrongEicType`, which you can match.
 
 ```rust
-// Build from a 15-character prefix — the check character is computed for you.
+// Build from a 15-character prefix; the check character is computed for you.
 let bk = BilanzkreisId::from_prefix("11XSUEDWESTSTRO")?;   // → "11XSUEDWESTSTRO8"
-assert_eq!(bk.to_eic_code().eic_type(), EicType::Party);
+assert_eq!(bk.eic_type(), EicType::Party);
+
+// A balance group registered since June 2018 is a Y code.
+let since_2018 = BilanzkreisId::new("11YBK-BEISPIEL-1")?;  // synthetic
+assert_eq!(since_2018.eic_type(), EicType::Area);
 
 // Widening to EicCode is infallible; narrowing back is checked.
 let eic: EicCode = bk.clone().into();
 assert_eq!(BilanzkreisId::try_from(eic)?, bk);
 
-// The two types reject each other's codes.
-let bg = BilanzierungsgebietId::new("11YN-0000-0001-Q")?;
-assert!(BilanzkreisId::new("11YN-0000-0001-Q").is_err());
-assert!(BilanzierungsgebietId::new("11XSUEDWESTSTRO8").is_err());
-
-// A control-area EIC (10Y…) is an area, so it is never a Bilanzkreis.
-assert!(BilanzkreisId::new("10YDE-EON------1").is_err());
+// A balancing area never accepts an X code.
+let err = BilanzierungsgebietId::new("11XSUEDWESTSTRO8").unwrap_err();
+assert!(matches!(err, IdentifierError::WrongEicType { found: EicType::Party, .. }));
 ```
 
 `StandorteigenschaftenStrom.bilanzierungsgebiet_eic` is generated as a
-`BilanzierungsgebietId`: the BO4E schema declares it a bare string but documents
-it as "Die EIC-Nummer des Bilanzierungsgebietes", and all 645 entries in the TSOs'
-published VNB-Bilanzierungsgebiete list carry object type `Y`.
+`BilanzierungsgebietId`: the schema calls it "Die EIC-Nummer des
+Bilanzierungsgebietes".
 
-`Bilanzierung.bilanzkreis` stays a plain `EicCode`. Electricity Bilanzkreise are
-`11X…`, but the same field also carries gas Bilanzkreise, whose object type this
-crate has not verified — narrowing it would turn an assumption into a hard
-deserialization failure on real payloads. Callers who know their domain can opt in
-with `BilanzkreisId::try_from(eic)`.
+`Bilanzierung.bilanzkreis` stays a `String`. The schema does not describe it, and
+gas balance groups are not EICs: Trading Hub Europe numbers them `THE0BFH…`. A
+gas `Bilanzierung` therefore decodes, and `Bilanzierung::bilanzkreis_checked()`
+returns the `BilanzkreisId` for electricity.
 
 ## AkivId — Aktivierungsidentifikator
 

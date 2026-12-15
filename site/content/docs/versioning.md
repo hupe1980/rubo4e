@@ -139,13 +139,13 @@ use rubo4e::v202607::Vertrag;   // stable even if rubo4e::current advances
 
 | Path                   | What a **minor `rubo4e` bump** can do to it |
 |------------------------|---------------------------------------------|
-| `rubo4e::v202607::Foo` | Keep the **series**. Field names and types stay put; enum membership can still move, because BO4E itself moves it inside a series. |
+| `rubo4e::v202607::Foo` | Keep the **series**. Field names stay put; a field's Rust type changes only as a breaking fix listed in the CHANGELOG. Enum membership can still move, because BO4E itself moves it inside a series. |
 | `rubo4e::current::Foo` | Anything the above can do, **plus jump to a new series** — renamed fields, retyped fields, whole types added or removed. |
 
 > **The Rust module path pins the series. The `rubo4e` version pins the values.**
 
 If a variant set must not move under you, pin the **crate version**
-(`rubo4e = "=0.15.0"`) and upgrade deliberately. Importing
+(`rubo4e = "=0.16.0"`) and upgrade deliberately. Importing
 `rubo4e::v202607::Sparte` keeps you off a new series, but does not freeze the
 enum.
 

@@ -449,3 +449,18 @@ figure {
 }
 
 .muted { color: var(--fg-muted); font-size: 0.86rem; }
+
+// FAQ: native disclosure, no script.
+.faq details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.faq summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.faq details p {
+  margin: 0.75rem 0 0;
+}

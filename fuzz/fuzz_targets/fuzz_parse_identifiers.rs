@@ -60,6 +60,12 @@ fuzz_target!(|data: &[u8]| {
         let _ = eic.eic_type();
         let _ = eic.type_char();
     }
+    if let Ok(bk) = s.parse::<BilanzkreisId>() {
+        assert!(BilanzkreisId::EIC_TYPES.contains(&bk.eic_type()));
+    }
+    if let Ok(bg) = s.parse::<BilanzierungsgebietId>() {
+        assert!(BilanzierungsgebietId::EIC_TYPES.contains(&bg.eic_type()));
+    }
     if let Ok(obis) = s.parse::<ObisCode>() {
         let _ = obis.components();
         let _ = obis.to_pia_string();

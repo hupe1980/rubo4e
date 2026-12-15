@@ -169,3 +169,23 @@ fn unlimited_hardened_call_does_not_inherit_an_outer_budget() {
     .expect_err("a tight budget must still reject it");
     assert!(err.to_string().contains("extension value budget exceeded"));
 }
+
+/// RUSTSEC-2026-0650: serde_json < 1.0.157 let the private `RawValue` key smuggle
+/// nesting past its depth limit and overflow the stack. rubo4e enables
+/// `raw_value`, so an extension value in a BO was a way in. Each decode path
+/// must return, `Ok` or `Err`, instead of aborting the process.
+#[test]
+fn raw_value_key_cannot_bypass_the_depth_limit() {
+    let mut nested = "1".to_string();
+    for _ in 0..400 {
+        let text = format!("{}{nested}{}", "[".repeat(120), "]".repeat(120))
+            .replace('\\', "\\u005c")
+            .replace('"', "\\u0022");
+        nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+    }
+    let json = format!(r#"{{"_typ":"MARKTLOKATION","attack":{nested}}}"#);
+
+    let _ = serde_json::from_str::<Marktlokation>(&json);
+    let _ = Marktlokation::from_json_german(&json);
+    let _ = Marktlokation::from_json_german_hardened(&json, JsonParseLimits::untrusted_defaults());
+}

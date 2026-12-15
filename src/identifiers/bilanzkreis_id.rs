@@ -1,81 +1,58 @@
-//! EIC codes pinned to a single ENTSO-E object type.
+//! EIC codes restricted to the object types a German market role uses.
 //!
-//! The German electricity market reuses the ENTSO-E EIC namespace for two roles
-//! that are distinguished *only* by the position-3 object-type character:
-//!
-//! | Type | Object type | Role |
-//! |------|-------------|------|
-//! | [`BilanzkreisId`] | `X` — Party | Bilanzkreis (balance group) |
+//! | Type | Object types | Role |
+//! |------|--------------|------|
+//! | [`BilanzkreisId`] | `X` — Party, `Y` — Area | Bilanzkreis (electricity balance group) |
 //! | [`BilanzierungsgebietId`] | `Y` — Area | Bilanzierungsgebiet (balancing area) |
 //!
-//! Both are 16-character EIC codes with an ENTSO-E check character; giving each
-//! its own Rust type means a Bilanzkreis cannot be passed where a
-//! Bilanzierungsgebiet is expected.
+//! Both are 16-character EIC codes with an ENTSO-E check character, issued in
+//! Germany by Energie Codes und Services GmbH (ECS) for BDEW under the `11`
+//! Local Issuing Office prefix.
 //!
-//! Codes are issued by Energie Codes und Services GmbH (ECS) on behalf of BDEW,
-//! which is why real-world values start with the `11` Local Issuing Office
-//! prefix — `11X…` for balance groups, `11Y…` for balancing areas.
+//! A `Y` code can name either role: its registered EIC function ("Balance
+//! Group" or "Metering Grid Area") decides, and the code does not carry it
+//! (BDEW-AWH EIC-Vergabe V1.0, §3.6.1). The two Rust types still keep one role
+//! from being passed where the other is expected.
 
 use crate::identifiers::EicType;
 
 eic_restricted_identifier! {
-    /// Bilanzkreis-ID: a 16-character EIC code with object type `'X'` (Party).
+    /// Bilanzkreis-ID: the EIC of an electricity balance group, object type `X` or `Y`.
     ///
-    /// A Bilanzkreis (balance group) is held by a Bilanzkreisverantwortlicher, a
-    /// market participant — so ENTSO-E classifies it as a **party**, not an area.
-    /// BDEW/ECS issue these codes in the `11X…` range.
+    /// - `X` (Party): a company's first balance group (EIC function "Balance
+    ///   Responsible Party"), and further groups registered before 01.06.2018.
+    /// - `Y` (Area): further groups registered since 01.06.2018 (EIC function
+    ///   "Balance Group"), valid for national business only.
     ///
-    /// Used in:
-    /// - **MaBiS** (BK6-06-009) — electricity balance-group settlement
-    /// - **GaBi Gas** (BK7-14-020) — gas balance-group settlement
-    /// - **EDIFACT** — `NAD`/`LOC` segments with DE3227 qualifier `Z01`
+    /// Source: BDEW-AWH EIC-Vergabe V1.0, §3.5.1 and §3.6.1. A `Y` value can
+    /// also be a Bilanzierungsgebiet; only the EIC registry tells them apart.
     ///
-    /// ## Not a Bilanzierungsgebiet
+    /// Gas balance groups are not EICs: the market area manager numbers them
+    /// (Trading Hub Europe: `THE0BFH…`), so they stay plain text in
+    /// `Bilanzierung.bilanzkreis`.
     ///
-    /// A Bilanzierungs*gebiet* (balancing area) is a different object with a
-    /// different type character — see [`BilanzierungsgebietId`].
-    ///
-    /// ## Format
-    ///
-    /// - Positions 1–2: Local Issuing Office (`11` for BDEW/ECS)
-    /// - Position 3: **always `'X'`** (Party)
-    /// - Positions 4–15: LIO-specific body, `-` padded on the right
-    /// - Position 16: ENTSO-E check character
+    /// Used in MaBiS (BK6-06-009) and EDIFACT `NAD`/`LOC` segments.
     BilanzkreisId,
-    eic_type  = EicType::Party,
+    eic_types = [EicType::Party, EicType::Area],
     schema    = "crate::schema_helpers::bilanzkreis_id_schema",
     schema_meta = crate::identifiers::schema::BILANZKREIS_ID,
-    pattern   = r"^[A-Z0-9]{2}X[A-Z0-9-]{12}[A-Z0-9]$",
-    expecting = "a 16-character EIC code with object type 'X' (Bilanzkreis-ID)",
+    pattern   = r"^[A-Z0-9]{2}[XY][A-Z0-9-]{12}[A-Z0-9]$",
+    expecting = "a 16-character EIC code with object type 'X' or 'Y' (Bilanzkreis-ID)",
     example   = "11XSUEDWESTSTRO8",
     check_fn  = check_bilanzkreis_id,
 }
 
 eic_restricted_identifier! {
-    /// Bilanzierungsgebiet-ID: a 16-character EIC code with object type `'Y'` (Area).
+    /// Bilanzierungsgebiet-ID: the EIC of a balancing area, object type `Y`.
     ///
-    /// A Bilanzierungsgebiet (balancing area) is the grid area a Marktlokation is
-    /// assigned to for balancing purposes. Codes are issued by the TSO responsible
-    /// for the control area, in the BDEW/ECS `11Y…` range — e.g. `11YR…` for
-    /// Amprion, `11YW…` for TransnetBW.
+    /// The grid area a Marktlokation is assigned to for balancing (EIC function
+    /// "Metering Grid Area"). Codes are issued by the TSO responsible for the
+    /// control area, in the `11Y…` range: `11YR…` for Amprion, `11YW…` for
+    /// TransnetBW.
     ///
-    /// Used in:
-    /// - **MaBiS** (BK6-06-009) — assignment of Marktlokationen to balancing areas
-    /// - `StandorteigenschaftenStrom.bilanzierungsgebietEic`
-    ///
-    /// ## Not a Bilanzkreis
-    ///
-    /// A Bilanzkreis (balance group) is a market party with type `'X'` — see
-    /// [`BilanzkreisId`].
-    ///
-    /// ## Format
-    ///
-    /// - Positions 1–2: Local Issuing Office (`11` for BDEW/ECS)
-    /// - Position 3: **always `'Y'`** (Area or Domain)
-    /// - Positions 4–15: LIO-specific body, `-` padded on the right
-    /// - Position 16: ENTSO-E check character
+    /// Used in MaBiS (BK6-06-009) and `StandorteigenschaftenStrom.bilanzierungsgebietEic`.
     BilanzierungsgebietId,
-    eic_type  = EicType::Area,
+    eic_types = [EicType::Area],
     schema    = "crate::schema_helpers::bilanzierungsgebiet_id_schema",
     schema_meta = crate::identifiers::schema::BILANZIERUNGSGEBIET_ID,
     pattern   = r"^[A-Z0-9]{2}Y[A-Z0-9-]{12}[A-Z0-9]$",
@@ -92,13 +69,12 @@ mod tests {
     use crate::error::IdentifierError;
     use crate::identifiers::EicCode;
 
-    /// Real Bilanzkreis codes published by German market participants.
-    ///
-    /// Testing against real codes rather than synthetic ones is what pins the
-    /// object type to `'X'` (Party): no registry issues a Bilanzkreis under any
-    /// other type.
-    const REAL_BILANZKREISE: [&str; 3] =
+    /// Real `X` Bilanzkreis codes published by German market participants.
+    const REAL_X_BILANZKREISE: [&str; 3] =
         ["11XSUEDWESTSTRO8", "11XENERGIE2----H", "11XENAGISME----J"];
+
+    /// A synthetic `Y` balance group (ECS publishes no list of them).
+    const Y_BILANZKREIS: &str = "11YBK-BEISPIEL-1";
 
     /// Real Bilanzierungsgebiet codes from the TSOs' published VNB EIC list.
     ///
@@ -112,64 +88,66 @@ mod tests {
     ];
 
     #[test]
-    fn accepts_real_published_bilanzkreis_codes() {
-        for code in REAL_BILANZKREISE {
-            let bk = BilanzkreisId::new(code).unwrap_or_else(|e| {
-                panic!("{code} is a real Bilanzkreis-ID but was rejected: {e}")
-            });
+    fn accepts_x_and_y_balance_groups() {
+        for code in REAL_X_BILANZKREISE {
+            let bk = BilanzkreisId::new(code).unwrap();
             assert_eq!(bk.as_ref(), code);
-            assert_eq!(bk.to_eic_code().eic_type(), EicType::Party);
+            assert_eq!(bk.eic_type(), EicType::Party);
         }
+        let y = BilanzkreisId::new(Y_BILANZKREIS).unwrap();
+        assert_eq!(y.eic_type(), EicType::Area);
+        assert_eq!(y.to_eic_code().eic_type(), EicType::Area);
     }
 
     #[test]
     fn accepts_real_published_bilanzierungsgebiet_codes() {
         for code in REAL_BILANZIERUNGSGEBIETE {
-            let bg = BilanzierungsgebietId::new(code).unwrap_or_else(|e| {
-                panic!("{code} is a real Bilanzierungsgebiet-EIC but was rejected: {e}")
-            });
+            let bg = BilanzierungsgebietId::new(code).unwrap();
             assert_eq!(bg.as_ref(), code);
-            assert_eq!(bg.to_eic_code().eic_type(), EicType::Area);
+            assert_eq!(bg.eic_type(), EicType::Area);
         }
     }
 
     #[test]
-    fn bilanzkreis_pins_party_type() {
-        assert_eq!(BilanzkreisId::EIC_TYPE, EicType::Party);
-        assert_eq!(BilanzkreisId::EIC_TYPE.as_char(), 'X');
+    fn allowed_type_sets() {
+        assert_eq!(BilanzkreisId::EIC_TYPES, &[EicType::Party, EicType::Area]);
+        assert_eq!(BilanzierungsgebietId::EIC_TYPES, &[EicType::Area]);
     }
 
+    /// The code alone cannot tell a `Y` balance group from a balancing area:
+    /// both types accept a `Y` code. A balancing area never accepts `X`.
     #[test]
-    fn bilanzierungsgebiet_pins_area_type() {
-        assert_eq!(BilanzierungsgebietId::EIC_TYPE, EicType::Area);
-        assert_eq!(BilanzierungsgebietId::EIC_TYPE.as_char(), 'Y');
-    }
-
-    /// The two types must not accept each other's codes — that separation is the
-    /// entire reason they are distinct Rust types.
-    #[test]
-    fn the_two_types_reject_each_other() {
-        let bk = "11XSUEDWESTSTRO8";
+    fn y_codes_overlap_x_codes_do_not() {
         let bg = "11YN-0000-0001-Q";
-
-        assert!(BilanzkreisId::new(bk).is_ok());
-        assert!(BilanzierungsgebietId::new(bk).is_err());
-
+        assert!(BilanzkreisId::new(bg).is_ok());
         assert!(BilanzierungsgebietId::new(bg).is_ok());
-        assert!(BilanzkreisId::new(bg).is_err());
+        assert!(BilanzierungsgebietId::new(Y_BILANZKREIS).is_ok());
+
+        assert_eq!(
+            BilanzierungsgebietId::new("11XSUEDWESTSTRO8").unwrap_err(),
+            IdentifierError::WrongEicType {
+                allowed: &[EicType::Area],
+                found: EicType::Party,
+            }
+        );
     }
 
-    /// A control-area EIC (`10Y…`) is an area code, so it is a valid
-    /// Bilanzierungsgebiet shape but never a Bilanzkreis.
     #[test]
-    fn rejects_wrong_object_type_with_a_useful_message() {
-        let err = BilanzkreisId::new("10YDE-EON------1").unwrap_err();
-        let msg = err.to_string();
-        assert!(
-            msg.contains('X') && msg.contains('Y'),
-            "error should name both the required and the found type: {msg}"
+    fn rejects_other_object_types_with_a_matchable_error() {
+        let z = EicCode::new_from_prefix("11ZSUEDWESTSTRO").unwrap();
+        assert_eq!(z.as_ref(), "11ZSUEDWESTSTROH");
+        let err = BilanzkreisId::new(z.as_ref()).unwrap_err();
+        assert_eq!(
+            err,
+            IdentifierError::WrongEicType {
+                allowed: BilanzkreisId::EIC_TYPES,
+                found: EicType::MeasurementPoint,
+            }
         );
-        assert!(matches!(err, IdentifierError::InvalidFormat { .. }));
+        assert_eq!(
+            err.to_string(),
+            "wrong EIC object type: expected 'X' (Party) or 'Y' (Area or Domain), found 'Z' (Measurement Point)"
+        );
     }
 
     #[test]
@@ -186,30 +164,39 @@ mod tests {
 
     #[test]
     fn rejects_bad_check_character() {
-        // Flip the published check character.
-        let mut bad = String::from("11XSUEDWESTSTRO");
-        bad.push(if "11XSUEDWESTSTRO8".ends_with('7') {
-            '6'
-        } else {
-            '7'
-        });
-        assert!(matches!(
-            BilanzkreisId::new(&bad).unwrap_err(),
-            IdentifierError::InvalidChecksum
-        ));
+        for bad in ["11XSUEDWESTSTRO7", "11YBK-BEISPIEL-2"] {
+            assert_eq!(
+                BilanzkreisId::new(bad).unwrap_err(),
+                IdentifierError::InvalidChecksum
+            );
+        }
     }
 
     #[test]
     fn from_prefix_computes_the_check_character() {
-        let bk = BilanzkreisId::from_prefix("11XSUEDWESTSTRO").unwrap();
-        assert_eq!(bk.as_ref(), "11XSUEDWESTSTRO8");
+        assert_eq!(
+            BilanzkreisId::from_prefix("11XSUEDWESTSTRO")
+                .unwrap()
+                .as_ref(),
+            "11XSUEDWESTSTRO8"
+        );
+        assert_eq!(
+            BilanzkreisId::from_prefix("11YBK-BEISPIEL-")
+                .unwrap()
+                .as_ref(),
+            Y_BILANZKREIS
+        );
     }
 
     #[test]
-    fn from_prefix_rejects_wrong_object_type() {
+    fn from_prefix_rejects_other_object_types() {
         assert!(matches!(
-            BilanzkreisId::from_prefix("11YVEW---------").unwrap_err(),
-            IdentifierError::InvalidFormat { .. }
+            BilanzkreisId::from_prefix("11ZSUEDWESTSTRO").unwrap_err(),
+            IdentifierError::WrongEicType { .. }
+        ));
+        assert!(matches!(
+            BilanzierungsgebietId::from_prefix("11XSUEDWESTSTRO").unwrap_err(),
+            IdentifierError::WrongEicType { .. }
         ));
     }
 
@@ -217,10 +204,12 @@ mod tests {
 
     #[test]
     fn widening_and_narrowing_round_trip() {
-        let bk = BilanzkreisId::new("11XSUEDWESTSTRO8").unwrap();
-        let eic: EicCode = bk.clone().into();
-        assert_eq!(eic.eic_type(), EicType::Party);
-        assert_eq!(BilanzkreisId::try_from(eic).unwrap(), bk);
+        for code in ["11XSUEDWESTSTRO8", Y_BILANZKREIS] {
+            let bk = BilanzkreisId::new(code).unwrap();
+            let eic: EicCode = bk.clone().into();
+            assert_eq!(eic.eic_type(), bk.eic_type());
+            assert_eq!(BilanzkreisId::try_from(eic).unwrap(), bk);
+        }
     }
 
     #[test]
@@ -238,7 +227,7 @@ mod tests {
     #[cfg(feature = "serde")]
     #[test]
     fn roundtrip_serde() {
-        for code in REAL_BILANZKREISE {
+        for code in REAL_X_BILANZKREISE.into_iter().chain([Y_BILANZKREIS]) {
             let bk = BilanzkreisId::new(code).unwrap();
             let json = serde_json::to_string(&bk).unwrap();
             assert_eq!(json, format!("\"{code}\""));
@@ -248,8 +237,8 @@ mod tests {
 
     #[cfg(feature = "serde")]
     #[test]
-    fn serde_rejects_wrong_object_type() {
-        // A Y-type area code must not deserialize into a Bilanzkreis-ID.
-        assert!(serde_json::from_str::<BilanzkreisId>("\"10YDE-EON------1\"").is_err());
+    fn serde_rejects_other_object_types() {
+        assert!(serde_json::from_str::<BilanzkreisId>("\"11ZSUEDWESTSTROH\"").is_err());
+        assert!(serde_json::from_str::<BilanzierungsgebietId>("\"11XSUEDWESTSTRO8\"").is_err());
     }
 }

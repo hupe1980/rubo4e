@@ -84,6 +84,7 @@ fn readme_quick_start() -> Result<(), Box<dyn std::error::Error>> {
 /// sections.
 #[test]
 fn docs_eic_object_types() -> Result<(), Box<dyn std::error::Error>> {
+    use rubo4e::error::IdentifierError;
     use rubo4e::identifiers::{BilanzierungsgebietId, BilanzkreisId, EicCode, EicType};
 
     let area = EicCode::new("10YDE-EON------1")?; // TenneT control area
@@ -99,20 +100,25 @@ fn docs_eic_object_types() -> Result<(), Box<dyn std::error::Error>> {
         "10YDE-EON------1"
     );
 
-    // The restricted types pin position 3, so the roles cannot be confused.
+    // BilanzkreisId and BilanzierungsgebietId.
     let bk = BilanzkreisId::from_prefix("11XSUEDWESTSTRO")?;
     assert_eq!(bk.as_ref(), "11XSUEDWESTSTRO8");
-    assert_eq!(bk.to_eic_code().eic_type(), EicType::Party);
+    assert_eq!(bk.eic_type(), EicType::Party);
+
+    let since_2018 = BilanzkreisId::new("11YBK-BEISPIEL-1")?;
+    assert_eq!(since_2018.eic_type(), EicType::Area);
 
     let eic: EicCode = bk.clone().into();
     assert_eq!(BilanzkreisId::try_from(eic)?, bk);
 
-    let bg = BilanzierungsgebietId::new("11YN-0000-0001-Q")?;
-    assert_eq!(bg.to_eic_code().eic_type(), EicType::Area);
-
-    assert!(BilanzkreisId::new("11YN-0000-0001-Q").is_err());
-    assert!(BilanzierungsgebietId::new("11XSUEDWESTSTRO8").is_err());
-    assert!(BilanzkreisId::new("10YDE-EON------1").is_err());
+    let err = BilanzierungsgebietId::new("11XSUEDWESTSTRO8").unwrap_err();
+    assert!(matches!(
+        err,
+        IdentifierError::WrongEicType {
+            found: EicType::Party,
+            ..
+        }
+    ));
     Ok(())
 }
 
@@ -755,7 +761,7 @@ fn docs_bilanzierungsgebiet_eic_is_checked() {
     };
     assert!(malo.bilanzierungsgebiet_checked().unwrap().is_ok());
 
-    // A Bilanzkreis is a *party* code (`11X…`), not an area code.
+    // An `X` code is a party, never an area, and does not pass.
     let wrong = Marktlokation {
         bilanzierungsgebiet: Some("11XSUEDWESTSTRO8".into()),
         ..Default::default()

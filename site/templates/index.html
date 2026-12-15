@@ -17,6 +17,24 @@
 <meta name="twitter:description" content="{{ section.description | default(value=config.description) }}">
 {% endblock seo %}
 
+{% block structured_data %}
+{{ super() }}
+{% set faq = load_data(path="snippets/faq.toml") %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {% for item in faq.faq %}{
+      "@type": "Question",
+      "name": {{ item.q | json_encode | safe }},
+      "acceptedAnswer": { "@type": "Answer", "text": {{ item.a | json_encode | safe }} }
+    }{% if not loop.last %},{% endif %}{% endfor %}
+  ]
+}
+</script>
+{% endblock %}
+
 {% block content %}
 <section class="hero">
   <div class="wrap">
@@ -118,6 +136,21 @@
       ordinary Rust types.
     </p>
 {{ load_data(path="snippets/quickstart.md", format="plain") | markdown | safe }}
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <h2>FAQ</h2>
+    {% set faq = load_data(path="snippets/faq.toml") %}
+    <div class="faq">
+      {% for item in faq.faq %}
+      <details>
+        <summary>{{ item.q }}</summary>
+        <p>{{ item.a }}</p>
+      </details>
+      {% endfor %}
+    </div>
   </div>
 </section>
 

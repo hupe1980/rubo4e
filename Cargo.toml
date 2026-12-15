@@ -4,7 +4,7 @@ resolver = "2"
 
 [workspace.dependencies]
 serde      = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde_json = { version = "1.0.157", features = ["raw_value"] }
 indexmap   = { version = "2", features = ["serde"] }
 anyhow     = "1"
 
@@ -12,13 +12,16 @@ anyhow     = "1"
 
 [package]
 name        = "rubo4e"
-version     = "0.15.0"
+version     = "0.16.0"
 edition     = "2021"
 rust-version = "1.88"
-description = "Rust implementation of the BO4E energy-market data standard"
+description = "BO4E (Business Objects for Energy) for Rust: the German energy-market data model, identifiers with verified check digits, wire-compatible JSON"
 license     = "MIT OR Apache-2.0"
 repository  = "https://github.com/hupe1980/rubo4e"
-keywords    = ["bo4e", "energy", "electricity", "gas", "market"]
+homepage    = "https://hupe1980.github.io/rubo4e"
+documentation = "https://docs.rs/rubo4e"
+readme      = "README.md"
+keywords    = ["bo4e", "energy", "bdew", "electricity", "gas"]
 categories  = ["encoding", "data-structures"]
 publish     = true
 
@@ -34,16 +37,18 @@ default = ["identifiers"]
 identifiers = ["serde"]
 
 # Wire-format / serialization
-serde      = ["dep:serde", "dep:indexmap"]
-json       = ["serde", "dep:serde_json"]
+serde      = ["dep:serde"]
+# `serde_json` helpers and the extension-data map (`_additional`).
+json       = ["serde", "dep:serde_json", "dep:indexmap"]
 
 # Typed date/time and decimal fields (`String` without them). The `?` features
 # add schema impls for these types only when `schemars` / `utoipa` are on.
 time       = ["dep:time", "utoipa?/time"]
-decimal    = ["dep:rust_decimal", "schemars?/rust_decimal1", "utoipa?/decimal"]
+decimal    = ["serde", "dep:rust_decimal", "schemars?/rust_decimal1", "utoipa?/decimal"]
 
 # Ergonomics
-builder    = ["dep:typed-builder"]
+# Builders exist only on the generated types.
+builder    = ["versioned", "dep:typed-builder"]
 validate   = ["dep:garde"]
 
 # JSON Schema / OpenAPI

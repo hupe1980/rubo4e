@@ -120,7 +120,7 @@ fn valid_eic_of_type(type_char: char) -> impl Strategy<Value = String> {
 }
 
 fn valid_bilanzkreis_id() -> impl Strategy<Value = String> {
-    valid_eic_of_type('X')
+    prop_oneof![valid_eic_of_type('X'), valid_eic_of_type('Y')]
 }
 
 fn valid_bilanzierungsgebiet_id() -> impl Strategy<Value = String> {
@@ -400,21 +400,23 @@ mod eic_object_type {
     }
 
     proptest! {
-        /// A Bilanzkreis is a party (`X`) and a Bilanzierungsgebiet is an area
-        /// (`Y`); neither may accept the other's codes.
+        /// A Bilanzkreis is an `X` or `Y` code, a Bilanzierungsgebiet a `Y`
+        /// code; every other object type is refused with `WrongEicType`.
         #[test]
-        fn restricted_types_accept_only_their_own_object_type(
-            bk in valid_bilanzkreis_id(),
-            bg in valid_bilanzierungsgebiet_id(),
-        ) {
-            let bk_id = BilanzkreisId::new(&bk).expect("X-type code is a Bilanzkreis-ID");
-            let bg_id = BilanzierungsgebietId::new(&bg).expect("Y-type code is a Bilanzierungsgebiet-ID");
+        fn restricted_types_accept_exactly_their_object_types(s in valid_eic_code()) {
+            use rubo4e::error::IdentifierError;
 
-            prop_assert_eq!(bk_id.to_eic_code().eic_type(), EicType::Party);
-            prop_assert_eq!(bg_id.to_eic_code().eic_type(), EicType::Area);
-
-            prop_assert!(BilanzierungsgebietId::new(&bk).is_err(), "{} is a party code", bk);
-            prop_assert!(BilanzkreisId::new(&bg).is_err(), "{} is an area code", bg);
+            let found = EicCode::new(&s).expect("strategy produces valid EIC").eic_type();
+            for (allowed, result) in [
+                (BilanzkreisId::EIC_TYPES, BilanzkreisId::new(&s).map(|id| id.eic_type())),
+                (BilanzierungsgebietId::EIC_TYPES, BilanzierungsgebietId::new(&s).map(|id| id.eic_type())),
+            ] {
+                if allowed.contains(&found) {
+                    prop_assert_eq!(result, Ok(found));
+                } else {
+                    prop_assert_eq!(result, Err(IdentifierError::WrongEicType { allowed, found }));
+                }
+            }
         }
     }
 }

@@ -265,6 +265,28 @@ fn no_pattern_is_vacuous() {
     }
 }
 
+/// A published pattern must admit exactly the object types the constructor does,
+/// or a schema validator refuses what the type accepts (or the reverse).
+#[test]
+fn eic_patterns_admit_exactly_their_object_types() {
+    for (pattern, allowed) in [
+        (SCHEMA::BILANZKREIS_ID.pattern, BilanzkreisId::EIC_TYPES),
+        (
+            SCHEMA::BILANZIERUNGSGEBIET_ID.pattern,
+            BilanzierungsgebietId::EIC_TYPES,
+        ),
+    ] {
+        for ty in EicType::ALL {
+            let code = format!("11{}SUEDWESTSTRO8", ty.as_char());
+            assert_eq!(
+                matches_anchored(pattern, &code),
+                allowed.contains(&ty),
+                "{pattern} vs object type {ty:?}"
+            );
+        }
+    }
+}
+
 // ─── A regex engine small enough to not be a dependency ─────────────────────
 //
 // The patterns here use one grammar: literals, `[...]` classes with ranges and

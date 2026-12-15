@@ -2,6 +2,8 @@ use std::borrow::Cow;
 
 use thiserror::Error;
 
+use crate::identifiers::EicType;
+
 /// Expected input-length contract for an identifier type, in bytes.
 #[non_exhaustive]
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -69,6 +71,35 @@ pub enum IdentifierError {
         /// runtime-constructed strings that include the actual invalid data.
         description: Cow<'static, str>,
     },
+
+    /// A valid EIC whose object type (position 3) this identifier does not accept.
+    ///
+    /// Matchable, so a caller can route the value instead of discarding it, for
+    /// example an area code that arrived where a party code was expected.
+    #[error(
+        "wrong EIC object type: expected {}, found {}",
+        join_eic_types(allowed),
+        eic_type_label(*found)
+    )]
+    WrongEicType {
+        /// The object types the identifier accepts.
+        allowed: &'static [EicType],
+        /// The object type the input carries.
+        found: EicType,
+    },
+}
+
+fn eic_type_label(t: EicType) -> String {
+    format!("'{}' ({t})", t.as_char())
+}
+
+fn join_eic_types(types: &[EicType]) -> String {
+    let names: Vec<String> = types.iter().copied().map(eic_type_label).collect();
+    match names.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+        None => String::new(),
+    }
 }
 
 /// Error returned by an enum's `from_wire` **strict** parser when the input

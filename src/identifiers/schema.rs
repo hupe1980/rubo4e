@@ -140,8 +140,8 @@ pub const EIC_CODE: IdentifierSchema = IdentifierSchema {
 
 /// [`BilanzkreisId`](crate::identifiers::BilanzkreisId).
 pub const BILANZKREIS_ID: IdentifierSchema = IdentifierSchema {
-    pattern: "^[A-Z0-9]{2}X[A-Z0-9-]{12}[A-Z0-9]$",
-    description: "16-stelliger EIC-Code mit Objekttyp 'X' (Party) — Bilanzkreis: 2 Zeichen LIO-Kennung + 'X' + 12 Zeichen Körper + ENTSO-E-Prüfzeichen",
+    pattern: "^[A-Z0-9]{2}[XY][A-Z0-9-]{12}[A-Z0-9]$",
+    description: "16-stelliger EIC-Code eines Strom-Bilanzkreises mit Objekttyp 'X' (Party) oder 'Y' (Area, EIC-Funktion „Balance Group“, seit 01.06.2018): 2 Zeichen LIO-Kennung + Objekttyp + 12 Zeichen Körper + ENTSO-E-Prüfzeichen",
     example: "11XSUEDWESTSTRO8",
 };
 

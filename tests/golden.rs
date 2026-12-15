@@ -15,7 +15,8 @@
 #[cfg(all(feature = "json", feature = "versioned"))]
 mod golden_tests {
     use rubo4e::v202607::{
-        Lastgang, Marktlokation, Messlokation, Netzlokation, Rechnung, Vertrag, Zeitreihe,
+        Bilanzierung, Lastgang, Marktlokation, Messlokation, Netzlokation, Rechnung, Vertrag,
+        Zeitreihe,
     };
 
     macro_rules! golden_roundtrip {
@@ -89,6 +90,20 @@ mod golden_tests {
     golden_roundtrip!(lastgang_typical, Lastgang, "lastgang_typical.json");
     golden_roundtrip!(zeitreihe_minimal, Zeitreihe, "zeitreihe_minimal.json");
     golden_roundtrip!(zeitreihe_typical, Zeitreihe, "zeitreihe_typical.json");
+    golden_roundtrip!(bilanzierung_gas, Bilanzierung, "bilanzierung_gas.json");
+
+    /// A gas balance group (Trading Hub Europe numbering) is not an EIC: it
+    /// decodes and round-trips, and only the opt-in check refuses it.
+    #[test]
+    fn bilanzierung_gas_keeps_its_balance_group() {
+        let json = include_str!("golden/bilanzierung_gas.json");
+        let bilanzierung: Bilanzierung = serde_json::from_str(json).unwrap();
+        assert_eq!(
+            bilanzierung.bilanzkreis.as_deref(),
+            Some("THE0BFH123456789")
+        );
+        assert!(bilanzierung.bilanzkreis_checked().unwrap().is_err());
+    }
 
     /// The golden `Lastgang` is a well-formed quarter-hourly profile, so the
     /// coverage audit must find nothing — which pins the fixture as the

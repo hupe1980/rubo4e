@@ -58,8 +58,9 @@
   "url": {{ config.base_url | json_encode | safe }},
   "codeRepository": {{ config.extra.repo | json_encode | safe }},
   "programmingLanguage": "Rust",
-  "license": "https://spdx.org/licenses/MIT.html",
-  "keywords": "BO4E, Rust, energy market, Energiewirtschaft, Marktkommunikation, MaLo-ID, EIC, BDEW"
+  "license": ["https://spdx.org/licenses/MIT.html", "https://spdx.org/licenses/Apache-2.0.html"],
+  "sameAs": [{{ config.extra.crate | json_encode | safe }}, {{ config.extra.api_docs | json_encode | safe }}],
+  "keywords": "BO4E, Rust, energy market, Energiewirtschaft, Marktkommunikation, MaLo-ID, EIC, Bilanzkreis, OBIS, BDEW"
 }
 </script>
 {% endblock %}

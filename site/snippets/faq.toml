@@ -1,0 +1,22 @@
+# Rendered on the landing page and as FAQPage JSON-LD (templates/index.html).
+# Answers are plain text: they are published verbatim to search and answer engines.
+
+[[faq]]
+q = "What is BO4E?"
+a = "BO4E (Business Objects for Energy, Geschäftsobjekte für die Energiewirtschaft) is the open object model the German energy industry uses to exchange contracts, market and metering locations, invoices, time series and market parties. It is published as JSON Schema."
+
+[[faq]]
+q = "What does rubo4e add to the BO4E JSON Schema?"
+a = "Rust types generated from the official schema, plus what the schema cannot express: identifiers that verify their BDEW and ENTSO-E check digits (MaLo-ID, MeLo-ID, EIC, OBIS, Marktpartner-ID), strict enum and field checks for untrusted input, time-series audits, and the validation rules BO4E states in its descriptions."
+
+[[faq]]
+q = "Is rubo4e compatible with BO4E-python, go-bo4e and BO4E-dotnet?"
+a = "Yes. rubo4e reads the JSON those implementations write and writes what BO4E-python writes: German camelCase keys, _typ and _version, decimals as strings. Unknown fields and enum values survive a round trip."
+
+[[faq]]
+q = "Which BO4E version does rubo4e support?"
+a = "Each BO4E schema series is one Rust module, for example rubo4e::v202607 for v202607.1.0. rubo4e::current always points at the newest series."
+
+[[faq]]
+q = "Does rubo4e accept Y-EIC balance groups (Bilanzkreise)?"
+a = "Yes. BilanzkreisId accepts EIC object types X and Y, because BDEW has assigned further balance groups Y-EICs with the function Balance Group since 1 June 2018. Gas balance-group numbers (Trading Hub Europe, THE0BFH…) are not EICs and decode as plain text."

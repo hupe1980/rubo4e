@@ -130,15 +130,14 @@ fn validate(s: &str) -> Result<(), IdentifierError> {
 /// | `T` | [`Tieline`](EicType::Tieline) | Tie line between two areas |
 /// | `V` | [`Location`](EicType::Location) | Physical location |
 /// | `W` | [`ResourceObject`](EicType::ResourceObject) | Resource object (generation/consumption unit) |
-/// | `X` | [`Party`](EicType::Party) | Market participant — **including Bilanzkreise** |
-/// | `Y` | [`Area`](EicType::Area) | Area or domain — control areas, bidding zones, Bilanzierungsgebiete |
+/// | `X` | [`Party`](EicType::Party) | Market participant |
+/// | `Y` | [`Area`](EicType::Area) | Area or domain: control areas, bidding zones |
 /// | `Z` | [`MeasurementPoint`](EicType::MeasurementPoint) | Measurement point |
 ///
 /// # German market note
 ///
-/// BDEW issues `11X…` codes for **Bilanzkreise** (balance groups) and `11Y…` codes
-/// for **Bilanzierungsgebiete** (balancing areas).  Those are [`Party`](EicType::Party)
-/// and [`Area`](EicType::Area) respectively — see [`BilanzkreisId`] and
+/// A Bilanzkreis is an `X` or `Y` code, a Bilanzierungsgebiet a `Y` code; a `Y`
+/// code's role is its registered EIC function. See [`BilanzkreisId`] and
 /// [`BilanzierungsgebietId`].
 ///
 /// [`BilanzkreisId`]: crate::identifiers::BilanzkreisId
@@ -152,7 +151,7 @@ fn validate(s: &str) -> Result<(), IdentifierError> {
 /// let area = EicCode::new("10YDE-EON------1").expect("valid EIC area code");
 /// assert_eq!(area.eic_type(), EicType::Area);
 ///
-/// // 11XSUEDWESTSTRO8 is a Bilanzkreis, which is a market party (type X).
+/// // 11XSUEDWESTSTRO8 is a company's Bilanzkreis, a party code (type X).
 /// let party = EicCode::new("11XSUEDWESTSTRO8").expect("valid EIC party code");
 /// assert_eq!(party.eic_type(), EicType::Party);
 /// assert_eq!(party.eic_type().as_char(), 'X');
@@ -167,9 +166,9 @@ pub enum EicType {
     Location,
     /// `W` — Resource object (generation or consumption unit).
     ResourceObject,
-    /// `X` — Market participant (party). German Bilanzkreise use this type.
+    /// `X` — Market participant (party).
     Party,
-    /// `Y` — Area or domain: control areas, bidding zones, Bilanzierungsgebiete.
+    /// `Y` — Area or domain: control areas, bidding zones.
     Area,
     /// `Z` — Measurement point.
     MeasurementPoint,
@@ -609,8 +608,7 @@ mod tests {
 
     /// The seven ENTSO-E object types, pinned against the reference manual.
     ///
-    /// `X` is the **party** type (market participants, and every German
-    /// Bilanzkreis); `T`/`V` are Tieline/Location.
+    /// `X` is the **party** type; `T`/`V` are Tieline/Location.
     #[test]
     fn eic_type_char_mapping_matches_entso_e() {
         for (c, want, desc) in [
@@ -650,7 +648,7 @@ mod tests {
 
     /// Real published codes, classified by object type.
     ///
-    /// `11X…` codes are BDEW-issued Bilanzkreise — market parties, not areas.
+    /// `11X…` codes are BDEW-issued Bilanzkreise of type party.
     #[test]
     fn real_codes_classify_correctly() {
         for (code, want) in [
