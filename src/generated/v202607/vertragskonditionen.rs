@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, Zeitraum, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -11,51 +13,6 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, Zeitraum, ZusatzAttribut};
 ///
 /// > **Note:** [Vertragskonditionen JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Vertragskonditionen.json)
 pub struct Vertragskonditionen {
-    /// In diesen Zyklen werden Abschläge gestellt. Alternativ kann auch die Anzahl in den Konditionen angeben werden.
-    #[cfg_attr(feature = "serde", serde(rename = "abschlagszyklus"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub abschlagszyklus: Option<Zeitraum>,
-    /// Anzahl der vereinbarten Abschläge pro Jahr, z.B. 12
-    #[cfg_attr(feature = "serde", serde(rename = "anzahlAbschlaege"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
-    )]
-    #[cfg(feature = "decimal")]
-    pub anzahl_abschlaege: Option<rust_decimal::Decimal>,
-    /// Anzahl der vereinbarten Abschläge pro Jahr, z.B. 12
-    #[cfg_attr(feature = "serde", serde(rename = "anzahlAbschlaege"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
-    )]
-    #[cfg(not(feature = "decimal"))]
-    pub anzahl_abschlaege: Option<String>,
-    /// Freitext zur Beschreibung der Konditionen, z.B. "Standardkonditionen Gas"
-    #[cfg_attr(feature = "serde", serde(rename = "beschreibung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub beschreibung: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Innerhalb dieser Frist kann der Vertrag gekündigt werden
-    #[cfg_attr(feature = "serde", serde(rename = "kuendigungsfrist"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub kuendigungsfrist: Option<Zeitraum>,
     /// BO4E type discriminant — always `ComTyp::Vertragskonditionen` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -72,6 +29,51 @@ pub struct Vertragskonditionen {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// In diesen Zyklen werden Abschläge gestellt. Alternativ kann auch die Anzahl in den Konditionen angeben werden.
+    #[cfg_attr(feature = "serde", serde(rename = "abschlagszyklus"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub abschlagszyklus: Option<Zeitraum>,
+    /// Anzahl der vereinbarten Abschläge pro Jahr, z.B. 12
+    #[cfg_attr(feature = "serde", serde(rename = "anzahlAbschlaege"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
+    )]
+    #[cfg(feature = "decimal")]
+    pub anzahl_abschlaege: Option<rust_decimal::Decimal>,
+    /// Anzahl der vereinbarten Abschläge pro Jahr, z.B. 12
+    #[cfg_attr(feature = "serde", serde(rename = "anzahlAbschlaege"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
+    )]
+    #[cfg(not(feature = "decimal"))]
+    pub anzahl_abschlaege: Option<String>,
+    /// Freitext zur Beschreibung der Konditionen, z.B. "Standardkonditionen Gas"
+    #[cfg_attr(feature = "serde", serde(rename = "beschreibung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub beschreibung: Option<String>,
+    /// Innerhalb dieser Frist kann der Vertrag gekündigt werden
+    #[cfg_attr(feature = "serde", serde(rename = "kuendigungsfrist"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub kuendigungsfrist: Option<Zeitraum>,
     /// Über diesen Zeitraum läuft der Vertrag
     #[cfg_attr(feature = "serde", serde(rename = "vertragslaufzeit"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -104,13 +106,13 @@ pub struct Vertragskonditionen {
 impl Default for Vertragskonditionen {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Vertragskonditionen),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             abschlagszyklus: Default::default(),
             anzahl_abschlaege: Default::default(),
             beschreibung: Default::default(),
-            id: Default::default(),
             kuendigungsfrist: Default::default(),
-            typ: Some(ComTyp::Vertragskonditionen),
-            version: Some("202607.1.0".to_owned()),
             vertragslaufzeit: Default::default(),
             vertragsverlaengerung: Default::default(),
             zusatz_attribute: Default::default(),
@@ -129,18 +131,36 @@ impl crate::bo4e_typed_sealed::Sealed for Vertragskonditionen {}
 impl Bo4eComponent for Vertragskonditionen {}
 impl crate::bo4e_component_sealed::Sealed for Vertragskonditionen {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Vertragskonditionen {}
+impl crate::json::sealed::Sealed for Vertragskonditionen {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Vertragskonditionen {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Vertragskonditionen {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "abschlagszyklus",
+        "anzahlAbschlaege",
+        "beschreibung",
+        "kuendigungsfrist",
+        "vertragslaufzeit",
+        "vertragsverlaengerung",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -153,7 +173,13 @@ impl std::fmt::Display for Vertragskonditionen {
     }
 }
 impl crate::Bo4eStrict for Vertragskonditionen {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.abschlagszyklus {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -197,10 +223,8 @@ impl crate::Bo4eStrict for Vertragskonditionen {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Vertragskonditionen {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.abschlagszyklus {
             crate::json::Bo4eExtensions::collect_extension_paths(

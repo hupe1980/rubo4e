@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block seo %}
-<title>{{ page.title }} · {{ config.title }}</title>
+<title>{{ page.title }} — BO4E for Rust | {{ config.title }}</title>
 <meta name="description" content="{{ page.description | default(value=config.description) }}">
 <link rel="canonical" href="{{ page.permalink }}">
 
@@ -12,12 +12,13 @@
 <meta property="og:url" content="{{ page.permalink }}">
 <meta property="og:locale" content="en">
 
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ page.title }}">
 <meta name="twitter:description" content="{{ page.description | default(value=config.description) }}">
 {% endblock seo %}
 
 {% block structured_data %}
+{% set home = config.base_url ~ "/" %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -29,8 +30,20 @@
   "isPartOf": {
     "@type": "WebSite",
     "name": {{ config.title | json_encode | safe }},
-    "url": {{ config.base_url | json_encode | safe }}
+    "url": {{ home | json_encode | safe }}
   }
+}
+</script>
+{% set docs = get_section(path="docs/_index.md") %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": {{ config.title | json_encode | safe }}, "item": {{ home | json_encode | safe }} },
+    { "@type": "ListItem", "position": 2, "name": {{ docs.title | json_encode | safe }}, "item": {{ docs.permalink | json_encode | safe }} },
+    { "@type": "ListItem", "position": 3, "name": {{ page.title | json_encode | safe }}, "item": {{ page.permalink | json_encode | safe }} }
+  ]
 }
 </script>
 {% endblock %}

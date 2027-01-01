@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -11,22 +13,6 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, ZusatzAttribut};
 ///
 /// > **Note:** [MarktgebietInfo JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/MarktgebietInfo.json)
 pub struct MarktgebietInfo {
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Der Name des Marktgebietes
-    #[cfg_attr(feature = "serde", serde(rename = "marktgebiet"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub marktgebiet: Option<String>,
-    /// Die standardisierte Codenummer des Marktgebietes
-    #[cfg_attr(feature = "serde", serde(rename = "marktgebietcode"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub marktgebietcode: Option<String>,
     /// BO4E type discriminant — always `ComTyp::MarktgebietInfo` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -43,6 +29,22 @@ pub struct MarktgebietInfo {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Der Name des Marktgebietes
+    #[cfg_attr(feature = "serde", serde(rename = "marktgebiet"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub marktgebiet: Option<String>,
+    /// Die standardisierte Codenummer des Marktgebietes
+    #[cfg_attr(feature = "serde", serde(rename = "marktgebietcode"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub marktgebietcode: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -63,11 +65,11 @@ pub struct MarktgebietInfo {
 impl Default for MarktgebietInfo {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::MarktgebietInfo),
+            version: Some("202607.1.0".to_owned()),
             id: Default::default(),
             marktgebiet: Default::default(),
             marktgebietcode: Default::default(),
-            typ: Some(ComTyp::MarktgebietInfo),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -84,18 +86,32 @@ impl crate::bo4e_typed_sealed::Sealed for MarktgebietInfo {}
 impl Bo4eComponent for MarktgebietInfo {}
 impl crate::bo4e_component_sealed::Sealed for MarktgebietInfo {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for MarktgebietInfo {}
+impl crate::json::sealed::Sealed for MarktgebietInfo {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for MarktgebietInfo {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for MarktgebietInfo {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "marktgebiet",
+        "marktgebietcode",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -108,7 +124,13 @@ impl std::fmt::Display for MarktgebietInfo {
     }
 }
 impl crate::Bo4eStrict for MarktgebietInfo {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
@@ -124,10 +146,8 @@ impl crate::Bo4eStrict for MarktgebietInfo {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for MarktgebietInfo {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");

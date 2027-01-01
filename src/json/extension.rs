@@ -1,150 +1,37 @@
-//! Extension-data map with a hard deserialization count limit, and the
-//! [`Bo4eExtensionData`] accessor trait for generated BO/COM structs.
-//!
-//! The per-call extension budget installed by the hardened entry points is
-//! charged from here, in `LimitedExtensionMap::deserialize`, because that is the
-//! one place every struct's extension fields pass through — at every nesting
-//! level, not just the root.
+//! Fields a document carries that the schema does not define.
 
+use super::value;
 use serde_json::Value;
 
-use super::limits::{budget_max_fields_per_struct, charge_extension_bytes};
-use super::sealed;
-
-/// Approximate encoded size of `value`, used to charge the extension byte budget.
-///
-/// Deliberately an estimate rather than a re-serialization: the goal is to bound
-/// retained memory, and re-serializing every captured value to measure it would
-/// cost more than the budget protects against.
-pub(super) fn estimated_json_value_bytes(value: &Value) -> usize {
-    match value {
-        Value::Null => 4, // "null"
-        Value::Bool(b) => {
-            if *b {
-                4
-            } else {
-                5
-            }
-        } // "true" / "false"
-        Value::Number(_) => 8, // conservative (covers i64/f64)
-        Value::String(s) => s.len(),
-        Value::Array(items) => items.iter().map(estimated_json_value_bytes).sum(),
-        Value::Object(map) => map
-            .iter()
-            .map(|(k, v)| k.len() + estimated_json_value_bytes(v))
-            .sum(),
-    }
-}
-
-// ─── Extension-data accessor trait ───────────────────────────────────────────
-
-/// Hard upper bound on the number of unknown extension fields accepted per struct.
-///
-/// Enforced during deserialization by [`LimitedExtensionMap`]: a payload that
-/// carries more extra keys than this on any one struct is rejected with a
-/// [`serde`] error, so no `IndexMap` here can grow without bound. See
-/// [`LimitedExtensionMap`] for what that does and does not bound.
-#[cfg(feature = "json")]
+/// The most fields outside the schema that one struct may carry.
 pub const MAX_EXTENSION_FIELDS: usize = 128;
 
-/// Hard upper bound on the byte length of a single extension field key.
-///
-/// Without it, `MAX_EXTENSION_FIELDS` keys of a megabyte each would be within
-/// the count cap and would retain ~128 MB per struct. Longer keys are rejected
-/// as they are read.
-#[cfg(feature = "json")]
+/// The longest name of such a field, in bytes.
 pub const MAX_EXTENSION_KEY_LEN: usize = 256;
 
-/// Lazily-allocated extension-data map with a hard deserialization count limit.
+/// The fields of one struct that the schema does not define, in the order they
+/// arrived.
 ///
-/// - **`None` state** — no unknown fields present; zero heap allocation (8 bytes).
-/// - **`Some` state** — up to [`MAX_EXTENSION_FIELDS`] unknown fields stored in a
-///   heap-allocated [`indexmap::IndexMap`].
+/// Every generated struct keeps them, so a document from a newer sender is
+/// written back whole. Holds at most [`MAX_EXTENSION_FIELDS`] entries, and costs
+/// one pointer when there are none.
 ///
-/// All generated BO/COM structs carry this type as their `_additional` field
-/// (gated on the `json` feature).  The field is serialized / deserialized via
-/// `#[serde(flatten)]` so unknown keys are transparently round-tripped.
+/// Read it through [`Bo4eExtensionData::extension_data`] and write through
+/// [`Bo4eExtensionData::set_extension`], which refuses names the schema defines.
 ///
-/// ## A decode does not validate field names
-///
-/// Serde ignores keys a struct does not declare, and this map goes further and
-/// **keeps** them — which is what lets a payload from a newer schema reach you
-/// intact. The consequence is that decoding a document is not a check on it: a
-/// misspelled or renamed key lands here, the decode succeeds, and the field it
-/// was meant to fill reads back as `None`. A producer that assembles BO4E
-/// documents as `serde_json::Value` and round-trips them "to validate" is
-/// validating nothing.
-///
-/// Construct values typed, so a field rename is a compile error. Where a document
-/// really does arrive as JSON, [`Bo4eExtensions::ensure_no_extension_data`] is
-/// the check that answers.
-///
-/// ## What the caps bound
-///
-/// `Deserialize` stops as soon as the entry count reaches
-/// [`MAX_EXTENSION_FIELDS`] or a key exceeds [`MAX_EXTENSION_KEY_LEN`], so no
-/// payload leaves an unbounded map **retained** behind it.
-///
-/// They do not bound peak memory: `#[serde(flatten)]` buffers a struct's
-/// unrecognised entries into an intermediate `Content` before this visitor runs,
-/// so they exist in memory by the time the count is checked.
-/// [`JsonParseLimits::max_payload_bytes`](crate::json::JsonParseLimits::max_payload_bytes)
-/// is the only cap applied before parsing, and therefore the one to set first.
-#[cfg(feature = "json")]
+/// Numbers are kept with the precision of a double. Producers who need more
+/// write a string.
 #[derive(Debug, Clone, Default)]
-pub struct LimitedExtensionMap(
-    // The inner option is private to this module: every path in or out goes
-    // through `try_insert`, the read accessors, or `Serialize`/`Deserialize`, so
-    // the two caps hold for programmatic writes as well as for parsing.
-    Option<Box<indexmap::IndexMap<String, serde_json::Value>>>,
-);
+pub struct LimitedExtensionMap(Option<Box<indexmap::IndexMap<String, Value>>>);
 
-#[cfg(feature = "json")]
 impl LimitedExtensionMap {
-    /// Returns a reference to the inner map, or `None` if empty.
-    ///
-    /// Consumed by the generated `Bo4eExtensionData` impls, so it has no caller
-    /// unless `versioned` is on (or we are compiling this module's own tests).
-    #[cfg(any(feature = "versioned", test))]
-    #[inline]
-    pub(crate) fn as_map(&self) -> Option<&indexmap::IndexMap<String, serde_json::Value>> {
-        self.0.as_deref()
-    }
-
-    /// Inserts an extension field, enforcing [`MAX_EXTENSION_FIELDS`] and
-    /// [`MAX_EXTENSION_KEY_LEN`].
-    ///
-    /// Returns the value this key previously held, the way
-    /// [`HashMap::insert`](std::collections::HashMap::insert) does, or an
-    /// [`ExtensionInsertError`] naming the cap that stopped it — in which case
-    /// the map is unchanged.
-    ///
-    /// **Replacing** an existing key succeeds even at capacity: it does not grow
-    /// the map, and refusing it would make a full map's contents unwritable.
-    ///
-    /// ```
-    /// # #[cfg(feature = "json")] {
-    /// use rubo4e::json::LimitedExtensionMap;
-    /// use serde_json::json;
-    ///
-    /// let mut ext = LimitedExtensionMap::default();
-    /// assert_eq!(ext.try_insert("meineId".into(), json!("A-1")), Ok(None));
-    /// assert_eq!(
-    ///     ext.try_insert("meineId".into(), json!("A-2")),
-    ///     Ok(Some(json!("A-1"))),   // the displaced value comes back
-    /// );
-    /// assert_eq!(ext.len(), 1);
-    /// # }
-    /// ```
-    ///
-    /// # Errors
-    /// [`ExtensionInsertError::KeyTooLong`] or [`ExtensionInsertError::Full`].
-    #[inline]
-    pub fn try_insert(
+    /// Inserts a field and returns the value the name held before. Replacing
+    /// succeeds in a full map.
+    fn try_insert(
         &mut self,
         key: String,
-        value: serde_json::Value,
-    ) -> Result<Option<serde_json::Value>, ExtensionInsertError> {
+        value: Value,
+    ) -> Result<Option<Value>, ExtensionInsertError> {
         if key.len() > MAX_EXTENSION_KEY_LEN {
             return Err(ExtensionInsertError::KeyTooLong { len: key.len() });
         }
@@ -164,7 +51,7 @@ impl LimitedExtensionMap {
     /// Returns the value stored under `key`, if any.
     #[inline]
     #[must_use]
-    pub fn get(&self, key: &str) -> Option<&serde_json::Value> {
+    pub fn get(&self, key: &str) -> Option<&Value> {
         self.0.as_deref()?.get(key)
     }
 
@@ -182,18 +69,46 @@ impl LimitedExtensionMap {
         self.0.as_ref().is_none_or(|m| m.is_empty())
     }
 
-    /// Iterates the extension fields in the order they arrived.
-    #[inline]
-    pub fn iter(&self) -> impl Iterator<Item = (&String, &serde_json::Value)> {
-        self.0.as_deref().into_iter().flatten()
+    /// Whether a field of this name is present.
+    #[must_use]
+    pub fn contains_key(&self, key: &str) -> bool {
+        self.get(key).is_some()
+    }
+
+    /// Iterates over the fields in the order they arrived.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &Value)> {
+        self.0
+            .as_deref()
+            .into_iter()
+            .flatten()
+            .map(|(k, v)| (k.as_str(), v))
+    }
+
+    /// Iterates over the field names in the order they arrived.
+    pub fn keys(&self) -> impl Iterator<Item = &str> {
+        self.iter().map(|(k, _)| k)
+    }
+
+    fn remove(&mut self, key: &str) -> Option<Value> {
+        let map = self.0.as_deref_mut()?;
+        let value = map.shift_remove(key);
+        if map.is_empty() {
+            self.0 = None;
+        }
+        value
     }
 }
 
-/// Why [`LimitedExtensionMap::try_insert`] refused an entry.
-#[cfg(feature = "json")]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+/// Why [`Bo4eExtensionData::set_extension`] refused a field.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum ExtensionInsertError {
+    /// The schema defines a field of this name. Set that field instead.
+    #[error("`{key}` is a field of the schema, not an extension")]
+    SchemaField {
+        /// The refused name.
+        key: String,
+    },
     /// The key exceeds [`MAX_EXTENSION_KEY_LEN`].
     #[error(
         "extension key is {len} bytes, over the {} byte limit",
@@ -212,13 +127,7 @@ pub enum ExtensionInsertError {
     Full,
 }
 
-/// Equality ignores whether the inner map has been allocated: a map with no
-/// entries equals one that never allocated. Nothing in this module produces the
-/// allocated-but-empty state today — `Deserialize` returns `None` for an empty
-/// map, and `try_insert` only allocates when it is about to succeed — and this
-/// impl is what keeps that an implementation detail rather than an invariant a
-/// future edit can silently break.
-#[cfg(feature = "json")]
+/// By content: an empty map equals one that was never filled.
 impl PartialEq for LimitedExtensionMap {
     fn eq(&self, other: &Self) -> bool {
         match (self.0.as_deref(), other.0.as_deref()) {
@@ -229,7 +138,6 @@ impl PartialEq for LimitedExtensionMap {
     }
 }
 
-#[cfg(feature = "json")]
 impl serde::Serialize for LimitedExtensionMap {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeMap as _;
@@ -240,7 +148,6 @@ impl serde::Serialize for LimitedExtensionMap {
     }
 }
 
-#[cfg(feature = "json")]
 impl<'de> serde::Deserialize<'de> for LimitedExtensionMap {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct LimitedVisitor;
@@ -259,44 +166,21 @@ impl<'de> serde::Deserialize<'de> for LimitedExtensionMap {
                 self,
                 mut access: A,
             ) -> Result<Self::Value, A::Error> {
-                let hint = access.size_hint().unwrap_or(0).min(MAX_EXTENSION_FIELDS);
-                let mut map = indexmap::IndexMap::with_capacity(hint);
-
-                // Per-struct field cap: the process-wide hard cap, tightened by the
-                // per-call budget when a hardened entry point installed one.  Applies
-                // at *every* nesting level, because this visitor runs for every
-                // struct's `_additional` field.
-                let field_cap = budget_max_fields_per_struct()
-                    .map_or(MAX_EXTENSION_FIELDS, |b| b.min(MAX_EXTENSION_FIELDS));
-
+                let mut map = indexmap::IndexMap::new();
                 while let Some(key) = access.next_key::<String>()? {
-                    // Reject oversized keys before they enter the IndexMap to prevent
-                    // memory exhaustion from adversarial payloads with huge key strings.
                     if key.len() > MAX_EXTENSION_KEY_LEN {
-                        return Err(serde::de::Error::custom(format!(
-                            "extension field key too long: {} bytes exceeds limit {MAX_EXTENSION_KEY_LEN}",
-                            key.len()
-                        )));
+                        return Err(serde::de::Error::custom(ExtensionInsertError::KeyTooLong {
+                            len: key.len(),
+                        }));
                     }
-                    if map.len() >= field_cap {
-                        return Err(serde::de::Error::custom(format!(
-                            "extension field count exceeds the limit of {field_cap} \
-                             — rejecting payload to prevent unbounded memory growth"
-                        )));
+                    if map.len() >= MAX_EXTENSION_FIELDS {
+                        return Err(serde::de::Error::custom(ExtensionInsertError::Full));
                     }
-                    let value = access.next_value::<serde_json::Value>()?;
-
-                    // Charge the cumulative value-byte budget as we go, so an
-                    // oversized payload is rejected mid-parse rather than after the
-                    // whole tree has been built.
-                    let cost = key.len() + estimated_json_value_bytes(&value);
-                    if let Err((requested, remaining)) = charge_extension_bytes(cost) {
-                        return Err(serde::de::Error::custom(format!(
-                            "extension value budget exceeded: field {key:?} needs {requested} \
-                             bytes but only {remaining} remain in this call's allowance"
-                        )));
+                    if map.contains_key(&key) {
+                        return Err(value::duplicate(&key));
                     }
-                    map.insert(key, value);
+                    let item = access.next_value_seed(value::Strict)?;
+                    map.insert(key, item);
                 }
                 Ok(LimitedExtensionMap(if map.is_empty() {
                     None
@@ -310,50 +194,65 @@ impl<'de> serde::Deserialize<'de> for LimitedExtensionMap {
     }
 }
 
-/// Read access to unknown JSON fields captured during deserialization.
+/// The fields of one struct that the schema does not define.
 ///
-/// All generated BO and COM struct types implement this trait when the `json`
-/// feature is active.  Extension fields are stored in a [`LimitedExtensionMap`]
-/// that enforces [`MAX_EXTENSION_FIELDS`] at deserialization time and allocates
-/// lazily: when no unknown fields arrive during deserialization the inner map
-/// is `None` and no heap allocation is made.
+/// ```
+/// use rubo4e::{current::Adresse, json::{Bo4eExtensionData, Bo4eJsonExt}};
 ///
-/// ## Mutation
+/// let mut adresse = Adresse::from_json(r#"{"ort":"Köln","hausKennung":"A-1"}"#)?;
+/// assert_eq!(adresse.extension_data().get("hausKennung").unwrap(), "A-1");
 ///
-/// Write through [`LimitedExtensionMap::try_insert`] on the struct's
-/// `_additional` field, which enforces [`MAX_EXTENSION_FIELDS`] and
-/// [`MAX_EXTENSION_KEY_LEN`] and returns an [`ExtensionInsertError`] rather than
-/// growing past either.  A `&mut IndexMap` is deliberately not exposed anywhere:
-/// handing one out would make both caps advisory.
+/// adresse.set_extension("etage", 3)?;
+/// assert!(adresse.set_extension("ort", "Bonn").is_err());   // a schema field
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
 ///
-/// This trait is **sealed**: only types in this crate may implement it.
-/// Downstream code may call the provided methods but cannot add new implementors.
-#[cfg(feature = "json")]
-pub trait Bo4eExtensionData: sealed::Sealed {
-    /// Returns the unknown JSON fields captured during deserialization **on this
-    /// struct**, or an empty map if none were present.
-    ///
-    /// Shallow — see [`has_extension_data`](Bo4eExtensionData::has_extension_data).
-    /// For the whole tree, use
-    /// [`Bo4eExtensions::extension_paths`].
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value>;
+/// This looks at one struct only. To ask about everything nested in it, use
+/// [`Bo4eExtensions`].
+///
+/// Sealed: not implementable outside this crate.
+pub trait Bo4eExtensionData: super::sealed::Sealed {
+    /// The names of the fields the schema defines for this struct.
+    const SCHEMA_FIELDS: &'static [&'static str];
 
-    /// Returns `true` if any unknown extension fields were captured **on this
-    /// struct**.
+    /// The fields this struct carries that the schema does not define.
+    fn extension_data(&self) -> &LimitedExtensionMap;
+
+    #[doc(hidden)]
+    fn extension_data_mut(&mut self) -> &mut LimitedExtensionMap;
+
+    /// Whether this struct carries any such field.
+    fn has_extension_data(&self) -> bool {
+        !self.extension_data().is_empty()
+    }
+
+    /// Sets a field the schema does not define, and returns its previous value.
     ///
-    /// Shallow. A stray key one level down — in a nested COM, or in an element of
-    /// a `Vec` — leaves this `false`, so it is not the check to gate a document
-    /// on: it answers "clean" for a document that is not.
-    /// [`Bo4eExtensions::ensure_no_extension_data`] is the recursive one.
-    fn has_extension_data(&self) -> bool;
+    /// # Errors
+    /// [`ExtensionInsertError`] if the schema defines the name, the name is too
+    /// long, or the struct already carries [`MAX_EXTENSION_FIELDS`] others.
+    fn set_extension(
+        &mut self,
+        key: impl Into<String>,
+        value: impl Into<Value>,
+    ) -> Result<Option<Value>, ExtensionInsertError> {
+        let key = key.into();
+        if Self::SCHEMA_FIELDS.contains(&key.as_str()) {
+            return Err(ExtensionInsertError::SchemaField { key });
+        }
+        self.extension_data_mut().try_insert(key, value.into())
+    }
+
+    /// Removes such a field and returns its value.
+    fn remove_extension(&mut self, key: &str) -> Option<Value> {
+        self.extension_data_mut().remove(key)
+    }
 }
 
 // ─── Recursive extension-data check ──────────────────────────────────────────
 
 /// The fields a payload carried that this BO4E schema version does not define,
 /// reported by [`Bo4eExtensions::ensure_no_extension_data`].
-#[cfg(all(feature = "json", feature = "versioned"))]
-#[cfg_attr(docsrs, doc(cfg(all(feature = "json", feature = "versioned"))))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UnknownFieldError {
     /// JSON-paths of every field that landed in extension data.
@@ -365,7 +264,6 @@ pub struct UnknownFieldError {
     pub paths: Vec<String>,
 }
 
-#[cfg(all(feature = "json", feature = "versioned"))]
 impl std::fmt::Display for UnknownFieldError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
@@ -377,10 +275,9 @@ impl std::fmt::Display for UnknownFieldError {
     }
 }
 
-#[cfg(all(feature = "json", feature = "versioned"))]
 impl std::error::Error for UnknownFieldError {}
 
-#[cfg(all(feature = "json", feature = "versioned", feature = "validate"))]
+#[cfg(feature = "validate")]
 impl From<UnknownFieldError> for garde::Error {
     fn from(e: UnknownFieldError) -> Self {
         garde::Error::new(e.to_string())
@@ -389,10 +286,8 @@ impl From<UnknownFieldError> for garde::Error {
 
 /// Recursive check for fields BO4E does not define — anywhere in a decoded value.
 ///
-/// A decode cannot detect a misspelled or renamed field: serde ignores keys a
-/// struct does not declare, and this crate keeps them in `_additional` so a
-/// payload from a newer schema survives. So a document assembled as JSON and
-/// decoded "to check" is shipped unchecked, and this is the call that answers.
+/// Decoding accepts a misspelled field: it is kept as extension data, as a field
+/// from a newer schema would be. This finds it.
 ///
 /// ```
 /// # #[cfg(all(feature = "json", feature = "versioned"))] {
@@ -409,8 +304,6 @@ impl From<UnknownFieldError> for garde::Error {
 /// assert!(kosten.ensure_no_extension_data().is_err());
 /// # }
 /// ```
-///
-/// Better still, construct the value typed: a rename is then a compile error.
 ///
 /// # Recursive, unlike [`Bo4eExtensionData`]
 ///
@@ -429,10 +322,8 @@ impl From<UnknownFieldError> for garde::Error {
 /// | Does it use a **value** this schema version does not define? | [`ensure_known_enums`](crate::Bo4eStrict::ensure_known_enums) |
 /// | Does it use a **field** this schema version does not define? | [`ensure_no_extension_data`](Bo4eExtensions::ensure_no_extension_data) |
 ///
-/// Separate on purpose. Rejecting an unknown *value* is usually right at an
-/// ingest boundary; rejecting an unknown *field* usually is not — that is how a
-/// counterparty one schema release ahead reaches you. Run this on documents you
-/// **produce**, and inbound only where a closed field set is agreed.
+/// Run this on documents you **produce**. On incoming ones it also refuses a sender
+/// that is one schema release ahead.
 ///
 /// # `AnyBo::Unknown` reports its `_typ`
 ///
@@ -444,14 +335,12 @@ impl From<UnknownFieldError> for garde::Error {
 ///
 /// A struct's own undefined keys first, then its children's, depth-first in field
 /// order. Within one struct they follow `_additional`'s order: arrival order from
-/// text, sorted from a [`serde_json::Value`], whose objects are a `BTreeMap`.
+/// text, sorted from a [`Value`], whose objects are a `BTreeMap`.
 ///
 /// # Not sealed
 ///
 /// Like [`Bo4eStrict`](crate::Bo4eStrict): a downstream crate wrapping BO4E types
 /// in its own can implement this so its wrappers join the same walk.
-#[cfg(all(feature = "json", feature = "versioned"))]
-#[cfg_attr(docsrs, doc(cfg(all(feature = "json", feature = "versioned"))))]
 pub trait Bo4eExtensions {
     /// Appends, to `out`, the JSON-path of every extension field in `self`
     /// (recursively). `path` is the path of `self` relative to the root of the
@@ -487,24 +376,12 @@ pub trait Bo4eExtensions {
     }
 }
 
-/// A single shared empty-map sentinel used by all generated `Bo4eExtensionData` impls.
-///
-/// Sharing one `LazyLock` across all ~200 generated struct types avoids allocating
-/// a separate `static` per struct.  The contained `IndexMap` is never
-/// mutated; `extension_data()` returns a reference to it only when the struct's
-/// `_additional` field is `None`.
-// Referenced only from generated `Bo4eExtensionData` impls.
-#[cfg(all(feature = "json", feature = "versioned"))]
-pub(crate) static EMPTY_EXTENSION_MAP: std::sync::LazyLock<
-    indexmap::IndexMap<String, serde_json::Value>,
-> = std::sync::LazyLock::new(indexmap::IndexMap::new);
-
 /// `schemars::JsonSchema` impl for [`LimitedExtensionMap`].
 ///
-/// Delegates schema generation to `IndexMap<String, serde_json::Value>`, which
+/// Delegates schema generation to `IndexMap<String, Value>`, which
 /// produces `{"type":"object","additionalProperties":true}` — the correct
 /// schema for an opaque extension-field bag.
-#[cfg(all(feature = "json", feature = "schemars"))]
+#[cfg(feature = "schemars")]
 impl schemars::JsonSchema for LimitedExtensionMap {
     fn inline_schema() -> bool {
         true
@@ -515,7 +392,7 @@ impl schemars::JsonSchema for LimitedExtensionMap {
     }
 
     fn json_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
-        <indexmap::IndexMap<String, serde_json::Value>>::json_schema(generator)
+        <indexmap::IndexMap<String, Value>>::json_schema(generator)
     }
 }
 
@@ -523,14 +400,14 @@ impl schemars::JsonSchema for LimitedExtensionMap {
 ///
 /// Represents the extension-field bag as an `object` with free additional
 /// properties in the OpenAPI schema, mirroring the schemars implementation.
-#[cfg(all(feature = "json", feature = "utoipa"))]
+#[cfg(feature = "utoipa")]
 impl utoipa::ToSchema for LimitedExtensionMap {
     fn name() -> std::borrow::Cow<'static, str> {
         std::borrow::Cow::Borrowed("LimitedExtensionMap")
     }
 }
 
-#[cfg(all(feature = "json", feature = "utoipa"))]
+#[cfg(feature = "utoipa")]
 impl utoipa::PartialSchema for LimitedExtensionMap {
     fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
         utoipa::openapi::ObjectBuilder::new()
@@ -545,14 +422,13 @@ impl utoipa::PartialSchema for LimitedExtensionMap {
 ///
 /// Returns `true` (skip) when the map contains no entries.
 /// Used in the `#[serde(skip_serializing_if = …)]` attribute on `_additional`.
-#[cfg(feature = "json")]
 #[doc(hidden)]
 #[inline]
 pub fn ext_map_is_empty(m: &LimitedExtensionMap) -> bool {
     m.is_empty()
 }
 
-#[cfg(all(test, feature = "json"))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
@@ -564,7 +440,7 @@ mod tests {
         assert_eq!(ext.len(), 0);
         assert_eq!(ext.get("anything"), None);
         assert_eq!(ext.iter().count(), 0);
-        assert!(ext.as_map().is_none(), "an empty map must not allocate");
+        assert!(ext.0.is_none());
     }
 
     #[test]
@@ -577,7 +453,7 @@ mod tests {
         assert_eq!(ext.len(), 2, "replacing must not grow the map");
         assert_eq!(ext.get("b"), Some(&json!(3)));
         assert_eq!(
-            ext.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(),
+            ext.keys().collect::<Vec<_>>(),
             ["b", "a"],
             "iteration follows insertion order, not sort order"
         );
@@ -592,10 +468,7 @@ mod tests {
             Err(ExtensionInsertError::KeyTooLong { len: key.len() })
         );
         assert!(ext.is_empty());
-        assert!(
-            ext.as_map().is_none(),
-            "a refused insert must not leave an allocated empty map behind"
-        );
+        assert!(ext.0.is_none());
     }
 
     /// A key exactly at the limit is accepted; the cap is inclusive.
@@ -643,7 +516,7 @@ mod tests {
         // Deserializing an empty object yields the unallocated state.
         let from_empty: LimitedExtensionMap = serde_json::from_str("{}").expect("valid");
         assert_eq!(from_empty, unallocated);
-        assert!(from_empty.as_map().is_none());
+        assert!(from_empty.0.is_none());
     }
 
     #[test]
@@ -655,7 +528,7 @@ mod tests {
         let err = serde_json::from_str::<LimitedExtensionMap>(&format!("{{{body}}}"))
             .expect_err("over the hard cap");
         assert!(
-            err.to_string().contains("extension field count"),
+            err.to_string().contains("maximum of 128 fields"),
             "unexpected error: {err}"
         );
     }
@@ -666,7 +539,7 @@ mod tests {
         let err = serde_json::from_str::<LimitedExtensionMap>(&format!(r#"{{"{key}":1}}"#))
             .expect_err("over the key-length cap");
         assert!(
-            err.to_string().contains("key too long"),
+            err.to_string().contains("over the 256 byte limit"),
             "unexpected error: {err}"
         );
     }

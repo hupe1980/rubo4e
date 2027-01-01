@@ -122,12 +122,7 @@ fn every_hand_written_module_targets_the_current_series() {
 /// is where it gets remembered.
 #[test]
 fn the_files_that_pin_a_series_are_the_documented_ones() {
-    let expected = [
-        "src/convenience.rs",
-        "src/lib.rs",
-        "src/timeseries.rs",
-        "src/units.rs",
-    ];
+    let expected = ["src/lib.rs"];
 
     let actual: Vec<String> = hand_written_sources()
         .into_iter()

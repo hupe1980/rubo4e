@@ -2,9 +2,7 @@
 //!
 //! # There is no `Lokationsbuendel` Geschäftsobjekt
 //!
-//! BO4E `v202607.1.0`, the release this crate is generated from, defines **no**
-//! `Lokationsbuendel` BO, and `BoTyp` has no `LOKATIONSBUENDEL` member. The bundle is modelled instead as one BO plus one
-//! field on each participant:
+//! BO4E models the bundle as one BO plus one field on each participant:
 //!
 //! | Carries | Where | Meaning |
 //! |---|---|---|
@@ -12,12 +10,8 @@
 //! | *which* structure | `Lokationszuordnung.lokationsbuendelcode` | a [`Lokationsbuendelcode`] |
 //! | *where in it* | `<BO>.lokationsbuendelObjektcode` | a [`LokationsbuendelObjektcode`] |
 //!
-//! The upstream schema says so itself: `Lokationszuordnung` is documented as
-//! *"Modell für die Abbildung der Referenz auf die Lokationsbündelstruktur"*.
-//! Adding a `Lokationsbuendel` type here would invent a wire format no other BO4E
-//! implementation writes, so this module gives the bundle a **name and an API**
-//! without giving it a new schema: [`Lokationsbuendel`] is a borrowed *view* over
-//! a `Lokationszuordnung`, and it serialises as nothing at all.
+//! [`Lokationsbuendel`] is a borrowed view over a `Lokationszuordnung`. It adds
+//! nothing to the JSON.
 //!
 //! # What the codes mean
 //!
@@ -45,11 +39,9 @@
 //! assert_eq!((tr.min, tr.max), (0, None));
 //! ```
 //!
-//! An object code pins three facts at once — object type, energy-flow direction
-//! and level — which is what makes the § 14a EnWG case readable: the *steuerbare
-//! Verbrauchseinrichtung* is a `TechnischeRessource` whose code says
-//! [`Flussrichtung::Verbrauch`], and the Marktlokation it is billed through is the
-//! one on the same level.
+//! An object code states object type, energy-flow direction and level. A § 14a EnWG
+//! *steuerbare Verbrauchseinrichtung* is a `TechnischeRessource` whose code says
+//! [`Flussrichtung::Verbrauch`], billed through the Marktlokation on its level.
 //!
 //! # Auditing a bundle
 //!
@@ -251,10 +243,6 @@ impl Objektrolle {
 
     /// The code as a validated [`LokationsbuendelObjektcode`].
     ///
-    /// Infallible in practice — every catalogued code satisfies the check digit,
-    /// and `tests` pins that — but it allocates, so prefer [`code`](Self::code)
-    /// when a `&str` will do.
-    ///
     /// # Panics
     /// Never, for a value obtained from this module.
     #[must_use]
@@ -353,6 +341,9 @@ pub struct Lokationsbuendelstruktur {
     pub bezeichnung: &'static str,
     /// The objects it is built from, in the codelist's own row order.
     pub objekte: &'static [StrukturObjekt],
+    /// Pairs of object codes that must appear equally often, from the footnotes
+    /// of the codelist.
+    pub gleiche_anzahl: &'static [(&'static str, &'static str)],
 }
 
 impl Lokationsbuendelstruktur {
@@ -460,6 +451,19 @@ mod tests {
                 "{} is catalogued but unused",
                 r.code
             );
+        }
+    }
+
+    /// Equal counts are only ever required of two codes of the same structure.
+    #[test]
+    fn equal_counts_stay_inside_their_structure() {
+        let pairs: Vec<_> = STRUKTUREN
+            .iter()
+            .flat_map(|s| s.gleiche_anzahl.iter().map(move |p| (s, p)))
+            .collect();
+        assert_eq!(pairs.len(), 5, "codelist v1.0 has five such footnotes");
+        for (s, (a, b)) in pairs {
+            assert!(s.objekt(a).is_some() && s.objekt(b).is_some(), "{}", s.code);
         }
     }
 

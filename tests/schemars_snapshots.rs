@@ -32,7 +32,9 @@ mod schema_tests {
     use schemars::{schema_for, JsonSchema};
 
     fn schema_json<T: JsonSchema>() -> String {
-        let schema = schema_for!(T);
+        let mut schema = schema_for!(T).to_value();
+        // A crate in the build may enable `serde_json/preserve_order`.
+        schema.sort_all_objects();
         serde_json::to_string_pretty(&schema).expect("schema serialization failed")
     }
 

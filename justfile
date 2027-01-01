@@ -55,6 +55,10 @@ test-minimal-versioned:
 test-schema-fallback:
     cargo test --workspace --no-default-features --features versioned,json,schemars,utoipa
 
+# Test with the `serde_json` features another crate in the build can turn on.
+test-serde-json-features:
+    cargo test --all-features --features serde_json/arbitrary_precision,serde_json/preserve_order --lib --tests
+
 # Clippy with all features, deny all warnings
 lint:
     cargo clippy --workspace --all-targets --all-features -- -D warnings
@@ -131,7 +135,7 @@ fmt:
 
 # Full CI suite (mirrors .github/workflows/ci.yml). `check-msrv` is not included
 # because it installs a second toolchain; run it before a release.
-ci: fmt-check lint lint-features check-strict check-fuzz check-docs test-all test-minimal test-minimal-versioned test-schema-fallback check-docs-examples check-codegen-size check-docs-drift site-build deny-check
+ci: fmt-check lint lint-features check-strict check-fuzz check-docs test-all test-minimal test-minimal-versioned test-schema-fallback test-serde-json-features check-docs-examples check-codegen-size check-docs-drift site-build deny-check
     @echo "All CI checks passed."
 
 # Fail if regenerating changes src/generated/ (compares against a snapshot, so
@@ -152,9 +156,18 @@ check-docs-drift:
         exit 1
     fi
 
-# Run cargo-deny over the full (all-features) dependency graph, as CI does.
+# Run cargo-deny over both lock files with every feature on, as CI does.
 deny-check:
-    cargo deny --all-features check
+    cargo deny --workspace --all-features check
+    cargo deny --manifest-path fuzz/Cargo.toml --all-features check advisories
+
+# Run every fuzz target for SECONDS each, as the manually started CI job does (nightly toolchain)
+fuzz seconds="60":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    for f in fuzz/fuzz_targets/*.rs; do
+        cargo +nightly fuzz run "$(basename "$f" .rs)" -- -max_total_time={{ seconds }}
+    done
 
 # Type-check the fuzz targets (`fuzz/` is its own workspace; no nightly needed).
 check-fuzz:

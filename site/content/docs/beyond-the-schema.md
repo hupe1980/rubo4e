@@ -1,112 +1,51 @@
 +++
 title = "Beyond the Schema"
-description = "What rubo4e does when a market rule needs something BO4E has not modelled: the one test every addition passes, where each kind of addition lands, and BK6-20-160 Modell 2 worked through end to end as the example."
+description = "What to do when a German market rule needs a fact BO4E has no field for, with BK6-20-160 Modell 2 (e-mobility charging) as the worked example."
 weight = 47
 +++
 
-The rules that govern BO4E's objects — GPKE, MaBiS, WiM, the BNetzA Festlegungen
-— keep moving, and BO4E carries only what fits on an existing Geschäftsobjekt.
-Sooner or later you need a fact the schema has no field for.
+Market rules such as GPKE, MaBiS and the BNetzA Festlegungen sometimes need a fact
+BO4E has no field for. There are three answers, tried in this order:
 
-[The test](#the-test) decides what happens then, and
-[the placement table](#where-additions-live) says where it goes. The e-mobility
-**Modell 2** of BNetzA **BK6-20-160** is the worked example below: it asks for six
-such facts at once, and four turn out to be there already.
+1. **BO4E has it somewhere else.** Use that field.
+2. **The fields BO4E has express it together.** Read it from them.
+3. **It is missing, and it qualifies a BO4E field.** Carry it in a
+   [typed `ZusatzAttribut` key](@/docs/serialization.md#typed-keys-and-the-keys-this-crate-defines).
 
----
+A generated enum is never extended. Other BO4E implementations do not know the new
+value, and rubo4e's own [strict check](@/docs/serialization.md#strict-enums)
+refuses it.
 
-## A generated enum is never forked
+## The test
 
-`src/generated/` is produced from the pinned BO4E JSON Schema, and
-[a drift guard](@/docs/testing.md) fails the build when it stops matching. A value
-added to a generated enum emits a wire string every other BO4E implementation
-decodes as its `Unknown` catch-all, and which
-[`Bo4eStrict`](@/docs/serialization.md) — this crate's own strict decoder — then
-rejects.
-
-So a market rule BO4E has not modelled has three honest answers, in order:
-
-1. **BO4E already has it, somewhere else.** Say where, and test it.
-2. **The state is expressible in what BO4E has.** Read it from the fields, don't
-   invent a value.
-3. **It genuinely is not there, and it qualifies a BO4E field.** Carry it as a
-   value type in a
-   [typed `ZusatzAttribut` key](@/docs/serialization.md#typed-keys-and-the-keys-this-crate-defines),
-   never as a new `_typ` and never as a new enum member.
-
-And a fourth that is not an answer at all: **it is a domain aggregate of another
-standard.** Then it does not belong in `rubo4e`, whatever the escape hatch would
-allow.
-
-### The test
+An addition belongs in rubo4e only if the answer is yes:
 
 > **Does it read, type, or guard a value that arrives in a BO4E payload?**
 
-Everything on this page passes it. A Bilanzierungsgebiet's Stammdaten do not, and
-so are [not modelled here](#the-bilanzierungsgebiet-and-where-this-crate-stops) —
-that is the boundary in one sentence, and it is the same one that makes
-[`Lokationsbuendel`](@/docs/lokationsbuendel.md#there-is-no-lokationsbuendel-business-object)
-a *view* rather than a Geschäftsobjekt.
+Anything else belongs in your own crate.
 
-It decides **naming** too: modules are named for what the code does to BO4E,
-never for a standard (there is no `rubo4e::mabis`).
+## Modell 2
 
----
+BNetzA **BK6-20-160** lets charging sessions be settled one by one. In
+**Modell 2**, the energy of a Marktlokation is settled in another
+Bilanzierungsgebiet than that of its network operator. These are the facts an
+implementation needs:
 
-## Where additions live
-
-Each item sits where the crate's existing precedent puts its kind — never in a
-module of its own named after the rule that motivated it:
-
-| Item | Module | Precedent |
+| Fact | Where it is | Answer |
 |---|---|---|
-| `Zaehlpunktbezeichnung` | `identifiers` | `MeloId` — a validated string newtype |
-| `Zaehlpunktart`, `Zaehlpunkt` | `identifiers` | `EicType`, `MpIdAuthority` — helper types beside the identifier they classify |
-| `Marktlokation::bilanzierungsgebiet_checked()` | `convenience` | `Zahlungsinformation::iban_checked()` — the same shape, field for field |
-| `Bilanzierung::aggregationszustaendigkeit()`, `Aggregationszustaendigkeit` | `convenience` | `Rechnung::billing_period()` — a derived reading of the fields |
-| `TechnischeRessource::is_emobilitaetsladesaeule()` | `convenience` | `Messwertstatus::is_usable()` |
+| the MaLo runs under Modell 1 or 2 | `Bilanzierung.abwicklungsmodell` | 1 |
+| it is a charging point | `TechnischeRessource.emobilitaetsart` | 1 |
+| its Bilanzierungsgebiet | `Marktlokation.bilanzierungsgebiet` | 1 |
+| nobody aggregates its energy | no `aggregationsverantwortung`, and `Modell2` | 2 |
+| the Netzgangzeitreihe (NGZ) | a `Lastgang` at a Zählpunkt | 2 |
+| what kind of Zählpunkt an ID names | `identifiers::Zaehlpunkt` | 3 |
+| Regelzone, validity and owner of the Bilanzierungsgebiet | not in rubo4e: no BO4E field holds them | — |
 
-All three accessors are **inherent** methods, so none of them costs you a trait
-import.
+### Bilanzierungsgebiet
 
----
-
-## Modell 2 in one table
-
-BK6-20-160 Anlage 6 defines *"Netzzugangsregeln zur Ermöglichung einer
-ladevorgangscharfen bilanziellen Energiemengenzuordnung für Elektromobilität"*.
-The BDEW Anwendungshilfe (v1.3, 1 April 2025) calls the resulting alternative
-settlement path **Modell 2**: the Marktlokation is no longer settled in the
-Bilanzierungsgebiet of the VNB; its energy crosses as a Netzgangzeitreihe into
-the Bilanzierungsgebiet of the NB (LPB), where charging sessions are settled one
-by one.
-
-| Fact a Modell-2 implementation needs | Carrier | Answer |
-|---|---|---|
-| the MaLo runs under Modell 1 or Modell 2 | `Bilanzierung.abwicklungsmodell` | ① already there |
-| the MaLo is a charging point | `TechnischeRessource.emobilitaetsart` = `E_MOBILITAETSLADESAEULE` | ① already there |
-| which Bilanzierungsgebiet | `Marktlokation.bilanzierungsgebiet` | ① already there — see below |
-| the Aggregationsverantwortung **ruht** | absent field + `Abwicklungsmodell::Modell2` | ② read from the pair |
-| the Netzgangzeitreihe | a `Lastgang` at a Zählpunkt | ② already expressible |
-| which kind of Zählpunkt an ID names | `identifiers::Zaehlpunkt` | ③ a value type that **guards** `messlokationsId` |
-| the Bilanzierungsgebiet's own Stammdaten | *not here* — see [below](#the-bilanzierungsgebiet-and-where-this-crate-stops) | a MaBiS aggregate, not a BO4E fact |
-
----
-
-## The Bilanzierungsgebiet — and where this crate stops
-
-BO4E `v202607.1.0` has **no** `Bilanzierungsgebiet` schema and `BoTyp` has no
-member for one. It carries the EIC alone — as a `String` on
-`Marktlokation.bilanzierungsgebiet`, and typed on
-`StandorteigenschaftenStrom.bilanzierungsgebietEic`.
-
-The field stays a `String` on the generated struct, because BO4E documents it only
-as *"Bilanzierungsgebiet, dem das Netzgebiet zugeordnet ist"* without naming a
-format, and this crate
-[types a field only where the schema names one](@/docs/generator.md#semantic-field-typing).
-MaBiS Kapitel 3.5 does name one — *"Jedes BG ist durch einen eindeutigen Energy
-Identification Code (EIC) zu kennzeichnen"* — so the checked accessor exists
-instead, and pins the ENTSO-E object type:
+BO4E names no format for `Marktlokation.bilanzierungsgebiet`, so the field is a
+`String`. MaBiS does: *"Jedes BG ist durch einen eindeutigen Energy Identification
+Code (EIC) zu kennzeichnen"*. Check it on demand:
 
 ```rust
 use rubo4e::current::Marktlokation;
@@ -115,136 +54,28 @@ let malo = Marktlokation {
     bilanzierungsgebiet: Some("11YN-0000-0001-Q".into()),
     ..Default::default()
 };
-assert!(malo.bilanzierungsgebiet_checked().unwrap().is_ok());
-
-// An `X` code is a party, never an area, and does not pass.
-let wrong = Marktlokation {
-    bilanzierungsgebiet: Some("11XSUEDWESTSTRO8".into()),
-    ..Default::default()
-};
-assert!(wrong.bilanzierungsgebiet_checked().unwrap().is_err());
+assert!(malo.bilanzierungsgebiet_checked().unwrap().is_ok());   // a Y code; an X code fails
 ```
 
-**That is where `rubo4e` stops.** The rest of what MaBiS says a Bilanzierungsgebiet
-is — Regelzone, Gültigkeitsbeginn, owning Marktpartner-ID, the Bilanzkreis for the
-Netzbetreiber-Deltazeitreihe — reads **no BO4E field**, so it fails
-[the test](#the-test). Those Stammdaten belong in a crate that owns the MaBiS
-processes; it can use `BilanzierungsgebietId` for the identifier and register its
-own key with `AttributKey::new`.
+### Charging point
 
-## The Zählpunkt that is not a Messlokation
-
-BO4E calls `Messlokation.messlokationsId` *"Die Messlokations-Identifikation; Das
-ist die frühere Zählpunktbezeichnung"* — one grammar, and one assumed meaning.
-The Anwendungshilfe § 1.6.2 is explicit that the assumption breaks:
-
-> Für den Zählpunkt (eMob) wird eine ID (Zählpunktbezeichnung) vergeben.
-> **Hinweis: Für den Zählpunkt (eMob) wird nicht die ID der Messlokation
-> (Zählpunktbezeichnung) verwendet.**
-
-`Zaehlpunktbezeichnung` validates exactly as `MeloId` does and is deliberately a
-different type, so the mistake the standard warns against is a compile error
-rather than a settlement incident:
+`Verbrauchsart` on the Marktlokation has no value for it. The technische Ressource
+does:
 
 ```rust
-use rubo4e::identifiers::Zaehlpunktbezeichnung;
-use rubo4e::identifiers::{Zaehlpunkt, Zaehlpunktart};
-
-let zp = Zaehlpunkt::new(
-    Zaehlpunktart::NetzgangzeitreiheEmob,
-    Zaehlpunktbezeichnung::new("DE0000000000000000000000000000042").unwrap(),
-);
-
-assert!(zp.is_emobilitaet());
-assert_eq!(zp.as_melo_id(), None);   // …and never will be
-```
-
-`Zaehlpunktart` has five variants: `Messlokation`, `Netzuebergabe` (the NGZ
-between two VNB Bilanzierungsgebiete), `NetzgangzeitreiheEmob` (the Zählpunkt
-(eMob)), `NetzzeitreiheEmob` (the MaBiS-Zählpunkt für NZR (eMob)) and the generic
-`MabisZaehlpunkt`. It is `#[non_exhaustive]`, because MaBiS is not a closed
-codelist.
-
-A Zählpunkt rides on the Messlokation under a well-known key, so a
-[Lokationsbündel](@/docs/lokationsbuendel.md) carries it without a new BO:
-
-```rust
-use rubo4e::current::Messlokation;
-use rubo4e::zusatz_attribut::{well_known, ZusatzAttributeExt};
-
-let mut melo = Messlokation::default();
-melo.set_zusatz_attribut_key(&well_known::ZAEHLPUNKT, &zp).unwrap();
-assert_eq!(well_known::ZAEHLPUNKT.name(), "mabis:zaehlpunkt");
-```
-
----
-
-## `Zeitreihentyp` is not missing the Netzgangzeitreihe
-
-`Zeitreihentyp` is chapter 1 of the BDEW **"Codeliste der Zeitreihentypen"** —
-its schema description says so: *"Codes der **Summen**zeitreihentypen. Die
-nachfolgenden Codes sind in DE7111 zu nutzen."* In **every** published version of
-that list — 1.1a of 1 October 2012 through 1.1d of 1 April 2021 — `NGZ` appears
-only inside the explanation of `NZR`:
-
-> **NZR** — Netzzeitreihe = Übergabesumme zwischen Bilanzierungsgebieten,
-> Summendifferenz der NGZ zwischen zwei Bilanzierungsgebieten.
-> NGZ = Netzgangzeitreihe = gemessene Netzübergabe
-
-It is not itself a DE7111 code, so BO4E is right not to have it, and adding
-`Zeitreihentyp::Ngz` would put a non-code into a code list.
-
-The two are different *kinds* of thing:
-
-| | `NZR` | NGZ |
-|---|---|---|
-| What | the summed transfer between two Bilanzierungsgebiete | one measured series at one Zählpunkt |
-| Where it lives | a `Zeitreihentyp` value | an MSCONS message, Prüfidentifikator **13018** — *"Lastgang Messlokation / Netzgang / Netzkoppelpunkt Strom"* |
-| In BO4E | `Bilanzierung.zeitreihentyp` | a `Lastgang`, at a `Zaehlpunkt` |
-
-So a Netzgangzeitreihe is read with
-[`Bo4eIntervals`](@/docs/timeseries.md#one-reading-shape-for-all-three), and
-`Zaehlpunktart` is what says which series a given `Lastgang` belongs to.
-
----
-
-## E-Mobilitätsladesäule: BO4E already has it
-
-`Verbrauchsart` is the Kraft/Licht/Wärme categorisation of a Marktlokation — `KL`,
-`KLW`, `KLWS`, `W`, `WS` — and it has no charging-point member. That is not a gap:
-BO4E models the charging point on the **technische Ressource**, where it has both
-values already.
-
-```rust
-use rubo4e::current::{EMobilitaetsart, TechnischeRessource, TechnischeRessourceVerbrauchsart};
+use rubo4e::current::{EMobilitaetsart, TechnischeRessource};
 
 let ladesaeule = TechnischeRessource {
     emobilitaetsart: Some(EMobilitaetsart::EMobilitaetsladesaeule),
-    technische_ressource_verbrauchsart: Some(TechnischeRessourceVerbrauchsart::EMobilitaet),
     ..Default::default()
 };
 assert!(ladesaeule.is_emobilitaetsladesaeule());
 ```
 
-`EMobilitaetsart` is `WALLBOX` / `E_MOBILITAETSLADESAEULE` / `LADEPARK`, so the
-distinction the Anwendungshilfe draws is expressible — **do not use a
-`ZusatzAttribut` for it**.
+### Resting Aggregationsverantwortung
 
----
-
-## The resting Aggregationsverantwortung
-
-Anwendungshilfe § 1.6.2:
-
-> Beim Wechsel in das Modell 2 **ruht** die Aggregationsverantwortung für die
-> Energiemenge der MaLo (NB oder ÜNB).
-
-`Aggregationsverantwortung` has two members, `UENB` and `VNB`, and MaBiS needs a
-third state. The wire encoding for it is an **absent** field — not a new enum
-value. Writing `"RUHEND"` there produces a string every other implementation
-decodes as `Unknown`, and which this crate's own `ensure_known_enums()` rejects.
-
-So the state is read from the *pair* of fields:
+In Modell 2 the Aggregationsverantwortung *"ruht"*. `Aggregationsverantwortung` has
+only `UENB` and `VNB`, so the state is an absent field together with `Modell2`:
 
 ```rust
 use rubo4e::current::{Abwicklungsmodell, Bilanzierung};
@@ -256,68 +87,66 @@ let ruhend = Bilanzierung {
 };
 assert!(ruhend.aggregation_ruht());
 
-// An absent field *alone* says nothing — BO4E declares it optional and most
-// payloads omit it.
+// An absent field alone says nothing.
 assert_eq!(
     Bilanzierung::default().aggregationszustaendigkeit(),
     Aggregationszustaendigkeit::Unbekannt,
 );
 ```
 
-Four states, because `None` is genuinely ambiguous and only `abwicklungsmodell`
-disambiguates it: `Uebertragungsnetzbetreiber`, `Verteilnetzbetreiber`, `Ruhend`,
-`Unbekannt`.
+### Netzgangzeitreihe
 
----
+`NGZ` is not a `Zeitreihentyp`, and that is correct: the enum holds the codes for
+*summed* series, such as `NZR`, the sum exchanged between two Bilanzierungsgebiete.
+An NGZ is one measured series at one Zählpunkt, so it is a `Lastgang`, read with
+[`Bo4eTimeSeries`](@/docs/timeseries.md).
 
-## The mobile Marktlokation validates
+### The Zählpunkt that is not a Messlokation
 
-A Modell-2 Marktlokation has no fixed Lokationsadresse and no Messlokation of its
-own — its energy arrives as charging sessions. Nothing in this crate rejects that,
-and nothing should:
+`Messlokation.messlokationsId` holds a 33-character Zählpunktbezeichnung. Not every
+Zählpunktbezeichnung names a Messlokation, though. The BDEW Anwendungshilfe (§ 1.6.2)
+says of the Zählpunkt (eMob):
 
-- BO4E declares **no** `required` array on `Marktlokation`. Every field is
-  optional in the schema.
-- The only cross-field rule `rubo4e` enforces is *at most one* Ortsangabe —
-  a **conflict** rule, not a presence rule. Zero Ortsangaben conforms, and is
-  common: BO4E has no reference type, so a Marktlokation referenced from a
-  `Rechnung` is a full `Marktlokation` carrying little more than its ID.
+> Hinweis: Für den Zählpunkt (eMob) wird nicht die ID der Messlokation
+> (Zählpunktbezeichnung) verwendet.
+
+The two look alike as text, so `Zaehlpunkt` states the kind, and the compiler keeps
+them apart:
 
 ```rust
-use rubo4e::current::Marktlokation;
-use rubo4e::prelude::*;
+use rubo4e::current::Messlokation;
+use rubo4e::identifiers::{Zaehlpunkt, Zaehlpunktart, Zaehlpunktbezeichnung};
+use rubo4e::zusatz_attribut::{well_known, ZusatzAttributeExt};
 
-let mobil = Marktlokation {
-    marktlokations_id: Some(MaloId::new("51238696781").unwrap()),
-    bilanzierungsgebiet: Some("11YN-0000-0001-Q".into()),
-    ..Default::default()          // no address, no Zählwerk, no Verbrauchsart
-};
-assert!(mobil.validate().is_ok());
+let zp = Zaehlpunkt::new(
+    Zaehlpunktart::NetzgangzeitreiheEmob,
+    Zaehlpunktbezeichnung::new("DE0000000000000000000000000000042")?,
+);
+assert_eq!(zp.as_melo_id(), None);
+
+// It travels on the Messlokation, under the key `mabis:zaehlpunkt`.
+let mut melo = Messlokation::default();
+melo.set_zusatz_attribut_key(&well_known::ZAEHLPUNKT, &zp)?;
 ```
 
-`tests/modell2.rs` pins all of this. See [Validation](@/docs/validation.md) for the
-three layers and what each is allowed to reject.
+### A Marktlokation without an address
 
----
+A mobile Marktlokation has no address and no Messlokation. It
+[validates](@/docs/validation.md#ortsangabe): BO4E requires neither.
 
 ## Feature gates
 
 | Item | Needs |
 |---|---|
-| `Zaehlpunktbezeichnung` | `identifiers` (default) |
-| `Zaehlpunkt`, `Zaehlpunktart` | `identifiers` (default) |
-| `Marktlokation::bilanzierungsgebiet_checked`, `Bilanzierung::aggregationszustaendigkeit`, `TechnischeRessource::is_emobilitaetsladesaeule`, `Aggregationszustaendigkeit` | `versioned` |
-| `well_known::ZAEHLPUNKT`, `AttributKey` get/set | `versioned` + `json` |
-
----
+| `Zaehlpunktbezeichnung`, `Zaehlpunkt`, `Zaehlpunktart` | `identifiers` (default) |
+| `bilanzierungsgebiet_checked`, `aggregationszustaendigkeit`, `is_emobilitaetsladesaeule` | `versioned` |
+| `well_known::ZAEHLPUNKT`, typed keys | `json` |
 
 ## Sources
 
-- BNetzA **BK6-20-160**, Anlage 6 — *Netzzugangsregeln zur Ermöglichung einer
-  ladevorgangscharfen bilanziellen Energiemengenzuordnung für Elektromobilität
-  (NZR-EMob)*.
-- BDEW — *Anwendungshilfe zum Modell 2 zur ladevorgangscharfen bilanziellen
-  Energiemengenzuordnungsmöglichkeit*, Version 1.3, 1 April 2025.
-- BNetzA **BK6-24-174**, Anlage 3 — MaBiS, Kapitel 3.5 *"Bilanzierungsgebiete"*.
-- BDEW EDI@Energy — *Codeliste der Zeitreihentypen*, versions 1.1a (2012) and
-  1.1d (2021).
+- BNetzA **BK6-20-160**, Anlage 6: *Netzzugangsregeln zur Ermöglichung einer
+  ladevorgangscharfen bilanziellen Energiemengenzuordnung für Elektromobilität*.
+- BDEW: *Anwendungshilfe zum Modell 2 zur ladevorgangscharfen bilanziellen
+  Energiemengenzuordnungsmöglichkeit*, version 1.3, 1 April 2025.
+- BNetzA **BK6-24-174**, Anlage 3: MaBiS, chapter 3.5.
+- BDEW EDI@Energy: *Codeliste der Zeitreihentypen*, version 1.1d, 2021.

@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Adresse, Bo4eObject, Bo4eTyped, BoTyp, Dienstleistung, Geokoordinaten, Geraet, Katasteradresse,
     Lokationszuordnung, Netzebene, Sparte, Zaehler, ZusatzAttribut,
@@ -18,6 +20,28 @@ use super::{
 ///
 /// > **Note:** [Messlokation JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Messlokation.json)
 pub struct Messlokation {
+    /// BO4E type discriminant — always `BoTyp::Messlokation` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Messlokation), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Alternativ zu einer postalischen Adresse kann hier ein Ort mittels Geokoordinaten angegeben werden
     /// (z.B. zur Identifikation von Sendemasten).
     #[cfg_attr(feature = "serde", serde(rename = "geoadresse"))]
@@ -36,7 +60,6 @@ pub struct Messlokation {
     #[cfg_attr(feature = "serde", serde(rename = "grundzustaendigerMsbCodenr"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub grundzustaendiger_msb_codenr: Option<crate::identifiers::MarktpartnerId>,
     /// Codenummer des grundzuständigen Messstellenbetreibers für intelligente Messsysteme, der für diese Messlokation
     /// zuständig ist.
@@ -44,14 +67,7 @@ pub struct Messlokation {
     #[cfg_attr(feature = "serde", serde(rename = "grundzustaendigerMsbimCodenr"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub grundzustaendiger_msbim_codenr: Option<crate::identifiers::MarktpartnerId>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Alternativ zu einer postalischen Adresse und Geokoordinaten kann hier eine Ortsangabe mittels Gemarkung und
     /// Flurstück erfolgen.
     #[cfg_attr(feature = "serde", serde(rename = "katasterinformation"))]
@@ -92,7 +108,6 @@ pub struct Messlokation {
     #[cfg_attr(feature = "serde", serde(rename = "messlokationsId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub messlokations_id: Option<crate::identifiers::MeloId>,
     /// Zähler, die zu dieser Messlokation gehören
     #[cfg_attr(feature = "serde", serde(rename = "messlokationszaehler"))]
@@ -110,22 +125,6 @@ pub struct Messlokation {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub sparte: Option<Sparte>,
-    /// BO4E type discriminant — always `BoTyp::Messlokation` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Messlokation), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -146,11 +145,13 @@ pub struct Messlokation {
 impl Default for Messlokation {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Messlokation),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             geoadresse: Default::default(),
             geraete: Default::default(),
             grundzustaendiger_msb_codenr: Default::default(),
             grundzustaendiger_msbim_codenr: Default::default(),
-            id: Default::default(),
             katasterinformation: Default::default(),
             lokationsbuendel_objektcode: Default::default(),
             lokationszuordnungen: Default::default(),
@@ -161,8 +162,6 @@ impl Default for Messlokation {
             messlokationszaehler: Default::default(),
             netzebene_messung: Default::default(),
             sparte: Default::default(),
-            typ: Some(BoTyp::Messlokation),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -179,18 +178,44 @@ impl crate::bo4e_typed_sealed::Sealed for Messlokation {}
 impl Bo4eObject for Messlokation {}
 impl crate::bo4e_object_sealed::Sealed for Messlokation {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Messlokation {}
+impl crate::json::sealed::Sealed for Messlokation {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Messlokation {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Messlokation {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "geoadresse",
+        "geraete",
+        "grundzustaendigerMsbCodenr",
+        "grundzustaendigerMsbimCodenr",
+        "katasterinformation",
+        "lokationsbuendelObjektcode",
+        "lokationszuordnungen",
+        "messadresse",
+        "messdienstleistung",
+        "messgebietnr",
+        "messlokationsId",
+        "messlokationszaehler",
+        "netzebeneMessung",
+        "sparte",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -203,7 +228,13 @@ impl std::fmt::Display for Messlokation {
     }
 }
 impl crate::Bo4eStrict for Messlokation {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.geoadresse {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -294,10 +325,8 @@ impl crate::Bo4eStrict for Messlokation {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Messlokation {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.geoadresse {
             crate::json::Bo4eExtensions::collect_extension_paths(

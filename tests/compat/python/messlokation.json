@@ -1,13 +1,20 @@
 {
+  "_version": "202607.1.0",
+  "zusatzAttribute": null,
+  "_id": null,
   "_typ": "MESSLOKATION",
-  "_version": "202607.0.0",
   "messlokationsId": "DE0000000000000000000000000000001",
   "sparte": "STROM",
-  "messadresse": {
-    "_version": "202607.0.0",
-    "postleitzahl": "80331",
-    "ort": "München",
-    "strasse": "Marienplatz",
-    "hausnummer": "1"
-  }
+  "netzebeneMessung": null,
+  "messgebietnr": null,
+  "geraete": null,
+  "messdienstleistung": null,
+  "messlokationszaehler": null,
+  "grundzustaendigerMsbCodenr": null,
+  "grundzustaendigerMsbimCodenr": null,
+  "messadresse": null,
+  "geoadresse": null,
+  "katasterinformation": null,
+  "lokationszuordnungen": null,
+  "lokationsbuendelObjektcode": null
 }

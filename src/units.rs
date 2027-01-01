@@ -1,9 +1,6 @@
 //! Physical dimensions and unit arithmetic for BO4E's [`Mengeneinheit`].
 //!
-//! `Mengeneinheit` is one flat enum over energies, powers, reactive
-//! counterparts, a volume, eleven durations, a percentage and a frequency. The
-//! schema says nothing about which may be added, which convert into which, or
-//! how long a `MONAT` is. This states it once:
+//! The schema does not say which units convert into which, or which may be added:
 //!
 //! - [`Mengeneinheit::dimension`] groups the units into [`Dimension`]s. Two units
 //!   are convertible exactly when they share one.
@@ -13,9 +10,7 @@
 //!   two compatible units.
 //! - [`Mengeneinheit::is_extensive`] separates the units that may be summed over
 //!   a period (energy, volume, count) from the ones that may not (power,
-//!   frequency, percentage) — the distinction that makes
-//!   [`sum`](crate::timeseries::Bo4eTimeSeries::sum) meaningful for one kind of
-//!   time series and nonsense for the other.
+//!   frequency, percentage).
 //! - [`Mengeneinheit::energy_unit`] pairs a power unit with the energy unit an
 //!   integration over time lands in — `KW` × hours → `KWH`.
 //!
@@ -26,9 +21,7 @@
 //! [`factor_to_base`](Mengeneinheit::factor_to_base) and **no**
 //! [`exact_duration`](Mengeneinheit::exact_duration): converting one needs a
 //! start date the `Menge` does not carry.
-//! [`is_calendar`](Mengeneinheit::is_calendar) names them. This is the same call
-//! [`iso8601_duration`](crate::iso8601_duration) makes about `P1Y` / `P1M`, for
-//! the same reason.
+//! [`is_calendar`](Mengeneinheit::is_calendar) names them.
 //!
 //! ```
 //! # #[cfg(all(feature = "versioned", feature = "decimal"))] {
@@ -41,10 +34,10 @@
 //!
 //! // Compatible units convert; incompatible ones do not.
 //! assert_eq!(
-//!     Mengeneinheit::Mwh.conversion_factor(Mengeneinheit::Kwh),
+//!     Mengeneinheit::Mwh.conversion_factor(&Mengeneinheit::Kwh),
 //!     Some(Decimal::from(1000)),
 //! );
-//! assert_eq!(Mengeneinheit::Kwh.conversion_factor(Mengeneinheit::Kw), None);
+//! assert_eq!(Mengeneinheit::Kwh.conversion_factor(&Mengeneinheit::Kw), None);
 //!
 //! // A month has no length, so it has no factor.
 //! assert!(Mengeneinheit::Monat.is_calendar());
@@ -52,7 +45,7 @@
 //! # }
 //! ```
 
-use crate::generated::v202607::Mengeneinheit;
+use crate::current::Mengeneinheit;
 
 // ─── Dimension ───────────────────────────────────────────────────────────────
 
@@ -124,7 +117,7 @@ impl Dimension {
     /// frequency, percentage and the rest: those are instantaneous or
     /// normalising, and adding them produces a number with no meaning. Integrate
     /// a power series instead — see
-    /// [`integrate`](crate::timeseries::Bo4eTimeSeries::integrate).
+    /// [`integrate`](crate::timeseries::Bo4eTimeSeries::total).
     #[must_use]
     pub const fn is_extensive(self) -> bool {
         matches!(
@@ -151,11 +144,11 @@ impl Mengeneinheit {
     ///
     /// assert_eq!(Mengeneinheit::Mwh.dimension(), Some(Dimension::Energy));
     /// assert_eq!(Mengeneinheit::Kvar.dimension(), Some(Dimension::ReactivePower));
-    /// assert_eq!(Mengeneinheit::Unknown.dimension(), None);
+    /// assert_eq!(Mengeneinheit::from_wire_lenient("FUTURE").dimension(), None);
     /// # }
     /// ```
     #[must_use]
-    pub const fn dimension(self) -> Option<Dimension> {
+    pub const fn dimension(&self) -> Option<Dimension> {
         Some(match self {
             Mengeneinheit::Wh | Mengeneinheit::Kwh | Mengeneinheit::Mwh => Dimension::Energy,
             Mengeneinheit::W | Mengeneinheit::Kw | Mengeneinheit::Mw => Dimension::Power,
@@ -177,7 +170,7 @@ impl Mengeneinheit {
             Mengeneinheit::Hz => Dimension::Frequency,
             Mengeneinheit::Kwhk => Dimension::EnergyPerTemperature,
             Mengeneinheit::Dimensionslos => Dimension::Dimensionless,
-            Mengeneinheit::Unknown => return None,
+            Mengeneinheit::Unknown(_) => return None,
         })
     }
 
@@ -188,7 +181,7 @@ impl Mengeneinheit {
     /// [`exact_duration`](Self::exact_duration): resolve them against a concrete
     /// date instead of taking a nominal average.
     #[must_use]
-    pub const fn is_calendar(self) -> bool {
+    pub const fn is_calendar(&self) -> bool {
         matches!(
             self,
             Mengeneinheit::Monat
@@ -204,7 +197,7 @@ impl Mengeneinheit {
     /// `false` for the `Unknown` catch-all: nothing is known about it, and
     /// treating it as summable is the dangerous default.
     #[must_use]
-    pub const fn is_extensive(self) -> bool {
+    pub const fn is_extensive(&self) -> bool {
         match self.dimension() {
             Some(d) => d.is_extensive(),
             None => false,
@@ -225,7 +218,7 @@ impl Mengeneinheit {
     /// # }
     /// ```
     #[must_use]
-    pub const fn energy_unit(self) -> Option<Mengeneinheit> {
+    pub const fn energy_unit(&self) -> Option<Mengeneinheit> {
         Some(match self {
             Mengeneinheit::W => Mengeneinheit::Wh,
             Mengeneinheit::Kw => Mengeneinheit::Kwh,
@@ -242,7 +235,7 @@ impl Mengeneinheit {
     /// `None` when this is not an energy unit. `MWH` has a partner (`MW`); `WH`
     /// and `KWH` do too.
     #[must_use]
-    pub const fn power_unit(self) -> Option<Mengeneinheit> {
+    pub const fn power_unit(&self) -> Option<Mengeneinheit> {
         Some(match self {
             Mengeneinheit::Wh => Mengeneinheit::W,
             Mengeneinheit::Kwh => Mengeneinheit::Kw,
@@ -261,7 +254,7 @@ impl Mengeneinheit {
     #[cfg(feature = "decimal")]
     #[cfg_attr(docsrs, doc(cfg(feature = "decimal")))]
     #[must_use]
-    pub fn factor_to_base(self) -> Option<rust_decimal::Decimal> {
+    pub fn factor_to_base(&self) -> Option<rust_decimal::Decimal> {
         use rust_decimal::Decimal;
         Some(Decimal::from(match self {
             // Energy, power, and their reactive counterparts: SI prefixes.
@@ -291,7 +284,7 @@ impl Mengeneinheit {
             | Mengeneinheit::Quartal
             | Mengeneinheit::Halbjahr
             | Mengeneinheit::Jahr
-            | Mengeneinheit::Unknown => return None,
+            | Mengeneinheit::Unknown(_) => return None,
         }))
     }
 
@@ -300,7 +293,8 @@ impl Mengeneinheit {
     /// `Some(f)` such that `value_in_self * f == value_in_target`, when the two
     /// units share a [`Dimension`] and both have a
     /// [`factor_to_base`](Self::factor_to_base). `None` otherwise — a
-    /// dimension mismatch, a calendar unit, or the `Unknown` catch-all.
+    /// dimension mismatch, a calendar unit against an exact one, or the `Unknown`
+    /// catch-all. Calendar units convert among themselves: a `JAHR` is 12 `MONAT`.
     ///
     /// # Precision
     ///
@@ -317,21 +311,49 @@ impl Mengeneinheit {
     /// use rust_decimal::Decimal;
     ///
     /// assert_eq!(
-    ///     Mengeneinheit::Mwh.conversion_factor(Mengeneinheit::Kwh),
+    ///     Mengeneinheit::Mwh.conversion_factor(&Mengeneinheit::Kwh),
     ///     Some(Decimal::from(1000)),
     /// );
     /// // Energy is not power, however similar the spelling.
-    /// assert_eq!(Mengeneinheit::Kwh.conversion_factor(Mengeneinheit::Kw), None);
+    /// assert_eq!(Mengeneinheit::Kwh.conversion_factor(&Mengeneinheit::Kw), None);
     /// # }
     /// ```
     #[cfg(feature = "decimal")]
     #[cfg_attr(docsrs, doc(cfg(feature = "decimal")))]
     #[must_use]
-    pub fn conversion_factor(self, target: Mengeneinheit) -> Option<rust_decimal::Decimal> {
+    pub fn conversion_factor(&self, target: &Self) -> Option<rust_decimal::Decimal> {
+        let (n, d) = self.ratio_to(target)?;
+        n.checked_div(d)
+    }
+
+    /// `(n, d)` such that a value in `self`, times `n`, divided by `d`, is the
+    /// value in `target`.
+    ///
+    /// Defined for every unit and itself, and among the calendar units, which
+    /// are exact multiples of a month though not of a second.
+    #[cfg(feature = "decimal")]
+    pub(crate) fn ratio_to(
+        &self,
+        target: &Self,
+    ) -> Option<(rust_decimal::Decimal, rust_decimal::Decimal)> {
+        use rust_decimal::Decimal;
+        let months = |u: &Self| match u {
+            Self::Monat => Some(Decimal::ONE),
+            Self::Quartal => Some(Decimal::from(3)),
+            Self::Halbjahr => Some(Decimal::from(6)),
+            Self::Jahr => Some(Decimal::from(12)),
+            _ => None,
+        };
+        if self == target && self.is_known() {
+            return Some((Decimal::ONE, Decimal::ONE));
+        }
         if self.dimension()? != target.dimension()? {
             return None;
         }
-        self.factor_to_base()?.checked_div(target.factor_to_base()?)
+        if let (Some(n), Some(d)) = (months(self), months(target)) {
+            return Some((n, d));
+        }
+        Some((self.factor_to_base()?, target.factor_to_base()?))
     }
 
     /// The length of **one** of this unit, when it is an exact duration.
@@ -353,7 +375,7 @@ impl Mengeneinheit {
     #[cfg(feature = "time")]
     #[cfg_attr(docsrs, doc(cfg(feature = "time")))]
     #[must_use]
-    pub const fn exact_duration(self) -> Option<time::Duration> {
+    pub const fn exact_duration(&self) -> Option<time::Duration> {
         Some(time::Duration::seconds(match self {
             Mengeneinheit::Sekunde => 1,
             Mengeneinheit::Minute => 60,
@@ -371,14 +393,14 @@ impl Mengeneinheit {
 #[cfg(feature = "decimal")]
 mod menge_impl {
     use super::Dimension;
-    use crate::generated::v202607::{Menge, Mengeneinheit};
+    use crate::current::{Menge, Mengeneinheit};
 
     impl Menge {
         /// The [`Dimension`] of this quantity, or `None` when `einheit` is absent
         /// or `Unknown`.
         #[must_use]
         pub fn dimension(&self) -> Option<Dimension> {
-            self.einheit?.dimension()
+            self.einheit.as_ref()?.dimension()
         }
 
         /// Converts this quantity into `target`, keeping every other field.
@@ -407,17 +429,15 @@ mod menge_impl {
         /// ```
         #[must_use]
         pub fn convert_to(&self, target: Mengeneinheit) -> Option<Menge> {
-            let source = self.einheit?;
-            if source.dimension()? != target.dimension()? {
-                return None;
+            let source = self.einheit.as_ref()?;
+            if *source == target && target.is_known() {
+                return self.wert.map(|_| self.clone());
             }
+            let (n, d) = source.ratio_to(&target)?;
             // Scale up then down, rather than by a pre-rounded
             // `conversion_factor`: `SEKUNDE` → `MINUTE` is 1/60, and rounding
             // that first turns 120 seconds into 2.000…004 minutes.
-            let wert = self
-                .wert?
-                .checked_mul(source.factor_to_base()?)?
-                .checked_div(target.factor_to_base()?)?;
+            let wert = self.wert?.checked_mul(n)?.checked_div(d)?;
             Some(Menge {
                 wert: Some(wert),
                 einheit: Some(target),
@@ -462,10 +482,12 @@ mod menge_impl {
         #[cfg_attr(docsrs, doc(cfg(feature = "time")))]
         #[must_use]
         pub fn as_duration(&self) -> Option<time::Duration> {
-            if self.einheit?.dimension()? != Dimension::Time {
+            if self.einheit.as_ref()?.dimension()? != Dimension::Time {
                 return None;
             }
-            let seconds = self.wert?.checked_mul(self.einheit?.factor_to_base()?)?;
+            let seconds = self
+                .wert?
+                .checked_mul(self.einheit.as_ref()?.factor_to_base()?)?;
             super::decimal_to_duration(seconds)
         }
 
@@ -499,9 +521,11 @@ mod menge_impl {
         #[cfg_attr(docsrs, doc(cfg(feature = "time")))]
         #[must_use]
         pub fn energy_over(&self, duration: time::Duration) -> Option<Menge> {
-            let target = self.einheit?.energy_unit()?;
-            let hours = super::duration_to_hours(duration)?;
-            let wert = self.wert?.checked_mul(hours)?;
+            let target = self.einheit.as_ref()?.energy_unit()?;
+            let wert = self
+                .wert?
+                .checked_mul(super::duration_to_seconds(duration)?)?
+                .checked_div(super::SECONDS_PER_HOUR)?;
             Some(Menge {
                 wert: Some(wert),
                 einheit: Some(target),
@@ -516,15 +540,18 @@ mod menge_impl {
 /// `None` for a duration past ±292 years, whose nanosecond count leaves `i64`.
 #[cfg(all(feature = "decimal", feature = "time"))]
 pub(crate) fn duration_to_seconds(duration: time::Duration) -> Option<rust_decimal::Decimal> {
+    // Nine zeros behind the point would cost precision in the product.
+    if duration.subsec_nanoseconds() == 0 {
+        return Some(duration.whole_seconds().into());
+    }
     let nanos = i64::try_from(duration.whole_nanoseconds()).ok()?;
     rust_decimal::Decimal::try_new(nanos, 9).ok()
 }
 
-/// A `Decimal` count of hours for `duration`, exact to the nanosecond.
+/// Multiply by seconds first and divide by this last, or five minutes round.
 #[cfg(all(feature = "decimal", feature = "time"))]
-pub(crate) fn duration_to_hours(duration: time::Duration) -> Option<rust_decimal::Decimal> {
-    duration_to_seconds(duration)?.checked_div(rust_decimal::Decimal::from(3_600))
-}
+pub(crate) const SECONDS_PER_HOUR: rust_decimal::Decimal =
+    rust_decimal::Decimal::from_parts(3_600, 0, 0, false, 0);
 
 /// The inverse of [`duration_to_seconds`], truncating below the nanosecond.
 #[cfg(all(feature = "decimal", feature = "time"))]
@@ -549,7 +576,7 @@ mod tests {
                 unit.as_wire()
             );
         }
-        assert_eq!(Mengeneinheit::Unknown.dimension(), None);
+        assert_eq!(Mengeneinheit::from_wire_lenient("FUTURE").dimension(), None);
     }
 
     /// A dimension's base unit must be in that dimension and have factor 1.
@@ -587,13 +614,13 @@ mod tests {
         use rust_decimal::Decimal;
         for a in Mengeneinheit::iter_known() {
             for b in Mengeneinheit::iter_known() {
-                let factor = a.conversion_factor(b);
-                if a.dimension() != b.dimension() || a.is_calendar() || b.is_calendar() {
+                let factor = a.conversion_factor(&b);
+                if a.dimension() != b.dimension() || a.is_calendar() != b.is_calendar() {
                     assert!(factor.is_none(), "{a:?} -> {b:?} should not convert");
                     continue;
                 }
-                let there = factor.expect("same dimension, both exact");
-                let back = b.conversion_factor(a).expect("symmetric");
+                let there = factor.expect("same dimension, same kind");
+                let back = b.conversion_factor(&a).expect("symmetric");
                 // `there * back` is 1 up to `Decimal`'s rounding: 1/60 has no
                 // exact decimal form. The tolerance is the last of the 28
                 // significant digits, which is what rounding can cost.
@@ -610,11 +637,11 @@ mod tests {
     fn energy_and_power_units_pair_up() {
         for unit in Mengeneinheit::iter_known() {
             if let Some(energy) = unit.energy_unit() {
-                assert_eq!(energy.power_unit(), Some(unit), "{unit:?}");
+                assert_eq!(energy.power_unit(), Some(unit.clone()), "{unit:?}");
                 assert!(energy.is_extensive(), "{energy:?} must be summable");
             }
             if let Some(power) = unit.power_unit() {
-                assert_eq!(power.energy_unit(), Some(unit), "{unit:?}");
+                assert_eq!(power.energy_unit(), Some(unit.clone()), "{unit:?}");
             }
         }
     }
@@ -629,7 +656,7 @@ mod tests {
         assert!(!Mengeneinheit::Hz.is_extensive());
         assert!(!Mengeneinheit::Prozent.is_extensive());
         // Nothing is known about the catch-all, so it is not summable.
-        assert!(!Mengeneinheit::Unknown.is_extensive());
+        assert!(!Mengeneinheit::from_wire_lenient("FUTURE").is_extensive());
     }
 
     #[cfg(feature = "time")]
@@ -660,7 +687,7 @@ mod tests {
     #[cfg(feature = "decimal")]
     #[test]
     fn converting_through_the_base_unit_stays_exact() {
-        use crate::generated::v202607::Menge;
+        use crate::current::Menge;
         use rust_decimal::Decimal;
 
         let two_minutes = Menge {
@@ -675,7 +702,7 @@ mod tests {
         // …and the scalar factor on its own is the one that cannot.
         let rounded = Decimal::from(120)
             * Mengeneinheit::Sekunde
-                .conversion_factor(Mengeneinheit::Minute)
+                .conversion_factor(&Mengeneinheit::Minute)
                 .unwrap();
         assert_ne!(rounded, Decimal::from(2));
     }
@@ -683,7 +710,7 @@ mod tests {
     #[cfg(all(feature = "decimal", feature = "time"))]
     #[test]
     fn power_integrates_into_energy() {
-        use crate::generated::v202607::Menge;
+        use crate::current::Menge;
         use rust_decimal::Decimal;
 
         let load = Menge {
@@ -702,7 +729,7 @@ mod tests {
     #[cfg(all(feature = "decimal", feature = "time"))]
     #[test]
     fn menge_reads_as_a_duration() {
-        use crate::generated::v202607::Menge;
+        use crate::current::Menge;
         use rust_decimal::Decimal;
 
         let quarter = Menge {

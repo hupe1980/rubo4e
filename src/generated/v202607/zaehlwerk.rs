@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eComponent, Bo4eTyped, ComTyp, Energierichtung, Konzessionsabgabe, Mengeneinheit, Messwert,
     Verbrauchsart, VerwendungszweckProMarktrolle, Waermenutzung, Zaehlzeitregister, ZusatzAttribut,
@@ -14,6 +16,28 @@ use super::{
 ///
 /// > **Note:** [Zaehlwerk JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Zaehlwerk.json)
 pub struct Zaehlwerk {
+    /// BO4E type discriminant — always `ComTyp::Zaehlwerk` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(ComTyp::Zaehlwerk), setter(skip))
+    )]
+    pub typ: Option<ComTyp>,
+    /// Version der COM-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Anzahl Ablesungen pro Jahr
     #[cfg_attr(feature = "serde", serde(rename = "anzahlAblesungen"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -29,12 +53,6 @@ pub struct Zaehlwerk {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub einheit: Option<Mengeneinheit>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Abrechnungsrelevant
     #[cfg_attr(feature = "serde", serde(rename = "istAbrechnungsrelevant"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -72,34 +90,17 @@ pub struct Zaehlwerk {
     #[cfg_attr(feature = "serde", serde(rename = "obisKennzahl"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub obis_kennzahl: Option<crate::identifiers::ObisCode>,
     /// Die Energierichtung, Einspeisung oder Ausspeisung.
     #[cfg_attr(feature = "serde", serde(rename = "richtung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub richtung: Option<Energierichtung>,
-    /// BO4E type discriminant — always `ComTyp::Zaehlwerk` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(ComTyp::Zaehlwerk), setter(skip))
-    )]
-    pub typ: Option<ComTyp>,
     /// Stromverbrauchsart/Verbrauchsart Marktlokation
     #[cfg_attr(feature = "serde", serde(rename = "verbrauchsart"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub verbrauchsart: Option<Verbrauchsart>,
-    /// Version der COM-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Verwendungungszweck der Werte Marktlokation
     #[cfg_attr(feature = "serde", serde(rename = "verwendungszwecke"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -124,7 +125,7 @@ pub struct Zaehlwerk {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(feature = "decimal")]
     pub wandlerfaktor: Option<rust_decimal::Decimal>,
@@ -136,7 +137,7 @@ pub struct Zaehlwerk {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(not(feature = "decimal"))]
     pub wandlerfaktor: Option<String>,
@@ -172,10 +173,12 @@ pub struct Zaehlwerk {
 impl Default for Zaehlwerk {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Zaehlwerk),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             anzahl_ablesungen: Default::default(),
             bezeichnung: Default::default(),
             einheit: Default::default(),
-            id: Default::default(),
             ist_abrechnungsrelevant: Default::default(),
             ist_schwachlastfaehig: Default::default(),
             ist_steuerbefreit: Default::default(),
@@ -184,9 +187,7 @@ impl Default for Zaehlwerk {
             nachkommastelle: Default::default(),
             obis_kennzahl: Default::default(),
             richtung: Default::default(),
-            typ: Some(ComTyp::Zaehlwerk),
             verbrauchsart: Default::default(),
-            version: Some("202607.1.0".to_owned()),
             verwendungszwecke: Default::default(),
             vorkommastelle: Default::default(),
             waermenutzung: Default::default(),
@@ -209,18 +210,48 @@ impl crate::bo4e_typed_sealed::Sealed for Zaehlwerk {}
 impl Bo4eComponent for Zaehlwerk {}
 impl crate::bo4e_component_sealed::Sealed for Zaehlwerk {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Zaehlwerk {}
+impl crate::json::sealed::Sealed for Zaehlwerk {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Zaehlwerk {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Zaehlwerk {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "anzahlAblesungen",
+        "bezeichnung",
+        "einheit",
+        "istAbrechnungsrelevant",
+        "istSchwachlastfaehig",
+        "istSteuerbefreit",
+        "konzessionsabgabe",
+        "messwerte",
+        "nachkommastelle",
+        "obisKennzahl",
+        "richtung",
+        "verbrauchsart",
+        "verwendungszwecke",
+        "vorkommastelle",
+        "waermenutzung",
+        "wandlerfaktor",
+        "zaehlwerkId",
+        "zaehlzeitregister",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -233,7 +264,13 @@ impl std::fmt::Display for Zaehlwerk {
     }
 }
 impl crate::Bo4eStrict for Zaehlwerk {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.einheit {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -311,10 +348,8 @@ impl crate::Bo4eStrict for Zaehlwerk {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Zaehlwerk {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.konzessionsabgabe {
             crate::json::Bo4eExtensions::collect_extension_paths(

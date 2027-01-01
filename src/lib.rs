@@ -1,10 +1,19 @@
-#![deny(unsafe_code)]
+#![forbid(unsafe_code)]
 #![warn(missing_docs, clippy::all)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 //! # rubo4e
 //!
-//! Rust implementation of the **BO4E** energy-market data standard.
+//! [BO4E](https://www.bo4e.de/) for Rust: the data model of the German energy
+//! market, generated from the official JSON Schema, with market identifiers that
+//! verify their own check digits.
+//!
+//! ```
+//! use rubo4e::identifiers::MaloId;
+//!
+//! assert!(MaloId::new("41373559241").is_ok());
+//! assert!(MaloId::new("41373559242").is_err());   // wrong check digit
+//! ```
 //!
 //! ## Feature gates
 //!
@@ -12,7 +21,7 @@
 //! |----------------|---------|----------------------------------------------------------------|
 //! | `identifiers`  | ✓       | Identifier types (`MaloId`, `EicCode`, `ObisCode`, …) + serde  |
 //! | `serde`        | ✓       | Serde derives                                                  |
-//! | `json`         |         | `serde_json` helpers (`to_json_*`, `from_json_*`) + extension-data map |
+//! | `json`         |         | Reading and writing documents, and keeping fields the schema does not define; implies `versioned` |
 //! | `time`         |         | `time` crate for timestamps; also `utoipa/time`                |
 //! | `decimal`      |         | `rust_decimal::Decimal` for amounts/prices (see note below); implies `serde`; also `schemars/rust_decimal1` and `utoipa/decimal` |
 //! | `builder`      |         | `typed-builder` derives with `setter(into)`; implies `versioned` |
@@ -48,8 +57,7 @@
 //! The string fallback keeps the value's lexical form, so nothing is lost.
 //!
 //! Decimal fields read a JSON number as well as a JSON string, because BO4E
-//! producers use both — but only the string spelling is exact. See
-//! [`decimal_serde`], which also counts every number read.
+//! producers use both — but only the string spelling is exact.
 //!
 //! ## `Eq` and `Hash` on generated structs
 //!
@@ -78,60 +86,30 @@ pub mod identifiers;
 
 pub mod lokationsbuendel;
 
-/// JSON serialization helpers: `json::Bo4eJsonExt` with `to_json_german()` and
-/// `to_json_canonical()`.
 #[cfg(feature = "json")]
 #[cfg_attr(docsrs, doc(cfg(feature = "json")))]
 pub mod json;
 
-/// Always-available re-export of `json::extension::LimitedExtensionMap`.
-///
-/// When the `json` feature is **active** this is the real DoS-hardened extension
-/// map.  When `json` is **inactive** it degrades to a zero-sized stub that is
-/// `Debug + Clone + Default + PartialEq` but carries no data.  All generated
-/// BO/COM structs use `crate::LimitedExtensionMap` as their `_additional` field
-/// type so that the field can be declared once without a `#[cfg]` branch.
+/// The fields of a struct that BO4E does not define. Empty without `json`.
 #[cfg(feature = "json")]
 #[cfg_attr(docsrs, doc(cfg(feature = "json")))]
 pub use json::extension::LimitedExtensionMap;
 
-/// Zero-sized stub used when the `json` feature is disabled.
-///
-/// See the `json`-feature variant for the full description.
+/// Stands in without `json`, so that generated structs need no `#[cfg]`.
 #[cfg(not(feature = "json"))]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash)]
 #[doc(hidden)]
 pub struct LimitedExtensionMap;
 
-/// Cross-field business-rule validators for BO4E types (requires `validate` + `versioned`).
-/// Also exports `Validated<T>` which only requires `validate`.
 #[cfg(feature = "validate")]
 #[cfg_attr(docsrs, doc(cfg(feature = "validate")))]
 pub mod validation;
 
-/// Schema helper functions used by generated schemars attributes.
-///
-/// Provides `"format": "date-time"` and `"format": "date"` JSON Schema
-/// annotations for `time::OffsetDateTime` and `time::Date` fields, which
-/// schemars 1.x does not emit automatically.
-#[cfg(feature = "schemars")]
-#[cfg_attr(docsrs, doc(cfg(feature = "schemars")))]
-pub mod schema_helpers;
+#[cfg(all(feature = "schemars", feature = "versioned"))]
+mod schema_helpers;
 
-/// Serde modules for `time::Date` fields in generated structs.
-///
-/// - [`time_serde::date_serde`] — required `time::Date` ↔ `"YYYY-MM-DD"`
-/// - [`time_serde::opt_date_serde`] — `Option<time::Date>` ↔ `"YYYY-MM-DD"` or `null`
-///
-/// These are referenced from generated code via
-/// `#[serde(with = "crate::time_serde::opt_date_serde")]`.
-///
-/// The module is pure serde glue, so it needs `serde` as well as `time`; the
-/// generated `serde(with = …)` attributes that reference it are themselves
-/// gated on `serde`.
 #[cfg(all(feature = "time", feature = "serde"))]
-#[cfg_attr(docsrs, doc(cfg(all(feature = "time", feature = "serde"))))]
-pub mod time_serde;
+mod time_serde;
 
 /// Time-of-day parsing for BO4E's `format: "time"` fields.
 ///
@@ -151,13 +129,13 @@ pub mod offset_time;
 #[cfg_attr(docsrs, doc(cfg(feature = "time")))]
 pub mod iso8601_duration;
 
-/// Decimal deserialization, and what BO4E's two spellings of a number cost.
-///
-/// BO4E-python writes `"wert": "119.00"`, go-bo4e writes `"wert": 119.00`.
-/// Both are read; only the string spelling is exact. See the module docs.
-#[cfg(feature = "serde")]
-#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
-pub mod decimal_serde;
+#[cfg(all(feature = "serde", feature = "versioned"))]
+mod decimal_serde;
+
+#[cfg(feature = "versioned")]
+mod enums;
+#[cfg(feature = "versioned")]
+pub use enums::UnknownValue;
 
 /// Strict-decoding support: reject out-of-schema (`Unknown`) enum values anywhere
 /// in a deserialized payload. See [`Bo4eStrict`] and [`strict::StrictError`].
@@ -170,17 +148,6 @@ pub mod strict;
 #[allow(missing_docs)]
 mod generated;
 
-/// Hand-written convenience methods on generated BO4E types.
-///
-/// Provides ergonomic accessors such as [`Zeitraum::as_inclusive_range`][az],
-/// [`Rechnung::billing_period`][bp], and [`PreisblattNetznutzung::validity`][va].
-///
-/// All methods are gated on the feature flags that make their return types
-/// available (`versioned`, `time`, `decimal`).
-///
-/// [az]: crate::current::Zeitraum::as_inclusive_range
-/// [bp]: crate::current::Rechnung::billing_period
-/// [va]: crate::current::PreisblattNetznutzung::validity
 #[cfg(feature = "versioned")]
 #[cfg_attr(docsrs, doc(cfg(feature = "versioned")))]
 pub mod convenience;
@@ -206,14 +173,7 @@ pub mod v202607 {
 
 /// The latest stable BO4E schema series this crate ships — currently `v202607`.
 ///
-/// Prefer `use rubo4e::current::Foo` over `use rubo4e::v202607::Foo` so that
-/// imports remain valid across schema version bumps without any code changes.
-///
-/// # rust-analyzer / IDE note
-///
-/// Because this is a true `pub mod` (not a `pub use … as` alias), IDE tooling
-/// and rust-analyzer resolve hover types and auto-import suggestions as
-/// `rubo4e::current::Foo` rather than the underlying versioned path.
+/// Use a version module such as [`v202607`] to stay on one series.
 #[cfg(feature = "versioned")]
 #[cfg_attr(docsrs, doc(cfg(feature = "versioned")))]
 pub mod current {
@@ -280,10 +240,8 @@ pub trait Bo4eTyped: bo4e_typed_sealed::Sealed {
     /// # }
     /// ```
     ///
-    /// There is deliberately no `typ()` method beside the `typ` field — two
-    /// spellings a keystroke apart with those two meanings is the confusion this
-    /// constant exists to prevent. To dispatch on what a payload says it is,
-    /// decode [`AnyBo`](crate::current::AnyBo).
+    /// To dispatch on what a payload says it is, decode
+    /// [`AnyBo`](crate::current::AnyBo).
     const TYP: Self::Typ;
 
     /// The `_typ` wire string for this type (e.g. `"MARKTLOKATION"`).
@@ -345,8 +303,7 @@ pub trait Bo4eTyped: bo4e_typed_sealed::Sealed {
 /// ```
 /// use rubo4e::{current::{BoTyp, Lastgang, Vertrag}, Bo4eObject};
 ///
-/// // No value needed, so no `Default` bound — which is what admits `Lastgang`
-/// // and `Tarif`, the two types the schema marks `required`.
+/// // The type alone is enough; no value is needed.
 /// fn discriminant_of<T: Bo4eObject<Typ = BoTyp>>() -> BoTyp { T::TYP }
 ///
 /// assert_eq!(discriminant_of::<Vertrag>(), BoTyp::Vertrag);
@@ -391,78 +348,53 @@ pub mod bo4e_component_sealed {
     pub trait Sealed {}
 }
 
-/// Uniform introspection & strict-parsing surface implemented by **every**
-/// generated BO4E enum (`Zaehlertyp`, `Marktrolle`, `BdewArtikelnummer`, …).
+/// What every generated BO4E enum offers, for code generic over the enum.
 ///
-/// Every BO4E enum carries an `Unknown` catch-all, so the `serde` path never
-/// fails on an unrecognized wire value — right for forward compatibility, wrong
-/// at an ingest boundary. `from_wire` (and `FromStr`, which every enum
-/// implements the same way) closes that gap.
+/// Reading an enum never fails on an unknown value. It becomes `Unknown`, which
+/// carries the text and is written back unchanged. Where an unknown value must
+/// be refused, use [`from_wire`](Bo4eEnum::from_wire) or `str::parse` on one
+/// value, and [`Bo4eStrict`] on a document.
 ///
-/// They are inherent methods too, so importing the trait matters only for code
-/// generic over the enum type.
-///
-/// # Example
 /// ```
 /// use rubo4e::{current::Zaehlertyp, Bo4eEnum};
 ///
-/// // Introspection:
-/// assert_eq!(Zaehlertyp::COUNT, Zaehlertyp::VARIANTS.len());
-///
-/// // Strict parsing at the ingest boundary:
 /// assert_eq!(Zaehlertyp::from_wire("WASSERZAEHLER"), Ok(Zaehlertyp::Wasserzaehler));
-/// assert!(Zaehlertyp::from_wire("NOT_A_REAL_VALUE").is_err());
+/// assert!(Zaehlertyp::from_wire("FUTURE").is_err());
 ///
-/// // Detect lenient-decode fall-through:
-/// # #[cfg(feature = "json")] {
-/// let z: Zaehlertyp = serde_json::from_str("\"BOGUS\"").unwrap();
-/// assert!(z.is_unknown());
-/// # }
+/// let newer = Zaehlertyp::from_wire_lenient("FUTURE");
+/// assert!(newer.is_unknown());
+/// assert_eq!(newer.as_wire(), "FUTURE");
 /// ```
 ///
-/// # Derived traits on every BO4E enum
+/// `Ord` follows the order of the schema, with `Unknown` last. It is not a
+/// business ranking, and a schema release may change it, so do not store it.
 ///
-/// `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `PartialOrd`, `Ord`, `Hash`.
-///
-/// **`Ord` is declaration order, not a business ranking** — schema order, with
-/// `Unknown` last. Total, so `BTreeMap` and `sort()` work, but a schema release
-/// may reorder the values: never persist a sort key derived from it. Compare
-/// [`as_wire`](Bo4eEnum::as_wire) where the order must be stable.
-///
-/// # Sealed trait
-///
-/// `Bo4eEnum` is sealed — it cannot be implemented outside this crate.
+/// Sealed: not implementable outside this crate.
 #[cfg(feature = "versioned")]
 #[cfg_attr(docsrs, doc(cfg(feature = "versioned")))]
-pub trait Bo4eEnum: bo4e_enum_sealed::Sealed + Copy + Sized + 'static {
-    /// All variants defined by the BO4E schema, in declaration order.
-    ///
-    /// Excludes the synthetic [`Unknown`](Bo4eEnum::is_unknown) catch-all, so
-    /// this is exactly the set of values that appear on the wire.
+pub trait Bo4eEnum: bo4e_enum_sealed::Sealed + Clone + Sized + 'static {
+    /// Every value the schema defines, in schema order.
     const VARIANTS: &'static [Self];
 
-    /// Number of schema-defined variants (equal to `VARIANTS.len()`), excluding
-    /// the `Unknown` catch-all.  Stable for a given schema version — use it to
-    /// drift-guard hand-maintained variant counts.
+    /// The number of values the schema defines.
     const COUNT: usize;
 
-    /// Returns the canonical BO4E wire string (SCREAMING_SNAKE_CASE) for this value.
-    fn as_wire(&self) -> &'static str;
+    /// The wire text of this value.
+    fn as_wire(&self) -> &str;
 
-    /// Strictly parses a BO4E wire string, returning
-    /// [`Err`](crate::error::UnknownVariant) for any value not defined in this
-    /// schema version — including the literal `"UNKNOWN"`.
+    /// Reads a wire value, refusing one the schema does not define.
     ///
-    /// This is the strict counterpart to the lenient `serde` path, which maps
-    /// unrecognized values to the `Unknown` catch-all. `str::parse` behaves the
-    /// same as this.
+    /// # Errors
+    /// [`UnknownVariant`](crate::error::UnknownVariant), which carries the value.
     fn from_wire(s: &str) -> Result<Self, crate::error::UnknownVariant>;
 
-    /// Returns `true` if this value is the forward-compatibility `Unknown`
-    /// catch-all — i.e. an out-of-schema value produced by a lenient decode.
+    /// Reads a wire value, keeping one the schema does not define as `Unknown`.
+    fn from_wire_lenient(s: &str) -> Self;
+
+    /// Whether the schema does not define this value.
     fn is_unknown(&self) -> bool;
 
-    /// Returns `true` if this value is a known, schema-defined variant.
+    /// Whether the schema defines this value.
     fn is_known(&self) -> bool {
         !self.is_unknown()
     }
@@ -478,79 +410,48 @@ pub mod bo4e_enum_sealed {
     pub trait Sealed {}
 }
 
-/// Recursive strict-decode check: find every out-of-schema (`Unknown`) enum value
-/// anywhere inside a deserialized BO4E value.
+/// Finds every value in a document that the schema does not define.
 ///
-/// Implemented by **every** generated BO, COM, and enum, and by `AnyBo`. Because
-/// the `serde` path is intentionally lenient (unknown wire values decode to
-/// `Unknown` for forward-compatibility), this trait is how you make the popular
-/// "round-trip as validation" pattern *actually* strict at an ingest boundary,
-/// with a single call instead of hand-checking every enum field:
+/// Implemented by every generated BO, COM and enum and by `AnyBo`. Reading keeps
+/// unknown values, so a boundary that must refuse them asks here:
 ///
 /// ```
 /// # #[cfg(feature = "json")] {
-/// use rubo4e::{current::Messlokation, Bo4eStrict};
+/// use rubo4e::{current::Messlokation, json::Bo4eJsonExt, Bo4eStrict};
 ///
-/// let body = r#"{"messlokationsId":"DE0123456789012345678901234567890","sparte":"PLASMA"}"#;
-/// let melo: Messlokation = serde_json::from_str(body).unwrap();  // lenient decode
-///
-/// // 422 if any Unknown, anywhere:
-/// assert_eq!(melo.unknown_enum_paths(), ["sparte"]);
-/// assert!(melo.ensure_known_enums().is_err());
+/// let melo = Messlokation::from_json(r#"{"sparte":"PLASMA"}"#).unwrap();
+/// let error = melo.ensure_known_enums().unwrap_err();
+/// assert_eq!(error.paths(), ["sparte"]);
 /// # }
 /// ```
 ///
-/// Paths are reported relative to the checked value, using dotted field names and
-/// bracketed array indices (e.g. `zaehler[0].zaehlertyp`). The field names are the
-/// BO4E wire (camelCase) names, matching the JSON you deserialized from.
+/// A `_typ` that names another type than the one it was read as counts too.
 ///
-/// # It checks values, not fields
+/// This checks values. A *field* the schema does not define is found by
+/// [`Bo4eExtensions::ensure_no_extension_data`](crate::json::Bo4eExtensions::ensure_no_extension_data).
 ///
-/// A payload can fall outside the schema in two ways, and this covers one of
-/// them. An unrecognised **value** in a declared field decodes to `Unknown` and
-/// is found here. An unrecognised **field** never reaches an enum at all — it
-/// lands in extension data, the decode succeeds, and this reports nothing.
-/// [`Bo4eExtensions::ensure_no_extension_data`](crate::json::Bo4eExtensions::ensure_no_extension_data)
-/// is the sibling that finds those.
-///
-/// # Not sealed
-///
-/// Unlike [`Bo4eTyped`] and [`Bo4eEnum`], `Bo4eStrict` is intentionally **not**
-/// sealed: downstream crates that wrap BO4E types in their own domain types can
-/// implement it to make their wrappers participate in the same recursive check.
+/// Not sealed: a type that wraps BO4E types can implement it and join the walk.
 #[cfg(feature = "versioned")]
 #[cfg_attr(docsrs, doc(cfg(feature = "versioned")))]
 pub trait Bo4eStrict {
-    /// Appends, to `out`, the [`field_path`](crate::strict::field_path)-formatted
-    /// location of every enum field in `self` (recursively) that holds the
-    /// forward-compatibility `Unknown` catch-all. `path` is the JSON-path of
-    /// `self` relative to the root of the check (`""` at the top level).
+    /// Appends every unknown value in `self` to `out`. `path` is where `self`
+    /// sits in the document, `""` for the document itself.
     ///
-    /// This is the low-level primitive; prefer [`ensure_known_enums`] or
-    /// [`unknown_enum_paths`] unless you are composing the walk yourself.
+    /// For composing the walk; to run it, use
+    /// [`ensure_known_enums`](Bo4eStrict::ensure_known_enums).
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<strict::UnknownEnumValue>);
+
+    /// Refuses a document that holds a value the schema does not define.
     ///
-    /// [`ensure_known_enums`]: Bo4eStrict::ensure_known_enums
-    /// [`unknown_enum_paths`]: Bo4eStrict::unknown_enum_paths
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>);
-
-    /// Returns the JSON-paths of every enum field (recursively) that decoded to
-    /// `Unknown`. Empty when the value is fully in-schema.
-    fn unknown_enum_paths(&self) -> Vec<String> {
-        let mut out = Vec::new();
-        self.collect_unknown_enums("", &mut out);
-        out
-    }
-
-    /// Returns `Err(`[`StrictError`](crate::strict::StrictError)`)` listing every
-    /// out-of-schema (`Unknown`) enum value in `self`, or `Ok(())` if there are
-    /// none. Call this after a lenient `serde` decode to reject payloads that
-    /// carry typos, legacy codes, or values from a newer schema.
-    fn ensure_known_enums(&self) -> Result<(), crate::strict::StrictError> {
-        let paths = self.unknown_enum_paths();
-        if paths.is_empty() {
+    /// # Errors
+    /// [`StrictError`](strict::StrictError), which lists every such value.
+    fn ensure_known_enums(&self) -> Result<(), strict::StrictError> {
+        let mut found = Vec::new();
+        self.collect_unknown_enums("", &mut found);
+        if found.is_empty() {
             Ok(())
         } else {
-            Err(crate::strict::StrictError { paths })
+            Err(strict::StrictError { found })
         }
     }
 }
@@ -563,9 +464,8 @@ pub trait Bo4eStrict {
 /// | `versioned` | [`Bo4eTyped`], [`Bo4eObject`], [`Bo4eComponent`], [`Bo4eEnum`], [`Bo4eStrict`], [`Dimension`](crate::units::Dimension), [`LokationsbuendelExt`](crate::lokationsbuendel::LokationsbuendelExt), [`LokationsbuendelObjekt`](crate::lokationsbuendel::LokationsbuendelObjekt) , [`ZusatzAttributeExt`](crate::zusatz_attribut::ZusatzAttributeExt) |
 /// | `json` | [`Bo4eJsonExt`](crate::json::Bo4eJsonExt), [`Bo4eExtensionData`](crate::json::Bo4eExtensionData), [`Bo4eExtensions`](crate::json::Bo4eExtensions) |
 /// | `validate` | [`Validate`](garde::Validate), [`Validated`](crate::validation::Validated), the report helpers |
-/// | `+ decimal` | [`BetragExt`](crate::convenience::BetragExt), [`MengeExt`](crate::convenience::MengeExt), [`PreisExt`](crate::convenience::PreisExt), [`PreisstaffelSliceExt`](crate::convenience::PreisstaffelSliceExt) |
-/// | `+ time` | [`Bo4eTimeSeries`](crate::timeseries::Bo4eTimeSeries) |
-/// | `+ time + decimal` | [`Bo4eIntervals`](crate::timeseries::Bo4eIntervals), [`IntervalReading`](crate::timeseries::IntervalReading) |
+/// | `+ decimal` | [`WertExt`](crate::convenience::WertExt), [`PreisstaffelSliceExt`](crate::convenience::PreisstaffelSliceExt) |
+/// | `+ time` | [`Bo4eTimeSeries`](crate::timeseries::Bo4eTimeSeries), [`IntervalReading`](crate::timeseries::IntervalReading) |
 ///
 /// Not the generated BO/COM types: those are version-scoped, and
 /// `use rubo4e::current::*` is the import that says which series you meant.
@@ -579,17 +479,17 @@ pub mod prelude {
     /// ID that cannot classify itself. Includes the whole BDEW Ressourcen-ID
     /// family, so there is no set of four to remember as missing.
     pub use crate::identifiers::{
-        AkivId, Bic, BilanzierungsgebietId, BilanzkreisId, CrId, EicCode, EicType, Iban,
+        Bic, BilanzierungsgebietId, BilanzkreisId, CrId, EicCode, EicType, Iban,
         LokationsbuendelObjektcode, Lokationsbuendelcode, MaloId, MaloVergabestelle,
         MarktpartnerId, MeloId, MpIdAuthority, NebeId, NeloId, ObisCode, ObisComponents, PaketId,
-        SgId, SrId, TrId, TranchennummerId, Zaehlpunkt, Zaehlpunktart, Zaehlpunktbezeichnung,
+        SgId, SrId, TrId, Zaehlpunkt, Zaehlpunktart, Zaehlpunktbezeichnung,
     };
 
     /// Uniform enum introspection + strict parsing (`VARIANTS`, `from_wire`, …).
     #[cfg(feature = "versioned")]
     pub use crate::Bo4eEnum;
 
-    /// Recursive strict-decode check (`ensure_known_enums`, `unknown_enum_paths`).
+    /// Recursive strict-decode check (`ensure_known_enums`).
     #[cfg(feature = "versioned")]
     pub use crate::Bo4eStrict;
 
@@ -620,17 +520,9 @@ pub mod prelude {
     #[cfg(feature = "versioned")]
     pub use crate::{Bo4eComponent, Bo4eObject, Bo4eTyped};
 
-    /// Flatten `Option<Betrag>` → `Option<Decimal>` in one call.
+    /// `rechnung.gesamtnetto.wert()` instead of `.as_ref().and_then(…)`.
     #[cfg(all(feature = "versioned", feature = "decimal"))]
-    pub use crate::convenience::BetragExt;
-
-    /// Flatten `Option<Menge>` → `Option<Decimal>` in one call.
-    #[cfg(all(feature = "versioned", feature = "decimal"))]
-    pub use crate::convenience::MengeExt;
-
-    /// Flatten `Option<Preis>` → `Option<Decimal>` in one call.
-    #[cfg(all(feature = "versioned", feature = "decimal"))]
-    pub use crate::convenience::PreisExt;
+    pub use crate::convenience::WertExt;
 
     /// Pick the price tier that applies to a quantity, honouring BO4E's gap rule.
     #[cfg(all(feature = "versioned", feature = "decimal"))]
@@ -641,15 +533,9 @@ pub mod prelude {
     #[cfg(feature = "versioned")]
     pub use crate::units::Dimension;
 
-    /// Timeline operations on `Lastgang` and `Zeitreihe`: `audit`, `span`,
-    /// `sum`, `integrate`.
+    /// Check and total a `Lastgang` or a `Zeitreihe`.
     #[cfg(all(feature = "versioned", feature = "time"))]
-    pub use crate::timeseries::Bo4eTimeSeries;
-
-    /// One reading shape for `Lastgang`, `Zeitreihe` **and** `Energiemenge`:
-    /// `intervals`, `total_energy`.
-    #[cfg(all(feature = "versioned", feature = "time", feature = "decimal"))]
-    pub use crate::timeseries::{Bo4eIntervals, IntervalReading};
+    pub use crate::timeseries::{Bo4eTimeSeries, IntervalReading};
 
     /// Read a `Lokationszuordnung` as the Lokationsbündel it describes, and check
     /// it against the structure it declares.

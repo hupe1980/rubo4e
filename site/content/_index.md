@@ -1,5 +1,5 @@
 +++
-title = "rubo4e — BO4E for Rust"
-description = "Rust implementation of BO4E, the data standard for the German energy market. Type-safe business objects generated from the official JSON Schema, market identifiers that verify their own BDEW check digits, and JSON that is wire-compatible with BO4E-python and go-bo4e."
+title = "rubo4e — BO4E for Rust, the German energy-market data model"
+description = "BO4E for Rust: generated types for the German energy market, MaLo-ID, EIC and OBIS with verified check digits, JSON, validation and time series."
 template = "index.html"
 +++

@@ -44,12 +44,15 @@ pub struct Field {
     pub name: String,
     /// Snake-case Rust identifier (may differ from `name`).
     pub rust_name: String,
-    /// Whether the field is optional in the schema.
-    pub is_optional: bool,
+    /// Whether the schema lists the field as `required`. Every such field may be
+    /// `null`, so it is an `Option` like the others, and written even when empty.
+    pub always_written: bool,
     /// Resolved Rust type.
     pub field_type: FieldType,
     /// Markdown documentation from `description` in the schema.
     pub description: Option<String>,
+    /// The wire value of a default other than `null`.
+    pub default: Option<String>,
 }
 
 // ─── Top-level nodes ──────────────────────────────────────────────────────────
@@ -110,7 +113,7 @@ pub struct StructNode {
 pub struct EnumNode {
     pub name: String,
     /// `(variant_name, doc_comment)`
-    pub variants: Vec<(String, Option<String>)>,
+    pub variants: Vec<String>,
     pub description: Option<String>,
 }
 

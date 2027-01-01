@@ -242,6 +242,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000026",
@@ -280,6 +281,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000034",
@@ -334,6 +336,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000042",
@@ -396,6 +399,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000068",
@@ -458,6 +462,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[("9992000001082", "9992000001107")],
     },
     Lokationsbuendelstruktur {
         code: "9992000000076",
@@ -545,6 +550,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[("9992000001082", "9992000001107")],
     },
     Lokationsbuendelstruktur {
         code: "9992000000084",
@@ -648,6 +654,10 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[
+            ("9992000001082", "9992000001107"),
+            ("9992000001090", "9992000001115"),
+        ],
     },
     Lokationsbuendelstruktur {
         code: "9992000000109",
@@ -686,6 +696,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000117",
@@ -764,6 +775,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000125",
@@ -858,6 +870,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000133",
@@ -936,6 +949,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000159",
@@ -1022,6 +1036,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000167",
@@ -1132,6 +1147,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[("9992000001090", "9992000001298")],
     },
     Lokationsbuendelstruktur {
         code: "9992000000175",
@@ -1218,6 +1234,7 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
     Lokationsbuendelstruktur {
         code: "9992000000183",
@@ -1320,5 +1337,6 @@ pub static STRUKTUREN: &[Lokationsbuendelstruktur] = &[
                 referenz_netzlokation: &[],
             },
         ],
+        gleiche_anzahl: &[],
     },
 ];

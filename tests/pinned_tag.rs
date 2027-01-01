@@ -250,3 +250,28 @@ fn example_run_commands_match_their_required_features() {
         );
     }
 }
+
+/// CI fuzzes the targets its matrix names. A target missing there is one nobody
+/// runs, and a stale name fails the fuzz job.
+#[test]
+fn ci_fuzzes_every_target() {
+    let mut on_disk: Vec<String> = std::fs::read_dir(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fuzz/fuzz_targets"),
+    )
+    .expect("fuzz targets")
+    .map(|e| e.expect("entry").path())
+    .filter(|p| p.extension().is_some_and(|x| x == "rs"))
+    .map(|p| p.file_stem().unwrap().to_string_lossy().into_owned())
+    .collect();
+    on_disk.sort();
+
+    let ci = read(".github/workflows/ci.yml");
+    let mut in_ci: Vec<String> = ci
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("- fuzz_"))
+        .map(|name| format!("fuzz_{name}"))
+        .collect();
+    in_ci.sort();
+
+    assert_eq!(in_ci, on_disk, "the fuzz matrix in ci.yml is out of date");
+}

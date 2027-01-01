@@ -32,8 +32,8 @@
 //! - §8.1, MaLo-ID base `4137355924` → check digit `1` (full ID `41373559241`)
 //! - §8.2, base `A113735592` → check digit `5` (full ID `A1137355925`)
 
-use super::char_at;
-use crate::error::{IdentifierError, LengthExpectation};
+use super::ascii::Ascii;
+use crate::error::IdentifierError;
 
 // ─── Core algorithm ──────────────────────────────────────────────────────────
 
@@ -74,169 +74,64 @@ pub(super) fn bdew_check_digit(base: &[u8]) -> u8 {
     ((10 - ((odd + even * 2) % 10)) % 10) as u8
 }
 
-// ─── §8.1 — numeric identifiers (MaLo-ID, BDEW/DVGW-Codenummer) ──────────────
+// ─── §8.1: numeric identifiers ───────────────────────────────────────────────
 
-/// Validates a purely numeric identifier of `len` characters whose final digit is
-/// the §8.1 check digit.
-///
-/// `min_first` constrains the first digit (the Vergabestelle): MaLo-IDs require
-/// `1`–`9` per §3.2, whereas 13-digit Marktpartner-IDs permit a leading `0`.
-pub(super) fn validate_numeric_id(
-    s: &str,
-    len: usize,
-    min_first: u8,
-) -> Result<(), IdentifierError> {
-    if s.len() != len {
-        return Err(IdentifierError::InvalidLength {
-            expected: LengthExpectation::Exact(len),
-            actual: s.len(),
-        });
-    }
-    let bytes = s.as_bytes();
-    for (i, &b) in bytes.iter().enumerate() {
-        if !b.is_ascii_digit() {
-            return Err(IdentifierError::InvalidCharacter {
-                position: i,
-                character: char_at(s, i),
-            });
-        }
-    }
-    if bytes[0] - b'0' < min_first {
+/// Reads a numeric identifier whose last digit is the §8.1 check digit.
+pub(super) fn numeric_id<const N: usize>(s: &str) -> Result<Ascii<N>, IdentifierError> {
+    let id = Ascii::exact(s)?;
+    id.require(0, |b| b.is_ascii_digit())?;
+    verify(id)
+}
+
+/// Appends the §8.1 check digit to a numeric base.
+pub(super) fn numeric_from_base<const N: usize>(base: &str) -> Result<Ascii<N>, IdentifierError> {
+    let id = Ascii::base(base)?;
+    id.require(0, |b| b.is_ascii_digit())?;
+    Ok(complete(id))
+}
+
+// ─── §8.2: alphanumeric identifiers ──────────────────────────────────────────
+
+/// Reads an 11-character §8.2 identifier: the Codetyp `prefix`, `[A-Z0-9]` up to
+/// position 10, and the check digit.
+pub(super) fn ascii_id(s: &str, prefix: &str) -> Result<Ascii<11>, IdentifierError> {
+    let id = Ascii::exact(s)?;
+    check_body(&id, prefix)?;
+    id.require(10, |b| b.is_ascii_digit())?;
+    verify(id)
+}
+
+/// Appends the §8.2 check digit to a 10-character base.
+pub(super) fn ascii_from_base(base: &str, prefix: &str) -> Result<Ascii<11>, IdentifierError> {
+    let id = Ascii::base(base)?;
+    check_body(&id, prefix)?;
+    Ok(complete(id))
+}
+
+fn check_body(id: &Ascii<11>, prefix: &str) -> Result<(), IdentifierError> {
+    if !id.as_str().starts_with(prefix) {
         return Err(IdentifierError::InvalidFormat {
             description: format!(
-                "first digit (Vergabestelle) must be {}-9, got '{}'",
-                min_first, bytes[0] as char,
+                "must start with Codetyp \"{prefix}\", got \"{}\"",
+                &id.as_str()[..prefix.len()],
             )
             .into(),
         });
     }
-    let (base, check) = bytes.split_at(len - 1);
-    if check[0] - b'0' != bdew_check_digit(base) {
+    id.require(0, |b| b.is_ascii_uppercase() || b.is_ascii_digit())
+}
+
+fn verify<const N: usize>(id: Ascii<N>) -> Result<Ascii<N>, IdentifierError> {
+    let (base, check) = id.as_bytes().split_at(N - 1);
+    if check != [b'0' + bdew_check_digit(base)] {
         return Err(IdentifierError::InvalidChecksum);
     }
-    Ok(())
+    Ok(id)
 }
 
-/// Appends the §8.1 check digit to a numeric base of `len - 1` digits, returning
-/// the complete `len`-character identifier.
-pub(super) fn compute_numeric_id_from_base(
-    base: &str,
-    len: usize,
-    min_first: u8,
-) -> Result<String, IdentifierError> {
-    let base_len = len - 1;
-    if base.len() != base_len {
-        return Err(IdentifierError::InvalidLength {
-            expected: LengthExpectation::Exact(base_len),
-            actual: base.len(),
-        });
-    }
-    let bytes = base.as_bytes();
-    for (i, &b) in bytes.iter().enumerate() {
-        if !b.is_ascii_digit() {
-            return Err(IdentifierError::InvalidCharacter {
-                position: i,
-                character: char_at(base, i),
-            });
-        }
-    }
-    if bytes[0] - b'0' < min_first {
-        return Err(IdentifierError::InvalidFormat {
-            description: format!(
-                "first digit (Vergabestelle) must be {}-9, got '{}'",
-                min_first, bytes[0] as char,
-            )
-            .into(),
-        });
-    }
-    let mut out = String::with_capacity(len);
-    out.push_str(base);
-    out.push(char::from(b'0' + bdew_check_digit(bytes)));
-    Ok(out)
-}
-
-// ─── §8.2 — alphanumeric identifiers (NeLo, NeBe, Ressourcen, Paket) ─────────
-
-/// Checks the fixed Codetyp `prefix` and the `[A-Z0-9]` body of a 10-character
-/// §8.2 base. Shared by the validating and constructing entry points.
-fn check_ascii_base(base: &str, prefix: &[u8]) -> Result<(), IdentifierError> {
-    let bytes = base.as_bytes();
-    if !bytes.starts_with(prefix) {
-        return Err(IdentifierError::InvalidFormat {
-            description: format!(
-                "identifier must start with Codetyp \"{}\", got \"{}\"",
-                std::str::from_utf8(prefix).unwrap_or("?"),
-                base.chars().take(prefix.len()).collect::<String>(),
-            )
-            .into(),
-        });
-    }
-    for (i, &b) in bytes.iter().enumerate().skip(prefix.len()) {
-        if !b.is_ascii_uppercase() && !b.is_ascii_digit() {
-            return Err(IdentifierError::InvalidCharacter {
-                position: i,
-                character: char_at(base, i),
-            });
-        }
-    }
-    Ok(())
-}
-
-/// Validates an 11-character alphanumeric BDEW identifier using the §8.2
-/// ASCII-Verfahren.
-///
-/// Constraints:
-/// - Length exactly 11.
-/// - `s` starts with the fixed Codetyp `prefix` (one byte for NeLo/NeBe/Ressourcen,
-///   two bytes `b"P9"` for the Paket-ID).
-/// - The remaining base characters up to position 10 are `[A-Z0-9]`.
-/// - `s[10]` is a decimal digit matching the check digit for `s[..10]`.
-pub(super) fn validate_ascii_id(s: &str, prefix: &[u8]) -> Result<(), IdentifierError> {
-    if s.len() != 11 {
-        return Err(IdentifierError::InvalidLength {
-            expected: LengthExpectation::Exact(11),
-            actual: s.len(),
-        });
-    }
-    // Guarantees every byte index below is a character boundary, so the `&s[..10]`
-    // slice and the per-position error reporting can never split a code point.
-    if let Some((i, c)) = s.char_indices().find(|(_, c)| !c.is_ascii()) {
-        return Err(IdentifierError::InvalidCharacter {
-            position: i,
-            character: c,
-        });
-    }
-    let bytes = s.as_bytes();
-    check_ascii_base(&s[..10], prefix)?;
-    if !bytes[10].is_ascii_digit() {
-        return Err(IdentifierError::InvalidCharacter {
-            position: 10,
-            character: char_at(s, 10),
-        });
-    }
-    if bytes[10] - b'0' != bdew_check_digit(&bytes[..10]) {
-        return Err(IdentifierError::InvalidChecksum);
-    }
-    Ok(())
-}
-
-/// Appends the §8.2 check digit to a 10-character base, returning the complete
-/// 11-character identifier.
-pub(super) fn compute_ascii_id_from_base(
-    base: &str,
-    prefix: &[u8],
-) -> Result<String, IdentifierError> {
-    if base.len() != 10 {
-        return Err(IdentifierError::InvalidLength {
-            expected: LengthExpectation::Exact(10),
-            actual: base.len(),
-        });
-    }
-    check_ascii_base(base, prefix)?;
-    let mut out = String::with_capacity(11);
-    out.push_str(base);
-    out.push(char::from(b'0' + bdew_check_digit(base.as_bytes())));
-    Ok(out)
+fn complete<const N: usize>(mut base: Ascii<N>) -> Ascii<N> {
+    base.push(b'0' + bdew_check_digit(base.as_bytes()));
+    base
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -270,33 +165,5 @@ mod tests {
     #[test]
     fn multiple_of_ten_yields_zero() {
         assert_eq!(bdew_check_digit(b"0000000000"), 0);
-    }
-
-    /// §8.1 and §8.2 are the same arithmetic — a numeric base must produce the
-    /// same digit through either entry point.
-    #[test]
-    fn numeric_and_ascii_paths_agree() {
-        let full = compute_numeric_id_from_base("4137355924", 11, 1).unwrap();
-        assert_eq!(full, "41373559241");
-        assert_eq!(bdew_check_digit(b"4137355924"), 1);
-    }
-
-    #[test]
-    fn numeric_id_rejects_leading_zero_when_required() {
-        // MaLo-ID: first digit must be 1-9 (§3.2).
-        let err = validate_numeric_id("01234567890", 11, 1).unwrap_err();
-        assert!(matches!(err, IdentifierError::InvalidFormat { .. }));
-        // Marktpartner-ID permits a leading zero.
-        assert!(matches!(
-            validate_numeric_id("0123456789012", 13, 0),
-            Err(IdentifierError::InvalidChecksum) | Ok(())
-        ));
-    }
-
-    #[test]
-    fn non_ascii_error_reports_full_char() {
-        // 'ä' is multi-byte; the error must not panic on a non-boundary slice.
-        let err = validate_numeric_id("4137355924ä", 11, 1);
-        assert!(err.is_err());
     }
 }

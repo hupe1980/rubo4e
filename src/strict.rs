@@ -1,52 +1,72 @@
 //! Strict-decoding support for BO4E payloads.
 //!
-//! Every BO4E enum carries an `Unknown` forward-compatibility catch-all, so the
-//! lenient `serde` deserialization path never fails on an unrecognized wire value
-//! — it maps to `Unknown`. That is the right default for forward-compatibility,
-//! but the wrong default at an **ingest boundary** that must reject typos, legacy
-//! codes, or values from a newer schema.
-//!
-//! The [`crate::Bo4eStrict`] trait — implemented by every generated BO,
-//! COM, enum, and by `AnyBo` — walks a value **recursively** and reports the
-//! JSON-path of every enum field that decoded to `Unknown`. This turns the MaKo
-//! "round-trip as validation" pattern into an actually-strict one:
+//! Reading keeps an enum value the schema does not define as `Unknown`, so that
+//! a document from a newer sender survives. [`Bo4eStrict`](crate::Bo4eStrict)
+//! finds every such value, for a boundary that has to refuse them:
 //!
 //! ```
 //! # #[cfg(feature = "json")] {
-//! use rubo4e::{Bo4eStrict, current::Messlokation};
+//! use rubo4e::{current::Messlokation, json::Bo4eJsonExt, Bo4eStrict};
 //!
-//! // `sparte` carries a value this schema version does not define.
-//! let body = r#"{"messlokationsId":"DE0123456789012345678901234567890","sparte":"PLASMA"}"#;
-//! let melo: Messlokation = serde_json::from_str(body).unwrap();  // lenient decode
-//!
-//! // One call finds it, wherever it sits in the tree:
-//! let err = melo.ensure_known_enums().unwrap_err();
-//! assert_eq!(err.paths, ["sparte"]);
+//! let melo = Messlokation::from_json(r#"{"sparte":"PLASMA"}"#).unwrap();
+//! let error = melo.ensure_known_enums().unwrap_err();
+//! assert_eq!(error.paths(), ["sparte"]);
+//! assert_eq!(error.found[0].value, "PLASMA");
 //! # }
 //! ```
 //!
-//! One call replaces the hand-written `field == T::Unknown` checks scattered across
-//! every handler.
+//! To refuse them while reading, set
+//! [`JsonOptions::deny_unknown_values`](crate::json::JsonOptions::deny_unknown_values).
 
-/// The set of JSON-paths at which a payload holds an out-of-schema (`Unknown`)
-/// enum value, produced by [`Bo4eStrict::ensure_known_enums`](crate::Bo4eStrict::ensure_known_enums).
-///
-/// Paths are dotted, with array indices in brackets, relative to the value that
-/// was checked — e.g. `zaehler[0].zaehlertyp` or `bilanzierung.aggregationsverantwortung`.
+/// One value the schema does not define, and where it sits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnknownEnumValue {
+    /// The field, for example `zaehler[0].zaehlertyp`. `_typ` for a document or
+    /// component that states another type than the one it was read as.
+    pub path: String,
+    /// The value as the sender wrote it.
+    pub value: String,
+}
+
+impl UnknownEnumValue {
+    /// Records `value` at `path`.
+    #[must_use]
+    pub fn new(path: &str, value: &str) -> Self {
+        Self {
+            path: path.to_owned(),
+            value: value.to_owned(),
+        }
+    }
+}
+
+/// The values of a document that the schema does not define, reported by
+/// [`Bo4eStrict::ensure_known_enums`](crate::Bo4eStrict::ensure_known_enums).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StrictError {
-    /// JSON-paths of every field that holds the `Unknown` catch-all.
-    pub paths: Vec<String>,
+    /// Every such value, in field order.
+    pub found: Vec<UnknownEnumValue>,
+}
+
+impl StrictError {
+    /// The fields that hold them.
+    #[must_use]
+    pub fn paths(&self) -> Vec<&str> {
+        self.found.iter().map(|f| f.path.as_str()).collect()
+    }
 }
 
 impl std::fmt::Display for StrictError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{} enum field(s) hold out-of-schema (Unknown) values: {}",
-            self.paths.len(),
-            self.paths.join(", ")
-        )
+            "{} value(s) are not defined by this BO4E schema version: ",
+            self.found.len()
+        )?;
+        for (i, found) in self.found.iter().enumerate() {
+            let separator = if i == 0 { "" } else { ", " };
+            write!(f, "{separator}{} = {:?}", found.path, found.value)?;
+        }
+        Ok(())
     }
 }
 

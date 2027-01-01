@@ -30,7 +30,63 @@
 //! All seven use the same check-digit procedure (§8.2), implemented once in
 //! [`crate::identifiers::checksum`].
 
-bdew_ascii_identifier! {
+use super::checksum::{ascii_from_base, ascii_id};
+use crate::error::IdentifierError;
+
+macro_rules! resource_id {
+    (
+        $(#[$meta:meta])*
+        $ty:ident,
+        prefix = $prefix:literal,
+        schema = $schema:ident,
+        expecting = $expecting:literal,
+        example = ($base:literal, $full:literal) $(,)?
+    ) => {
+        identifier! {
+            $(#[$meta])*
+            ///
+            /// ```
+            #[doc = concat!("use rubo4e::identifiers::", stringify!($ty), ";")]
+            ///
+            #[doc = concat!("let id = ", stringify!($ty), "::new(\"", $full, "\").unwrap();")]
+            /// // The check digit can be computed:
+            #[doc = concat!("assert_eq!(", stringify!($ty), "::from_base(\"", $base, "\").unwrap(), id);")]
+            /// ```
+            $ty(11),
+            schema = $schema,
+            expecting = $expecting,
+        }
+
+        impl $ty {
+            /// The fixed first characters of this identifier.
+            pub const CODETYP: &'static str = $prefix;
+
+            /// Reads the identifier and verifies its check digit.
+            ///
+            /// # Errors
+            /// - [`IdentifierError::InvalidLength`] if `s` is not 11 characters long.
+            /// - [`IdentifierError::InvalidFormat`] if `s` does not start with
+            ///   [`CODETYP`](Self::CODETYP).
+            /// - [`IdentifierError::InvalidCharacter`] if a character is not `[A-Z0-9]`,
+            ///   or the last one is not a digit.
+            /// - [`IdentifierError::InvalidChecksum`] if the check digit does not match.
+            pub fn new(s: &str) -> Result<Self, IdentifierError> {
+                Ok(Self(ascii_id(s, $prefix)?))
+            }
+
+            /// Builds the identifier from its first 10 characters by appending the
+            /// check digit.
+            ///
+            /// # Errors
+            /// As [`new`](Self::new), for 10 characters and without the checksum.
+            pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
+                Ok(Self(ascii_from_base(base, $prefix)?))
+            }
+        }
+    };
+}
+
+resource_id! {
     /// Netzlokations-ID (NeLo-ID) — identifies a *Netzlokation* (grid location).
     ///
     /// Introduced by BNetzA-Festlegung **BK6-22-128**; issued by Energie Codes und
@@ -43,16 +99,13 @@ bdew_ascii_identifier! {
     /// a NeLo-ID. EIC codes appear on `Marktlokation.marktgebiet`; NeLo-IDs identify
     /// the grid location itself.
     NeloId,
-    prefix    = b"E",
-    schema    = "crate::schema_helpers::nelo_id_schema",
-    schema_meta = crate::identifiers::schema::NELO_ID,
-    pattern   = r"^E[A-Z0-9]{9}[0-9]$",
+    prefix = "E",
+    schema = NELO_ID,
     expecting = "an 11-character BDEW Netzlokations-ID (Codetyp 'E')",
-    example   = ("E000000001", "E0000000019"),
-    check_fn  = check_nelo_id,
+    example = ("E000000001", "E0000000019"),
 }
 
-bdew_ascii_identifier! {
+resource_id! {
     /// Netzbereich-ID (NeBe-ID) — identifies a *Netzbereich* (grid area).
     ///
     /// Introduced by BNetzA-Festlegungen **BK6-22-300** and **BK8-22/010-A**; issued
@@ -60,47 +113,38 @@ bdew_ascii_identifier! {
     /// (steuerbare Verbrauchseinrichtungen) under §14a EnWG. Electricity only.
     /// Defined in BDEW "Identifikatoren in der Marktkommunikation" v1.2, §5.
     NebeId,
-    prefix    = b"F",
-    schema    = "crate::schema_helpers::nebe_id_schema",
-    schema_meta = crate::identifiers::schema::NEBE_ID,
-    pattern   = r"^F[A-Z0-9]{9}[0-9]$",
+    prefix = "F",
+    schema = NEBE_ID,
     expecting = "an 11-character BDEW Netzbereich-ID (Codetyp 'F')",
-    example   = ("F000000001", "F0000000018"),
-    check_fn  = check_nebe_id,
+    example = ("F000000001", "F0000000018"),
 }
 
-bdew_ascii_identifier! {
+resource_id! {
     /// Cluster-Ressource-ID (CR-ID) — identifies a *Cluster Ressource* in Redispatch 2.0.
     ///
     /// A Cluster Ressource bundles several technical resources for grid-operator
     /// coordination. Defined in BDEW "Identifikatoren in der Marktkommunikation"
     /// v1.2, §6.5 and §6.6.
     CrId,
-    prefix    = b"A",
-    schema    = "crate::schema_helpers::cr_id_schema",
-    schema_meta = crate::identifiers::schema::CR_ID,
-    pattern   = r"^A[A-Z0-9]{9}[0-9]$",
+    prefix = "A",
+    schema = CR_ID,
     expecting = "an 11-character BDEW Cluster-Ressource-ID (Codetyp 'A')",
-    example   = ("A000000001", "A0000000013"),
-    check_fn  = check_cr_id,
+    example = ("A000000001", "A0000000013"),
 }
 
-bdew_ascii_identifier! {
+resource_id! {
     /// Steuergruppen-ID (SG-ID) — identifies a *Steuergruppe* in Redispatch 2.0.
     ///
     /// A Steuergruppe bundles steuerbare Ressourcen that are dispatched together.
     /// Defined in BDEW "Identifikatoren in der Marktkommunikation" v1.2, §6.4 and §6.6.
     SgId,
-    prefix    = b"B",
-    schema    = "crate::schema_helpers::sg_id_schema",
-    schema_meta = crate::identifiers::schema::SG_ID,
-    pattern   = r"^B[A-Z0-9]{9}[0-9]$",
+    prefix = "B",
+    schema = SG_ID,
     expecting = "an 11-character BDEW Steuergruppen-ID (Codetyp 'B')",
-    example   = ("B000000001", "B0000000012"),
-    check_fn  = check_sg_id,
+    example = ("B000000001", "B0000000012"),
 }
 
-bdew_ascii_identifier! {
+resource_id! {
     /// Steuerbare-Ressource-ID (SR-ID) — identifies a *Steuerbare Ressource* in
     /// Redispatch 2.0.
     ///
@@ -108,16 +152,13 @@ bdew_ascii_identifier! {
     /// fixed for its lifetime, even when the Einsatzverantwortlicher changes.
     /// Defined in BDEW "Identifikatoren in der Marktkommunikation" v1.2, §6.3 and §6.6.
     SrId,
-    prefix    = b"C",
-    schema    = "crate::schema_helpers::sr_id_schema",
-    schema_meta = crate::identifiers::schema::SR_ID,
-    pattern   = r"^C[A-Z0-9]{9}[0-9]$",
+    prefix = "C",
+    schema = SR_ID,
     expecting = "an 11-character BDEW Steuerbare-Ressource-ID (Codetyp 'C')",
-    example   = ("C000000001", "C0000000011"),
-    check_fn  = check_sr_id,
+    example = ("C000000001", "C0000000011"),
 }
 
-bdew_ascii_identifier! {
+resource_id! {
     /// Technische-Ressource-ID (TR-ID) — identifies a *Technische Ressource* in
     /// Redispatch 2.0 (a physical generation or consumption unit).
     ///
@@ -126,16 +167,13 @@ bdew_ascii_identifier! {
     /// einer Technischen Ressource). Defined in BDEW "Identifikatoren in der
     /// Marktkommunikation" v1.2, §6.2 and §6.6.
     TrId,
-    prefix    = b"D",
-    schema    = "crate::schema_helpers::tr_id_schema",
-    schema_meta = crate::identifiers::schema::TR_ID,
-    pattern   = r"^D[A-Z0-9]{9}[0-9]$",
+    prefix = "D",
+    schema = TR_ID,
     expecting = "an 11-character BDEW Technische-Ressource-ID (Codetyp 'D')",
-    example   = ("D000000001", "D0000000010"),
-    check_fn  = check_tr_id,
+    example = ("D000000001", "D0000000010"),
 }
 
-bdew_ascii_identifier! {
+resource_id! {
     /// Paket-ID — identifies the set of locations affected by a
     /// *Netzbetreiberwechsel* (change of grid operator).
     ///
@@ -145,13 +183,10 @@ bdew_ascii_identifier! {
     ///
     /// Defined in BDEW "Identifikatoren in der Marktkommunikation" v1.2, §7.
     PaketId,
-    prefix    = b"P9",
-    schema    = "crate::schema_helpers::paket_id_schema",
-    schema_meta = crate::identifiers::schema::PAKET_ID,
-    pattern   = r"^P9[A-Z0-9]{8}[0-9]$",
+    prefix = "P9",
+    schema = PAKET_ID,
     expecting = "an 11-character BDEW Paket-ID (Codetyp 'P9')",
-    example   = ("P900000001", "P9000000010"),
-    check_fn  = check_paket_id,
+    example = ("P900000001", "P9000000010"),
 }
 
 #[cfg(test)]
@@ -193,7 +228,7 @@ mod tests {
             ($ty:ident, $codetyp:literal, $base:literal) => {
                 let id = $ty::from_base($base).expect("base is valid");
                 assert_eq!(id.as_ref().len(), 11);
-                assert_eq!(id.base(), $base);
+                assert_eq!(&id[..10], $base);
                 // `new` re-verifies the check digit that `from_base` computed.
                 assert_eq!($ty::new(id.as_ref()).unwrap(), id);
                 // Display / FromStr round-trip.
@@ -208,9 +243,9 @@ mod tests {
         macro_rules! check {
             ($ty:ident, $codetyp:literal, $base:literal) => {
                 let id = $ty::from_base($base).unwrap();
-                let correct = id.as_ref().as_bytes()[10] - b'0';
+                let correct = id.as_bytes()[10] - b'0';
                 let wrong = (correct + 1) % 10;
-                let mutated = format!("{}{}", id.base(), wrong);
+                let mutated = format!("{}{}", &id[..10], wrong);
                 assert!(
                     matches!($ty::new(&mutated), Err(IdentifierError::InvalidChecksum)),
                     concat!(stringify!($ty), ": mutated check digit must be rejected"),

@@ -15,21 +15,10 @@
 //!    "Codenummer des Netzbetreibers" — not a field the schema calls merely *a
 //!    code*. A newtype that rejects a value takes the enclosing object down with
 //!    it; a missing one costs the caller one `EicCode::try_from(&s)`.
-//! 4. **Weigh the blast radius even when rule 3 is satisfied.** `Zahlungsinformation`
-//!    hangs off `Rechnung` and nothing else, so typing its `iban` as the
-//!    checksum-verified [`Iban`] would make a masked IBAN — `DE89 **** **** 3000`,
-//!    routine on an invoice — destroy the entire `Rechnung`: line items, amounts,
-//!    periods and all. The same goes for `bic`. Both types exist and are worth
-//!    using; `Zahlungsinformation::iban_checked()` runs the check on demand
-//!    without putting the invoice at risk.
-//!
-//!    The same reasoning keeps `Lokationszuordnung.lokationsbuendelcode` and the
-//!    five `lokationsbuendelObjektcode` fields as plain strings. Both are
-//!    13-digit BDEW codes with a §8.1 check digit, and `Lokationsbuendelcode` /
-//!    `LokationsbuendelObjektcode` verify them — but the object code sits on
-//!    `Marktlokation`, `Messlokation`, `Netzlokation`, `SteuerbareRessource` and
-//!    `TechnischeRessource`, so one mistyped code would take a whole location
-//!    down. `crate::lokationsbuendel`'s accessors check on demand.
+//! 4. **A wrong value must not cost the whole document.** A masked IBAN is routine on
+//!    an invoice, and one mistyped Lokationsbündel code would lose a whole location.
+//!    Those fields stay strings; `iban_checked()` and the accessors of
+//!    `rubo4e::lokationsbuendel` check on demand.
 //!
 //! See `site/content/docs/generator.md` for the resulting table and the fields
 //! left untyped under rules 3 and 4.

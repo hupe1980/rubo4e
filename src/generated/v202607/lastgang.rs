@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eObject, Bo4eTyped, BoTyp, Marktlokation, Menge, Mengeneinheit, Messlokation, Sparte,
     Zeitreihenwert, ZusatzAttribut,
@@ -15,6 +17,14 @@ use super::{
 ///
 /// > **Note:** [Lastgang JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Lastgang.json)
 pub struct Lastgang {
+    /// BO4E type discriminant — always `BoTyp::Lastgang` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Lastgang), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
     /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
     /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
     #[cfg_attr(feature = "serde", serde(rename = "_id"))]
@@ -40,21 +50,12 @@ pub struct Lastgang {
     #[cfg_attr(feature = "serde", serde(rename = "obisKennzahl"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub obis_kennzahl: Option<crate::identifiers::ObisCode>,
     /// Angabe, ob es sich um einen Gas- oder Stromlastgang handelt
     #[cfg_attr(feature = "serde", serde(rename = "sparte"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub sparte: Option<Sparte>,
-    /// BO4E type discriminant — always `BoTyp::Lastgang` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Lastgang), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
     /// Versionsnummer des Lastgangs
     #[cfg_attr(feature = "serde", serde(rename = "version"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -67,8 +68,9 @@ pub struct Lastgang {
     #[cfg_attr(feature = "validate", garde(dive))]
     pub werte: Option<Vec<Zeitreihenwert>>,
     #[cfg_attr(feature = "serde", serde(rename = "zeitIntervallLaenge"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
-    pub zeit_intervall_laenge: Menge,
+    pub zeit_intervall_laenge: Option<Menge>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -86,27 +88,19 @@ pub struct Lastgang {
     #[doc(hidden)]
     pub _additional: crate::LimitedExtensionMap,
 }
-impl Lastgang {
-    /// Creates a `Lastgang` from the one field the BO4E schema marks `required`,
-    /// defaulting every other field.
-    ///
-    /// `Lastgang` has no [`Default`]: `zeit_intervall_laenge` is required, and its
-    /// type need not implement `Default` — so this is the
-    /// `..Default::default()` stand-in.
-    /// `_typ` is stamped exactly as elsewhere.
-    #[must_use]
-    pub fn new(zeit_intervall_laenge: Menge) -> Self {
+impl Default for Lastgang {
+    fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Lastgang),
             id: Default::default(),
             marktlokation: Default::default(),
             messgroesse: Default::default(),
             messlokation: Default::default(),
             obis_kennzahl: Default::default(),
             sparte: Default::default(),
-            typ: Some(BoTyp::Lastgang),
             version: Default::default(),
             werte: Default::default(),
-            zeit_intervall_laenge,
+            zeit_intervall_laenge: Default::default(),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -123,18 +117,37 @@ impl crate::bo4e_typed_sealed::Sealed for Lastgang {}
 impl Bo4eObject for Lastgang {}
 impl crate::bo4e_object_sealed::Sealed for Lastgang {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Lastgang {}
+impl crate::json::sealed::Sealed for Lastgang {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Lastgang {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Lastgang {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_id",
+        "marktlokation",
+        "messgroesse",
+        "messlokation",
+        "obisKennzahl",
+        "sparte",
+        "version",
+        "werte",
+        "zeitIntervallLaenge",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -147,7 +160,13 @@ impl std::fmt::Display for Lastgang {
     }
 }
 impl crate::Bo4eStrict for Lastgang {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.marktlokation {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
@@ -186,11 +205,13 @@ impl crate::Bo4eStrict for Lastgang {
                 );
             }
         }
-        crate::Bo4eStrict::collect_unknown_enums(
-            &self.zeit_intervall_laenge,
-            &crate::strict::field_path(path, "zeitIntervallLaenge"),
-            out,
-        );
+        if let Some(v) = &self.zeit_intervall_laenge {
+            crate::Bo4eStrict::collect_unknown_enums(
+                v,
+                &crate::strict::field_path(path, "zeitIntervallLaenge"),
+                out,
+            );
+        }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
@@ -206,10 +227,8 @@ impl crate::Bo4eStrict for Lastgang {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Lastgang {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.marktlokation {
             crate::json::Bo4eExtensions::collect_extension_paths(
@@ -235,11 +254,13 @@ impl crate::json::Bo4eExtensions for Lastgang {
                 );
             }
         }
-        crate::json::Bo4eExtensions::collect_extension_paths(
-            &self.zeit_intervall_laenge,
-            &crate::strict::field_path(path, "zeitIntervallLaenge"),
-            out,
-        );
+        if let Some(v) = &self.zeit_intervall_laenge {
+            crate::json::Bo4eExtensions::collect_extension_paths(
+                v,
+                &crate::strict::field_path(path, "zeitIntervallLaenge"),
+                out,
+            );
+        }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");
             for (i, item) in items.iter().enumerate() {

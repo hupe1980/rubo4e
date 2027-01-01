@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 /// AST types produced by the parser and consumed by the emitter.
 pub mod ast;
 /// Code emitter: AST → Rust source.

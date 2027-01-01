@@ -10,6 +10,127 @@ also carries a **Schema deltas** section (see [Versioning](https://hupe1980.gith
 so downstream guards (SQL `CHECK` lists, variant-count assertions, coverage
 tests) can be updated deliberately instead of discovering drift at runtime.
 
+## [0.17.0] — 2027-01-01
+
+Documents and numbers that were silently changed are now kept or refused, and the
+API is smaller. Most breaking changes are compile errors. Those that change what a
+program does without one are marked **silent**.
+
+### Security
+
+- `.validate()`, and decoding a `Validated<T>`, panicked on amounts near the end
+  of the `Decimal` range. A counterparty's invoice could bring a process down.
+  Such an amount is now a validation failure.
+- The limits for untrusted JSON could be bypassed with empty containers, with
+  `ZusatzAttribut.wert`, and with unknown documents in `AnyBo`. They now count
+  every container of the document, before anything is decoded.
+- `#![forbid(unsafe_code)]` (was `deny`), and a `SECURITY.md`.
+
+### JSON *(breaking)*
+
+- `Bo4eJsonExt` has one reader and two writers: `from_json` (text or bytes),
+  `from_json_with(&JsonOptions)`, `from_json_value`, `to_json` and
+  `to_json_canonical`. They replace the `*_german*`, `*_hardened*`, `*_bytes` and
+  `*_value` methods and `JsonParseLimits`.
+- `from_json` limits size (16 MiB), depth (128) and containers (100 000). Change
+  them with `JsonOptions`, which can also refuse unknown fields and values.
+- `JsonError` names the field (`kostenbloecke[0].kostenpositionen[2].einzelpreis`),
+  line and column.
+- **silent** A `_typ` that names another type is an error, also in `from_json_value`.
+  Plain `serde_json` stays lenient.
+- **silent** An unknown enum value is kept: `Unknown` became `Unknown(value)` and is
+  written back as it was read. It used to be rewritten to `"UNKNOWN"`, which no
+  other implementation accepts. Enums are therefore no longer `Copy`.
+- Canonical output no longer escapes keys twice, and takes a fraction of the time.
+- **silent** Duplicate fields are refused by `AnyBo` and in extension data, as they were by
+  every concrete type. `AnyBo` refuses anything that is not an object.
+- `Bo4eStrict::unknown_enum_paths` is removed; `ensure_known_enums` returns a
+  `StrictError` with every value and path.
+- Extension data is private. `extension_data` reads it, `set_extension` and
+  `remove_extension` change it; a key the type already has is refused.
+- **silent** Decimals that are out of range, or so small that they would round to zero,
+  are refused. Fractional numbers also decode when another crate enables
+  `serde_json/arbitrary_precision`.
+- **silent** `Adresse.landescode` reads as `DE` when it is missing, the default the
+  schema states, and an explicit `null` is kept.
+
+### Generated types *(breaking)*
+
+- Every field is an `Option`, because the schema allows `null` everywhere. This
+  changes the required fields of `Lastgang`, `Tarif` and a few others. They
+  implement `Default`, and the key is still written when it is empty.
+- The published JSON Schema no longer lists `"UNKNOWN"` as an enum value.
+
+### Time series *(breaking)*
+
+- `Bo4eTimeSeries::total` and `total_over` replace `total_energy`, `integrate` and
+  `Bo4eIntervals`. A total is complete, or an error that says why: a gap, an
+  overlap, an unusable reading, or mixed units. It used to add up what was there.
+  Energy from power is no longer rounded per interval.
+- **silent** One-day and one-month intervals follow German legal time, so the days of 23 and
+  25 hours audit as complete. `german_midnight` and `gas_day_start` are public.
+- `Zaehlwerk::consumption` takes a register overflow only where the reading says
+  so. A reading that fell was taken for one, which turned a small
+  correction into an enormous consumption.
+- **silent** `from_intervals` refuses mixed units and registers.
+
+### Identifiers *(breaking)*
+
+- Every identifier is `Copy`, stored inline, and never allocates.
+- Removed `TranchennummerId` and `AkivId`: no published document defines either. A
+  tranche is identified by a MaLo-ID.
+- **silent** `Iban` checks the national structure of 89 countries and refuses the check digits
+  `00`, `01` and `99`. `Bic` accepts digits in the party prefix, as ISO 9362 does.
+- **silent** `EicCode` refuses `-` in the two characters of the issuing office.
+- **silent** `ObisCode` keeps `&` apart from `*`: it marks a value reset by hand.
+- One name per operation: `from_base` (was also `from_prefix`, `new_from_prefix`),
+  `to_grouped_string` (was `grouped`), `MarktpartnerId::authority()` (was also
+  `is_bdew`, `is_dvgw`, `is_gln`, `nad_agency_code`). `marktpartner_id_as_i64`
+  is removed, because an integer has lost the leading zeros.
+- **silent** The bundle audit reports `AnzahlUngleich` when two object codes the codelist
+  requires equally often are not.
+
+### Validation *(breaking)*
+
+Every change to a rule here is **silent**.
+
+- Price times quantity uses the units. `5.8200 ct/kWh × 3,660 kWh =
+  213.01 €`, the schema's own example, was rejected, and an amount 100 times too
+  large passed. A price without `einheit` is no longer checked.
+- A `Zeitraum` of two instants is ordered by instant. It was also ordered by
+  date, which rejected valid periods whose offsets differ.
+- Totals are compared at the precision they state, as line totals were.
+- Equal start and end values pass for every pair of dates or instants.
+- The order of `bilanzierungsbeginn` and `bilanzierungsende` is no longer a
+  conformance rule, because BO4E does not state it. It is
+  `quality::bilanzierung_dates_are_ordered`.
+- `zuZahlen` and `rabattNetto` may be in another currency than the totals; tax
+  lines may not.
+- Every defect of a `Rechnung` is reported, not only the first.
+- New rules: a Stornorechnung names the original invoice; date order on
+  `Buendelvertrag`, `Vertragsteil`, `Kostenposition` and `Fremdkostenposition`;
+  price times quantity on `Fremdkostenposition`, `Angebotsposition` and
+  `Rechnungsposition`; the sums of `Kostenblock`, `Fremdkostenblock` and
+  `Fremdkosten`; unique `_id`s within a `Tarifpreiszeitscheibe`.
+- New quality rules `rechnung_netto_matches_positions` and
+  `rechnung_steuer_matches_positions`.
+- `validate_rechnung_arithmetic`, `validate_kostenposition_arithmetic` and
+  `validate_bilanzierung_dates` are replaced by one function per rule.
+
+### Helpers *(breaking)*
+
+- `WertExt::wert()` reads the amount of an optional `Betrag`, `Menge` or `Preis`
+  and replaces the `*_decimal()` accessors.
+- `Zeitraum::duration` is `dauer_parsed`.
+- **silent** `vorauszahlungen_summe()` is `None` unless every prepayment has an amount.
+- `Menge::convert_to` works for a unit and itself, and among `MONAT`, `QUARTAL`,
+  `HALBJAHR` and `JAHR`.
+- `time_serde`, `decimal_serde` and `schema_helpers` are private.
+
+### Schema deltas
+
+- Schema version unchanged: **v202607.1.0**. No enum membership or codelist changes.
+
 ## [0.16.0] — 2026-12-15
 
 Balance-group identifiers now match the German market.

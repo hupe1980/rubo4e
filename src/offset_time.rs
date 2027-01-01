@@ -57,6 +57,9 @@ pub enum OffsetTimeError {
 ///
 /// [`OffsetTimeError`] naming whichever half did not parse.
 pub fn parse(s: &str) -> Result<(Time, Option<UtcOffset>), OffsetTimeError> {
+    if let Some(common) = parse_common(s.as_bytes()) {
+        return Ok(common);
+    }
     let s = s.trim();
 
     // The offset starts at the first `Z`, or at a `+`/`-` after the time — never
@@ -86,6 +89,29 @@ pub fn parse(s: &str) -> Result<(Time, Option<UtcOffset>), OffsetTimeError> {
     };
 
     Ok((time, offset))
+}
+
+/// `HH:MM:SS` with `Z` or `±HH:MM`, the form every implementation writes. A year
+/// of quarter-hours holds 70 080 of them.
+fn parse_common(b: &[u8]) -> Option<(Time, Option<UtcOffset>)> {
+    let two = |i: usize| {
+        let (tens, ones) = (b[i].wrapping_sub(b'0'), b[i + 1].wrapping_sub(b'0'));
+        (tens < 10 && ones < 10).then(|| tens * 10 + ones)
+    };
+    if !matches!(b.len(), 9 | 14) || b[2] != b':' || b[5] != b':' {
+        return None;
+    }
+    let time = Time::from_hms(two(0)?, two(3)?, two(6)?).ok()?;
+    let offset = match (b[8], b.len()) {
+        (b'Z', 9) => UtcOffset::UTC,
+        (sign @ (b'+' | b'-'), 14) if b[11] == b':' => {
+            let (hours, minutes) = (two(9)?.cast_signed(), two(12)?.cast_signed());
+            let sign = if sign == b'-' { -1 } else { 1 };
+            UtcOffset::from_hms(sign * hours, sign * minutes, 0).ok()?
+        }
+        _ => return None,
+    };
+    Some((time, Some(offset)))
 }
 
 /// `HH:MM`, `HH:MM:SS`, or `HH:MM:SS.fff…`.

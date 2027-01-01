@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eObject, Bo4eTyped, BoTyp, EMobilitaetsart, Erzeugungsart, Lokationszuordnung, Menge,
     Speicherart, TechnischeRessourceNutzung, TechnischeRessourceVerbrauchsart, Waermenutzung,
@@ -15,6 +17,28 @@ use super::{
 ///
 /// > **Note:** [TechnischeRessource JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/TechnischeRessource.json)
 pub struct TechnischeRessource {
+    /// BO4E type discriminant — always `BoTyp::TechnischeRessource` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::TechnischeRessource), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Art der E-Mobilität
     #[cfg_attr(feature = "serde", serde(rename = "emobilitaetsart"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -25,12 +49,6 @@ pub struct TechnischeRessource {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub erzeugungsart: Option<Erzeugungsart>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Fernschaltbarkeit
     #[cfg_attr(feature = "serde", serde(rename = "istFernschaltbar"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -79,7 +97,6 @@ pub struct TechnischeRessource {
     #[cfg_attr(feature = "serde", serde(rename = "technischeRessourceId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub technische_ressource_id: Option<crate::identifiers::TrId>,
     /// Art und Nutzung der technischen Ressource
     #[cfg_attr(feature = "serde", serde(rename = "technischeRessourceNutzung"))]
@@ -91,27 +108,10 @@ pub struct TechnischeRessource {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub technische_ressource_verbrauchsart: Option<TechnischeRessourceVerbrauchsart>,
-    /// BO4E type discriminant — always `BoTyp::TechnischeRessource` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::TechnischeRessource), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Vorgelagerte Messlokation ID
     #[cfg_attr(feature = "serde", serde(rename = "vorgelagerteMesslokationId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub vorgelagerte_messlokation_id: Option<crate::identifiers::MeloId>,
     /// Wärmenutzung
     #[cfg_attr(feature = "serde", serde(rename = "waermenutzung"))]
@@ -122,13 +122,11 @@ pub struct TechnischeRessource {
     #[cfg_attr(feature = "serde", serde(rename = "zugeordneteMarktlokationId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub zugeordnete_marktlokation_id: Option<crate::identifiers::MaloId>,
     /// Referenz auf die der technischen Ressource zugeordneten Steuerbaren Ressource
     #[cfg_attr(feature = "serde", serde(rename = "zugeordneteSteuerbareRessourceId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub zugeordnete_steuerbare_ressource_id: Option<crate::identifiers::SrId>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -150,9 +148,11 @@ pub struct TechnischeRessource {
 impl Default for TechnischeRessource {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::TechnischeRessource),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             emobilitaetsart: Default::default(),
             erzeugungsart: Default::default(),
-            id: Default::default(),
             ist_fernschaltbar: Default::default(),
             ist_unterbrechbar: Default::default(),
             lokationsbuendel_objektcode: Default::default(),
@@ -164,8 +164,6 @@ impl Default for TechnischeRessource {
             technische_ressource_id: Default::default(),
             technische_ressource_nutzung: Default::default(),
             technische_ressource_verbrauchsart: Default::default(),
-            typ: Some(BoTyp::TechnischeRessource),
-            version: Some("202607.1.0".to_owned()),
             vorgelagerte_messlokation_id: Default::default(),
             waermenutzung: Default::default(),
             zugeordnete_marktlokation_id: Default::default(),
@@ -186,18 +184,47 @@ impl crate::bo4e_typed_sealed::Sealed for TechnischeRessource {}
 impl Bo4eObject for TechnischeRessource {}
 impl crate::bo4e_object_sealed::Sealed for TechnischeRessource {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for TechnischeRessource {}
+impl crate::json::sealed::Sealed for TechnischeRessource {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for TechnischeRessource {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for TechnischeRessource {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "emobilitaetsart",
+        "erzeugungsart",
+        "istFernschaltbar",
+        "istUnterbrechbar",
+        "lokationsbuendelObjektcode",
+        "lokationszuordnungen",
+        "nennleistungabgabe",
+        "nennleistungaufnahme",
+        "speicherart",
+        "speicherkapazitaet",
+        "technischeRessourceId",
+        "technischeRessourceNutzung",
+        "technischeRessourceVerbrauchsart",
+        "vorgelagerteMesslokationId",
+        "waermenutzung",
+        "zugeordneteMarktlokationId",
+        "zugeordneteSteuerbareRessourceId",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -210,7 +237,13 @@ impl std::fmt::Display for TechnischeRessource {
     }
 }
 impl crate::Bo4eStrict for TechnischeRessource {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.emobilitaetsart {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -299,10 +332,8 @@ impl crate::Bo4eStrict for TechnischeRessource {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for TechnischeRessource {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.lokationszuordnungen {
             let child = crate::strict::field_path(path, "lokationszuordnungen");

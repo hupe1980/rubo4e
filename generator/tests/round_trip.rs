@@ -254,7 +254,7 @@ fn v202607_vertrag_ast_shape() {
         "expected sparte to be BoEnum, got {:?}",
         sparte.field_type
     );
-    assert!(sparte.is_optional, "sparte should be optional");
+    assert!(!sparte.always_written);
 
     // `beschreibung` should be a String primitive.
     let beschreibung = bo.fields.iter().find(|f| f.name == "beschreibung").unwrap();
@@ -498,38 +498,39 @@ fn v202607_resolved_field_types() {
     );
 }
 
-// ─── Unknown-variant guard ─────────────────────────────────────────────────
+// ─── Schema constructs ───────────────────────────────────────────────────────
 
-/// Asserts that no BO4E v202607 enum schema defines a variant literally
-/// named `"UNKNOWN"`.
-///
-/// The generated catch-all `Unknown` variant serializes as `"UNKNOWN"` — this
-/// would clash with a legitimate schema variant of the same name.  The guard
-/// runs at test time so any future schema addition of `"UNKNOWN"` is caught
-/// immediately rather than causing silent data-loss or misrouted dispatch.
+/// A keyword nobody decided on stops generation, wherever it sits.
 #[test]
-fn v202607_no_enum_schema_has_unknown_variant() {
-    use bo4e_generator::ast::SchemaNode;
+fn an_unknown_schema_construct_stops_generation() {
+    let parse = |schema: &str| {
+        let dir = std::env::temp_dir().join(format!("bo4e-generator-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("Probe.json");
+        std::fs::write(&file, schema).unwrap();
+        let result = parser::parse_file_as_com(&file).map_err(|e| format!("{e:#}"));
+        std::fs::remove_file(&file).unwrap();
+        result
+    };
+    let property = |p: &str| format!(r#"{{"type":"object","properties":{{"x":{p}}}}}"#);
 
-    let enum_dir = pinned_schema_root().join("enum");
-
-    let nodes = parser::parse_dir(&enum_dir).expect("parse enum dir");
-
-    let mut conflicts: Vec<String> = Vec::new();
-    for node in &nodes {
-        if let SchemaNode::Enum(en) = node {
-            for (variant, _) in &en.variants {
-                if variant == "UNKNOWN" {
-                    conflicts.push(format!("{}::UNKNOWN", en.name));
-                }
-            }
-        }
+    assert!(parse(&property(r#"{"type":"string","default":null}"#)).is_ok());
+    for (bad, names) in [
+        (r#"{"type":"string","pattern":"a"}"#, "pattern"),
+        (
+            r#"{"anyOf":[{"type":"string","maxLength":3}]}"#,
+            "maxLength",
+        ),
+        (r#"{"type":"array","items":{"oneOf":[]}}"#, "oneOf"),
+        (r#"{"type":"string","default":"a"}"#, "default"),
+        (
+            r#"{"type":"object","additionalProperties":false}"#,
+            "additionalProperties",
+        ),
+    ] {
+        let error = parse(&property(bad)).expect_err(bad);
+        assert!(error.contains(names), "{error}");
     }
-
-    assert!(
-        conflicts.is_empty(),
-        "BO4E schema defines 'UNKNOWN' variant(s) that clash with the generated catch-all: {conflicts:?}"
-    );
 }
 
 // ─── Schema `format` coverage ────────────────────────────────────────────────

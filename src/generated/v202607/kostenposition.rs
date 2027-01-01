@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Betrag, Bo4eComponent, Bo4eTyped, ComTyp, Menge, Preis, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -8,13 +10,39 @@ use super::{Betrag, Bo4eComponent, Bo4eTyped, ComTyp, Menge, Preis, ZusatzAttrib
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[cfg_attr(
-    all(feature = "validate", feature = "versioned"),
-    garde(custom(crate::validation::v202607::validate_kostenposition_arithmetic))
+    all(feature = "validate", feature = "versioned", feature = "time"),
+    garde(custom(crate::validation::v202607::validate_kostenposition_dates))
+)]
+#[cfg_attr(
+    all(feature = "validate", feature = "versioned", feature = "decimal"),
+    garde(custom(crate::validation::v202607::validate_kostenposition_betrag))
 )]
 /// Diese Komponente wird zur Übertagung der Details zu einer Kostenposition verwendet.
 ///
 /// > **Note:** [Kostenposition JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Kostenposition.json)
 pub struct Kostenposition {
+    /// BO4E type discriminant — always `ComTyp::Kostenposition` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(ComTyp::Kostenposition), setter(skip))
+    )]
+    pub typ: Option<ComTyp>,
+    /// Version der COM-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Bezeichnung für den Artikel für den die Kosten ermittelt wurden. Beispiel: Arbeitspreis HT
     #[cfg_attr(feature = "serde", serde(rename = "artikelbezeichnung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -39,7 +67,7 @@ pub struct Kostenposition {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -54,7 +82,7 @@ pub struct Kostenposition {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub bis: Option<String>,
@@ -64,12 +92,6 @@ pub struct Kostenposition {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub einzelpreis: Option<Preis>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Die Menge, die in die Kostenberechnung eingeflossen ist. Beispiel: 3.660 kWh
     #[cfg_attr(feature = "serde", serde(rename = "menge"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -81,22 +103,6 @@ pub struct Kostenposition {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub positionstitel: Option<String>,
-    /// BO4E type discriminant — always `ComTyp::Kostenposition` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(ComTyp::Kostenposition), setter(skip))
-    )]
-    pub typ: Option<ComTyp>,
-    /// Version der COM-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// inklusiver von-Zeitpunkt der Kostenzeitscheibe
     #[cfg_attr(feature = "serde", serde(rename = "von"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -104,7 +110,7 @@ pub struct Kostenposition {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -119,7 +125,7 @@ pub struct Kostenposition {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub von: Option<String>,
@@ -150,16 +156,16 @@ pub struct Kostenposition {
 impl Default for Kostenposition {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Kostenposition),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             artikelbezeichnung: Default::default(),
             artikeldetail: Default::default(),
             betrag_kostenposition: Default::default(),
             bis: Default::default(),
             einzelpreis: Default::default(),
-            id: Default::default(),
             menge: Default::default(),
             positionstitel: Default::default(),
-            typ: Some(ComTyp::Kostenposition),
-            version: Some("202607.1.0".to_owned()),
             von: Default::default(),
             zeitmenge: Default::default(),
             zusatz_attribute: Default::default(),
@@ -178,18 +184,39 @@ impl crate::bo4e_typed_sealed::Sealed for Kostenposition {}
 impl Bo4eComponent for Kostenposition {}
 impl crate::bo4e_component_sealed::Sealed for Kostenposition {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Kostenposition {}
+impl crate::json::sealed::Sealed for Kostenposition {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Kostenposition {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Kostenposition {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "artikelbezeichnung",
+        "artikeldetail",
+        "betragKostenposition",
+        "bis",
+        "einzelpreis",
+        "menge",
+        "positionstitel",
+        "von",
+        "zeitmenge",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -202,7 +229,13 @@ impl std::fmt::Display for Kostenposition {
     }
 }
 impl crate::Bo4eStrict for Kostenposition {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.betrag_kostenposition {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -246,10 +279,8 @@ impl crate::Bo4eStrict for Kostenposition {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Kostenposition {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.betrag_kostenposition {
             crate::json::Bo4eExtensions::collect_extension_paths(

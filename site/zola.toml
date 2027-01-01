@@ -1,6 +1,6 @@
 base_url = "https://hupe1980.github.io/rubo4e"
 title = "rubo4e"
-description = "Rust implementation of BO4E, the data standard for the German energy market. Type-safe business objects, market identifiers that verify their own BDEW check digits, and wire-compatible JSON."
+description = "BO4E for Rust: generated types for the German energy market, MaLo-ID, EIC and OBIS with verified check digits, JSON, validation and time series."
 default_language = "en"
 
 compile_sass = true

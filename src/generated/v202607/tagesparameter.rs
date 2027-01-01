@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -10,28 +12,6 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, ZusatzAttribut};
 /// Speichert Informationen zu einer tagesparameter abhängigen Messstelle. z.B. den Namen einer Klimazone oder die ID
 /// der Wetterstation für die Temperaturmessstelle
 pub struct Tagesparameter {
-    #[cfg_attr(feature = "serde", serde(rename = "dienstanbieter"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub dienstanbieter: Option<String>,
-    #[cfg_attr(feature = "serde", serde(rename = "herausgeber"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub herausgeber: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    #[cfg_attr(feature = "serde", serde(rename = "klimazone"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub klimazone: Option<String>,
-    #[cfg_attr(feature = "serde", serde(rename = "temperaturmessstelle"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub temperaturmessstelle: Option<String>,
     /// BO4E type discriminant — always `ComTyp::Tagesparameter` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -48,6 +28,28 @@ pub struct Tagesparameter {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    #[cfg_attr(feature = "serde", serde(rename = "dienstanbieter"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub dienstanbieter: Option<String>,
+    #[cfg_attr(feature = "serde", serde(rename = "herausgeber"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub herausgeber: Option<String>,
+    #[cfg_attr(feature = "serde", serde(rename = "klimazone"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub klimazone: Option<String>,
+    #[cfg_attr(feature = "serde", serde(rename = "temperaturmessstelle"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub temperaturmessstelle: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -68,13 +70,13 @@ pub struct Tagesparameter {
 impl Default for Tagesparameter {
     fn default() -> Self {
         Self {
-            dienstanbieter: Default::default(),
-            herausgeber: Default::default(),
-            id: Default::default(),
-            klimazone: Default::default(),
-            temperaturmessstelle: Default::default(),
             typ: Some(ComTyp::Tagesparameter),
             version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
+            dienstanbieter: Default::default(),
+            herausgeber: Default::default(),
+            klimazone: Default::default(),
+            temperaturmessstelle: Default::default(),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -91,18 +93,34 @@ impl crate::bo4e_typed_sealed::Sealed for Tagesparameter {}
 impl Bo4eComponent for Tagesparameter {}
 impl crate::bo4e_component_sealed::Sealed for Tagesparameter {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Tagesparameter {}
+impl crate::json::sealed::Sealed for Tagesparameter {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Tagesparameter {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Tagesparameter {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "dienstanbieter",
+        "herausgeber",
+        "klimazone",
+        "temperaturmessstelle",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -115,7 +133,13 @@ impl std::fmt::Display for Tagesparameter {
     }
 }
 impl crate::Bo4eStrict for Tagesparameter {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
@@ -131,10 +155,8 @@ impl crate::Bo4eStrict for Tagesparameter {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Tagesparameter {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");

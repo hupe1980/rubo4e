@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Befestigungsart, Bo4eObject, Bo4eTyped, BoTyp, Geraet, Geschaeftspartner, Registeranzahl,
     Sparte, Zaehlerauspraegung, Zaehlergroesse, Zaehlertyp, ZaehlertypSpezifikation, Zaehlwerk,
@@ -15,90 +17,6 @@ use super::{
 ///
 /// > **Note:** [Zaehler JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Zaehler.json)
 pub struct Zaehler {
-    /// Befestigungsart
-    #[cfg_attr(feature = "serde", serde(rename = "befestigungsart"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub befestigungsart: Option<Befestigungsart>,
-    /// Bis zu diesem Datum (exklusiv) ist der Zähler geeicht.
-    #[cfg_attr(feature = "serde", serde(rename = "eichungBis"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg_attr(
-        all(feature = "serde", feature = "time"),
-        serde(with = "time::serde::rfc3339::option")
-    )]
-    #[cfg(feature = "time")]
-    pub eichung_bis: Option<time::OffsetDateTime>,
-    /// Bis zu diesem Datum (exklusiv) ist der Zähler geeicht.
-    #[cfg_attr(feature = "serde", serde(rename = "eichungBis"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg(not(feature = "time"))]
-    pub eichung_bis: Option<String>,
-    /// Liste der Geräte, die zu diesem Zähler gehören, bspw. Smartmeter-Gateway
-    #[cfg_attr(feature = "serde", serde(rename = "geraete"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub geraete: Option<Vec<Box<Geraet>>>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Fernauslesung
-    #[cfg_attr(feature = "serde", serde(rename = "istFernauslesbar"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub ist_fernauslesbar: Option<bool>,
-    /// Zu diesem Datum fand die letzte Eichprüfung des Zählers statt.
-    #[cfg_attr(feature = "serde", serde(rename = "letzteEichung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg_attr(
-        all(feature = "serde", feature = "time"),
-        serde(with = "time::serde::rfc3339::option")
-    )]
-    #[cfg(feature = "time")]
-    pub letzte_eichung: Option<time::OffsetDateTime>,
-    /// Zu diesem Datum fand die letzte Eichprüfung des Zählers statt.
-    #[cfg_attr(feature = "serde", serde(rename = "letzteEichung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg(not(feature = "time"))]
-    pub letzte_eichung: Option<String>,
-    /// Spezifikation bezüglich unterstützter Tarif
-    #[cfg_attr(feature = "serde", serde(rename = "registeranzahl"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub registeranzahl: Option<Registeranzahl>,
-    /// Strom oder Gas
-    #[cfg_attr(feature = "serde", serde(rename = "sparte"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub sparte: Option<Sparte>,
     /// BO4E type discriminant — always `BoTyp::Zaehler` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -115,6 +33,90 @@ pub struct Zaehler {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Befestigungsart
+    #[cfg_attr(feature = "serde", serde(rename = "befestigungsart"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub befestigungsart: Option<Befestigungsart>,
+    /// Bis zu diesem Datum (exklusiv) ist der Zähler geeicht.
+    #[cfg_attr(feature = "serde", serde(rename = "eichungBis"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg_attr(
+        all(feature = "serde", feature = "time"),
+        serde(with = "time::serde::rfc3339::option")
+    )]
+    #[cfg(feature = "time")]
+    pub eichung_bis: Option<time::OffsetDateTime>,
+    /// Bis zu diesem Datum (exklusiv) ist der Zähler geeicht.
+    #[cfg_attr(feature = "serde", serde(rename = "eichungBis"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg(not(feature = "time"))]
+    pub eichung_bis: Option<String>,
+    /// Liste der Geräte, die zu diesem Zähler gehören, bspw. Smartmeter-Gateway
+    #[cfg_attr(feature = "serde", serde(rename = "geraete"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub geraete: Option<Vec<Box<Geraet>>>,
+    /// Fernauslesung
+    #[cfg_attr(feature = "serde", serde(rename = "istFernauslesbar"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub ist_fernauslesbar: Option<bool>,
+    /// Zu diesem Datum fand die letzte Eichprüfung des Zählers statt.
+    #[cfg_attr(feature = "serde", serde(rename = "letzteEichung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg_attr(
+        all(feature = "serde", feature = "time"),
+        serde(with = "time::serde::rfc3339::option")
+    )]
+    #[cfg(feature = "time")]
+    pub letzte_eichung: Option<time::OffsetDateTime>,
+    /// Zu diesem Datum fand die letzte Eichprüfung des Zählers statt.
+    #[cfg_attr(feature = "serde", serde(rename = "letzteEichung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg(not(feature = "time"))]
+    pub letzte_eichung: Option<String>,
+    /// Spezifikation bezüglich unterstützter Tarif
+    #[cfg_attr(feature = "serde", serde(rename = "registeranzahl"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub registeranzahl: Option<Registeranzahl>,
+    /// Strom oder Gas
+    #[cfg_attr(feature = "serde", serde(rename = "sparte"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub sparte: Option<Sparte>,
     /// Spezifikation die Richtung des Zählers betreffend
     #[cfg_attr(feature = "serde", serde(rename = "zaehlerauspraegung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -138,7 +140,7 @@ pub struct Zaehler {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(feature = "decimal")]
     pub zaehlerkonstante: Option<rust_decimal::Decimal>,
@@ -149,7 +151,7 @@ pub struct Zaehler {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(not(feature = "decimal"))]
     pub zaehlerkonstante: Option<String>,
@@ -193,16 +195,16 @@ pub struct Zaehler {
 impl Default for Zaehler {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Zaehler),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             befestigungsart: Default::default(),
             eichung_bis: Default::default(),
             geraete: Default::default(),
-            id: Default::default(),
             ist_fernauslesbar: Default::default(),
             letzte_eichung: Default::default(),
             registeranzahl: Default::default(),
             sparte: Default::default(),
-            typ: Some(BoTyp::Zaehler),
-            version: Some("202607.1.0".to_owned()),
             zaehlerauspraegung: Default::default(),
             zaehlergroesse: Default::default(),
             zaehlerhersteller: Default::default(),
@@ -227,18 +229,45 @@ impl crate::bo4e_typed_sealed::Sealed for Zaehler {}
 impl Bo4eObject for Zaehler {}
 impl crate::bo4e_object_sealed::Sealed for Zaehler {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Zaehler {}
+impl crate::json::sealed::Sealed for Zaehler {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Zaehler {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Zaehler {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "befestigungsart",
+        "eichungBis",
+        "geraete",
+        "istFernauslesbar",
+        "letzteEichung",
+        "registeranzahl",
+        "sparte",
+        "zaehlerauspraegung",
+        "zaehlergroesse",
+        "zaehlerhersteller",
+        "zaehlerkonstante",
+        "zaehlernummer",
+        "zaehlertyp",
+        "zaehlertypSpezifikation",
+        "zaehlwerke",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -251,7 +280,13 @@ impl std::fmt::Display for Zaehler {
     }
 }
 impl crate::Bo4eStrict for Zaehler {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.befestigungsart {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -343,10 +378,8 @@ impl crate::Bo4eStrict for Zaehler {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Zaehler {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.geraete {
             let child = crate::strict::field_path(path, "geraete");

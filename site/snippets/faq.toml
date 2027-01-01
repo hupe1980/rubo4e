@@ -3,20 +3,32 @@
 
 [[faq]]
 q = "What is BO4E?"
-a = "BO4E (Business Objects for Energy, Geschäftsobjekte für die Energiewirtschaft) is the open object model the German energy industry uses to exchange contracts, market and metering locations, invoices, time series and market parties. It is published as JSON Schema."
+a = "BO4E (Business Objects for Energy, Geschäftsobjekte für die Energiewirtschaft) is the open data model the German energy industry uses to exchange contracts, market and metering locations, invoices and time series. It is published as JSON Schema."
 
 [[faq]]
-q = "What does rubo4e add to the BO4E JSON Schema?"
-a = "Rust types generated from the official schema, plus what the schema cannot express: identifiers that verify their BDEW and ENTSO-E check digits (MaLo-ID, MeLo-ID, EIC, OBIS, Marktpartner-ID), strict enum and field checks for untrusted input, time-series audits, and the validation rules BO4E states in its descriptions."
+q = "Is there a BO4E library for Rust?"
+a = "Yes, rubo4e. Add it with: cargo add rubo4e --features versioned,json,time,decimal. It is licensed under MIT or Apache-2.0 and is an independent implementation, not part of the BO4E project."
+
+[[faq]]
+q = "How do I validate a MaLo-ID in Rust?"
+a = "Call rubo4e::identifiers::MaloId::new(\"41373559241\"). It checks the 11 digits and the BDEW check digit and returns an error if either is wrong. MaloId::from_base computes the check digit for a 10-digit base. No feature is needed."
+
+[[faq]]
+q = "Which identifiers does rubo4e check?"
+a = "With a check digit: MaLo-ID, NeLo-ID, NeBe-ID, the Redispatch 2.0 IDs (SR, TR, SG, CR), Paket-ID, Lokationsbündel codes, EIC and IBAN. By format, because no check digit is defined: MeLo-ID, OBIS and BIC. A Marktpartner-ID is checked by format, and its check digit on request, because BDEW and GS1 use different procedures."
 
 [[faq]]
 q = "Is rubo4e compatible with BO4E-python, go-bo4e and BO4E-dotnet?"
-a = "Yes. rubo4e reads the JSON those implementations write and writes what BO4E-python writes: German camelCase keys, _typ and _version, decimals as strings. Unknown fields and enum values survive a round trip."
+a = "rubo4e reads the JSON all three write, which tests check with real output of each. It writes the format of BO4E-python: German field names, _typ and _version, and decimals as strings. Unknown fields and enum values survive a round trip."
+
+[[faq]]
+q = "How do I turn a load profile in kW into kWh?"
+a = "Call total() or total_over(period) on a Lastgang. Each power value is multiplied by its interval. The result is complete or an error that names the gap, overlap or unusable reading, and days of 23 and 25 hours are handled."
 
 [[faq]]
 q = "Which BO4E version does rubo4e support?"
-a = "Each BO4E schema series is one Rust module, for example rubo4e::v202607 for v202607.1.0. rubo4e::current always points at the newest series."
+a = "Each BO4E schema series is one Rust module, such as rubo4e::v202607 for the release v202607.1.0. rubo4e::current is the newest series."
 
 [[faq]]
 q = "Does rubo4e accept Y-EIC balance groups (Bilanzkreise)?"
-a = "Yes. BilanzkreisId accepts EIC object types X and Y, because BDEW has assigned further balance groups Y-EICs with the function Balance Group since 1 June 2018. Gas balance-group numbers (Trading Hub Europe, THE0BFH…) are not EICs and decode as plain text."
+a = "Yes. BilanzkreisId accepts EIC types X and Y, because BDEW gives a company's further balance groups Y codes since 1 June 2018. Gas balance groups (THE0BFH…) are not EICs and are kept as plain text."

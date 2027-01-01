@@ -1,69 +1,30 @@
-# Cross-Implementation Compatibility Vectors
+# Documents from the other implementations
 
-This directory holds JSON payloads that represent the wire format produced by
-different BO4E implementations. The Rust test suite deserializes all of them to
-verify rubo4e can read what other implementations emit.
+Every JSON file here is real output, written by the programs in `generate/`.
+`tests/compat.rs` pins what this crate reads from each.
 
-That covers the **inbound** direction. The `outbound_tests` module in
-`tests/compat.rs` checks that JSON rubo4e *produces* carries `_typ` and
-`_version` on both BOs and COMs, as other implementations emit.
+| Directory | Written by | Envelope | Decimals | Enums |
+|---|---|---|---|---|
+| `python/` | `bo4e` 202607.1.0 (PyPI) | `_typ`, `_version` | strings | names |
+| `go/` | go-bo4e `521da94` (after v0.74.0) | `boTyp`, `versionStruktur` | strings | names |
+| `dotnet/` | BO4E.NET `88fe46b` (after 0.55.0) | `boTyp`, `versionStruktur` | numbers | names |
+| `dotnet/marktlokation_plain.json` | the same, without the library's serializer options | | numbers | integers |
 
-## Directory layout
+go-bo4e and BO4E.NET implement an older model than the published schema. What
+the two have in common is read into fields; the rest is kept as extension data.
 
-```
-compat/
-├── python/        — Payloads representing BO4E-python output format
-│   ├── marktlokation.json
-│   ├── messlokation.json
-│   ├── vertrag.json
-│   └── rechnung.json
-└── go/            — Payloads representing go-bo4e output format
-    ├── marktlokation.json
-    ├── messlokation.json
-    ├── vertrag.json
-    └── rechnung.json
-```
-
-## How to regenerate vectors
-
-### Python (BO4E-python ≥ v202607.0.0)
+## Writing them again
 
 ```bash
-pip install bo4e
-python - <<'EOF'
-import json
-from bo4e import Marktlokation, Sparte, Energierichtung, Bilanzierungsmethode, Netzebene, Adresse
+# Python
+python -m venv .venv && .venv/bin/pip install bo4e==202607.1.0
+.venv/bin/python tests/compat/generate/python.py tests/compat/python
 
-malo = Marktlokation(
-    marktlokations_id="51238696781",
-    sparte=Sparte.GAS,
-    energierichtung=Energierichtung.EINSP,
-    bilanzierungsmethode=Bilanzierungsmethode.PAUSCHAL,
-    netzebene=Netzebene.NSP,
-    lokationsadresse=Adresse(postleitzahl="10115", ort="Berlin", strasse="Unter den Linden", hausnummer="1"),
-)
-print(malo.model_dump_json(by_alias=True, exclude_none=True, indent=2))
-EOF
+# Go, inside a checkout of github.com/Hochfrequenz/go-bo4e
+mkdir -p internal/gen && cp "$RUBO4E/tests/compat/generate/main.go" internal/gen/
+go run ./internal/gen "$RUBO4E/tests/compat/go"
+
+# .NET, in a console project that references BO4E/BO4E.csproj of a checkout of
+# github.com/Hochfrequenz/BO4E-dotnet, with generate/Program.cs as its program
+dotnet run -- "$RUBO4E/tests/compat/dotnet"
 ```
-
-Update `python/marktlokation.json` with the printed output.
-
-Repeat for the other types (`Messlokation`, `Vertrag`, `Rechnung`).
-
-### Go (go-bo4e)
-
-Instantiate the structs in a small Go program and use `json.MarshalIndent`.
-Note that go-bo4e writes decimals as JSON numbers where BO4E-python writes
-strings; the vectors keep both spellings on purpose.
-
-## Running the tests
-
-```bash
-cargo test --features json,versioned --test compat
-```
-
-## When to update
-
-Update these vectors whenever:
-- A new BO4E schema version is adopted (update `_typ` / `_version` strings)
-- A field is renamed or retyped upstream

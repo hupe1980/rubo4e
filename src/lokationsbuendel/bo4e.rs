@@ -358,6 +358,14 @@ pub enum Befund {
         /// The cardinality the structure states, in its own notation.
         erwartet: String,
     },
+    /// Two object codes that the structure requires equally often appear a
+    /// different number of times.
+    AnzahlUngleich {
+        /// The two object codes.
+        codes: [&'static str; 2],
+        /// How many of each the payload carried.
+        gefunden: [u32; 2],
+    },
 }
 
 impl std::fmt::Display for Befund {
@@ -421,6 +429,13 @@ impl std::fmt::Display for Befund {
             } => write!(
                 f,
                 "{objekttyp} {code}: found {gefunden}, structure states {erwartet}"
+            ),
+            Self::AnzahlUngleich {
+                codes: [a, b],
+                gefunden: [n, m],
+            } => write!(
+                f,
+                "{n} objects with code {a} but {m} with {b}; the structure requires equal numbers"
             ),
         }
     }
@@ -554,17 +569,29 @@ impl LokationsbuendelExt for Lokationszuordnung {
 
         // ── The cardinalities ────────────────────────────────────────────────
         if let Some(s) = struktur {
-            for row in s.objekte {
-                let found = counts
+            let count_of = |code: &str| {
+                counts
                     .iter()
-                    .find(|(c, _)| *c == row.code)
-                    .map_or(0, |(_, n)| *n);
+                    .find(|(c, _)| *c == code)
+                    .map_or(0, |(_, n)| *n)
+            };
+            for row in s.objekte {
+                let found = count_of(row.code);
                 if !row.permits(found) {
                     befunde.push(Befund::AnzahlVerletzt {
                         code: row.code.to_owned(),
                         objekttyp: row.rolle().objekttyp,
                         gefunden: found,
                         erwartet: row.cardinality(),
+                    });
+                }
+            }
+            for &(a, b) in s.gleiche_anzahl {
+                let gefunden = [count_of(a), count_of(b)];
+                if gefunden[0] != gefunden[1] {
+                    befunde.push(Befund::AnzahlUngleich {
+                        codes: [a, b],
+                        gefunden,
                     });
                 }
             }

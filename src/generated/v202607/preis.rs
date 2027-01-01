@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eComponent, Bo4eTyped, ComTyp, Mengeneinheit, Preisstatus, Waehrungseinheit, ZusatzAttribut,
 };
@@ -13,27 +15,6 @@ use super::{
 ///
 /// > **Note:** [Preis JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Preis.json)
 pub struct Preis {
-    /// Angabe, für welche Bezugsgröße der Preis gilt. Z.B. kWh.
-    #[cfg_attr(feature = "serde", serde(rename = "bezugswert"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub bezugswert: Option<Mengeneinheit>,
-    /// Währungseinheit für den Preis, z.B. Euro oder Ct.
-    #[cfg_attr(feature = "serde", serde(rename = "einheit"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub einheit: Option<Waehrungseinheit>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Gibt den Status des veröffentlichten Preises an
-    #[cfg_attr(feature = "serde", serde(rename = "status"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub status: Option<Preisstatus>,
     /// BO4E type discriminant — always `ComTyp::Preis` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -50,6 +31,27 @@ pub struct Preis {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Angabe, für welche Bezugsgröße der Preis gilt. Z.B. kWh.
+    #[cfg_attr(feature = "serde", serde(rename = "bezugswert"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub bezugswert: Option<Mengeneinheit>,
+    /// Währungseinheit für den Preis, z.B. Euro oder Ct.
+    #[cfg_attr(feature = "serde", serde(rename = "einheit"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub einheit: Option<Waehrungseinheit>,
+    /// Gibt den Status des veröffentlichten Preises an
+    #[cfg_attr(feature = "serde", serde(rename = "status"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub status: Option<Preisstatus>,
     /// Gibt die nominale Höhe des Preises an.
     #[cfg_attr(feature = "serde", serde(rename = "wert"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -57,7 +59,7 @@ pub struct Preis {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(feature = "decimal")]
     pub wert: Option<rust_decimal::Decimal>,
@@ -68,7 +70,7 @@ pub struct Preis {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(not(feature = "decimal"))]
     pub wert: Option<String>,
@@ -92,12 +94,12 @@ pub struct Preis {
 impl Default for Preis {
     fn default() -> Self {
         Self {
-            bezugswert: Default::default(),
-            einheit: Default::default(),
-            id: Default::default(),
-            status: Default::default(),
             typ: Some(ComTyp::Preis),
             version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
+            bezugswert: Default::default(),
+            einheit: Default::default(),
+            status: Default::default(),
             wert: Default::default(),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
@@ -115,18 +117,34 @@ impl crate::bo4e_typed_sealed::Sealed for Preis {}
 impl Bo4eComponent for Preis {}
 impl crate::bo4e_component_sealed::Sealed for Preis {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Preis {}
+impl crate::json::sealed::Sealed for Preis {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Preis {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Preis {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "bezugswert",
+        "einheit",
+        "status",
+        "wert",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -139,7 +157,13 @@ impl std::fmt::Display for Preis {
     }
 }
 impl crate::Bo4eStrict for Preis {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.bezugswert {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -176,10 +200,8 @@ impl crate::Bo4eStrict for Preis {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Preis {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");

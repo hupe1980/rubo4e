@@ -11,23 +11,10 @@
 //! | [`Lokationsbuendelcode`] | *which* structure this bundle has | `Lokationszuordnung.lokationsbuendelcode` |
 //! | [`LokationsbuendelObjektcode`] | *where in it* one object sits | `<BO>.lokationsbuendelObjektcode` |
 //!
-//! Both are 13-digit BDEW Codenummern ending in a §8.1 check digit — the same
-//! arithmetic as a [`MaloId`](super::MaloId). Every one of the 15 structure codes
-//! and 27 object codes the codelist publishes verifies under it, and this module
-//! enforces it; [`MarktpartnerId`](super::MarktpartnerId) is the sibling that
-//! cannot, because an MP-ID may carry a GS1 check digit instead.
+//! Both are 13-digit BDEW Codenummern ending in a §8.1 check digit, the same
+//! arithmetic as a [`MaloId`](super::MaloId).
 //!
 //! [`crate::lokationsbuendel`] is what turns a validated code into its meaning.
-//!
-//! # Spelling
-//!
-//! `buendel`, not `bündel`, and `Objektcode`, not `ObjektCode`: BO4E transliterates
-//! umlauts in every wire key and writes the compound as one word
-//! (`lokationsbuendelcode`, `lokationsbuendelObjektcode`). A type named after a
-//! BO4E compound keeps BO4E's word boundaries, so it reads the same as the field
-//! it validates. A name this crate coins itself follows Rust convention instead —
-//! which is why [`BilanzierungsgebietId`](super::BilanzierungsgebietId) has a
-//! capital `I`: BO4E has no such compound.
 //!
 //! # Example
 //!
@@ -37,7 +24,7 @@
 //! // "Verbrauch mit einer Messlokation (Standard)" — the codelist prints codes
 //! // with spaces for readability; the wire never has them.
 //! let struktur = Lokationsbuendelcode::new("9992000000026").unwrap();
-//! assert_eq!(struktur.grouped(), "9992 00000 002 6");
+//! assert_eq!(struktur.to_grouped_string(), "9992 00000 002 6");
 //!
 //! // The Marktlokation (Verbrauch) on level 1 of that structure.
 //! let objekt = LokationsbuendelObjektcode::new("9992000001016").unwrap();
@@ -46,131 +33,49 @@
 //! assert!(Lokationsbuendelcode::new("9992000000062").is_err());
 //! ```
 
-use super::checksum::{compute_numeric_id_from_base, validate_numeric_id};
+use super::checksum::{numeric_from_base, numeric_id};
 use crate::error::IdentifierError;
 
-/// Length of a Lokationsbündel code, including the check digit.
-const LEN: usize = 13;
-
-/// The published codes all begin `9992`, but the codelist covers electricity
-/// only, so no leading digit is required beyond "is a digit".
-const MIN_FIRST_DIGIT: u8 = 0;
-
-/// Defines one of the two 13-digit Lokationsbündel codes.
-///
-/// The two differ only in what they name — a structure or an object's place in
-/// one — so everything except the documentation is generated here. They are
-/// separate types precisely because they must never be swapped: a
-/// `Lokationszuordnung` carrying an object code where its structure code belongs
-/// describes a bundle that does not exist.
+/// The two codes differ only in what they name, and must never be swapped.
 macro_rules! lokationsbuendel_code {
-    (
-        $ty:ident,
-        $schema_fn:literal,
-        $schema_meta:expr,
-        $pattern:literal,
-        $expecting:literal,
-        $example_base:literal,
-        $example_full:literal,
-        $(#[$doc:meta])*
-    ) => {
-        $(#[$doc])*
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-        #[cfg_attr(feature = "validate", derive(garde::Validate))]
-        #[cfg_attr(feature = "validate", garde(allow_unvalidated))]
-        #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-        #[cfg_attr(feature = "schemars", schemars(schema_with = $schema_fn))]
-        #[cfg_attr(feature = "schemars", schemars(description = $schema_meta.description))]
-        #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-        #[cfg_attr(feature = "utoipa", schema(
-            value_type = String,
-            pattern = $pattern,
-            example = $example_full,
-            description = $schema_meta.description
-        ))]
-        pub struct $ty(
-            #[cfg_attr(feature = "validate", garde(custom(validate_code)))] Box<str>,
-        );
-
-        impl $ty {
-            /// Creates the code, validating the 13-digit form and the §8.1 check
-            /// digit.
-            ///
-            /// # Errors
-            /// - [`IdentifierError::InvalidLength`] if `s` is not exactly 13 characters.
-            /// - [`IdentifierError::InvalidCharacter`] if any character is not a decimal digit.
-            /// - [`IdentifierError::InvalidChecksum`] if the 13th digit does not match.
-            #[must_use = "the validated code is returned; ignoring it discards the result"]
-            pub fn new(s: &str) -> Result<Self, IdentifierError> {
-                validate_numeric_id(s, LEN, MIN_FIRST_DIGIT)?;
-                Ok(Self(Box::from(s)))
-            }
-
-            /// Builds the code from its 12-digit base by computing and appending
-            /// the §8.1 check digit.
-            ///
-            /// # Errors
-            /// - [`IdentifierError::InvalidLength`] if `base` is not exactly 12 characters.
-            /// - [`IdentifierError::InvalidCharacter`] if any character is not a decimal digit.
-            ///
-            /// # Examples
-            /// ```
-            #[doc = concat!("use rubo4e::identifiers::", stringify!($ty), ";")]
-            ///
-            #[doc = concat!("let code = ", stringify!($ty), "::from_base(\"", $example_base, "\").unwrap();")]
-            #[doc = concat!("assert_eq!(code.as_ref(), \"", $example_full, "\");")]
-            /// ```
-            #[must_use = "the validated code is returned; ignoring it discards the result"]
-            pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
-                compute_numeric_id_from_base(base, LEN, MIN_FIRST_DIGIT).map(|s| Self(s.into_boxed_str()))
-            }
-
-            /// Returns the §8.1 check digit for a 12-digit base, without building
-            /// the code.
-            ///
-            /// # Errors
-            /// Same as [`from_base`](Self::from_base).
-            pub fn check_digit(base: &str) -> Result<u8, IdentifierError> {
-                let full = compute_numeric_id_from_base(base, LEN, MIN_FIRST_DIGIT)?;
-                Ok(full.as_bytes()[LEN - 1] - b'0')
-            }
-
-            /// Returns the code in the codelist's own printed grouping —
-            /// `"9992 00000 002 6"`.
-            ///
-            /// The document groups the digits `4-5-3-1` purely for legibility and
-            /// says so; the wire form never carries the spaces. Use this for a
-            /// human-facing report, never for output.
-            #[must_use]
-            pub fn grouped(&self) -> String {
-                let s: &str = &self.0;
-                format!("{} {} {} {}", &s[0..4], &s[4..9], &s[9..12], &s[12..13])
-            }
-
-            /// The validated 13-digit wire form.
-            #[must_use]
-            pub fn as_str(&self) -> &str {
-                &self.0
-            }
+    ($(#[$meta:meta])* $ty:ident, schema = $schema:ident, expecting = $expecting:literal $(,)?) => {
+        identifier! {
+            $(#[$meta])*
+            $ty(13),
+            schema = $schema,
+            expecting = $expecting,
         }
 
-        impl_identifier_traits!($ty, $expecting);
+        impl $ty {
+            /// Reads the code and verifies its check digit.
+            ///
+            /// # Errors
+            /// - [`IdentifierError::InvalidLength`] if `s` is not 13 characters long.
+            /// - [`IdentifierError::InvalidCharacter`] if a character is not a digit.
+            /// - [`IdentifierError::InvalidChecksum`] if the check digit does not match.
+            pub fn new(s: &str) -> Result<Self, IdentifierError> {
+                Ok(Self(numeric_id(s)?))
+            }
+
+            /// Builds the code from its first 12 digits by appending the check digit.
+            ///
+            /// # Errors
+            /// As [`new`](Self::new), for 12 digits and without the checksum.
+            pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
+                Ok(Self(numeric_from_base(base)?))
+            }
+
+            /// The code as the codelist prints it, for people to read:
+            /// `"9992 00000 002 6"`.
+            #[must_use]
+            pub fn to_grouped_string(&self) -> String {
+                format!("{} {} {} {}", &self[..4], &self[4..9], &self[9..12], &self[12..])
+            }
+        }
     };
 }
 
-#[cfg(feature = "validate")]
-fn validate_code(value: &str, _: &()) -> Result<(), garde::Error> {
-    validate_numeric_id(value, LEN, MIN_FIRST_DIGIT).map_err(garde::Error::from)
-}
-
-lokationsbuendel_code!(
-    Lokationsbuendelcode,
-    "crate::schema_helpers::lokationsbuendel_code_schema",
-    crate::identifiers::schema::LOKATIONSBUENDEL_CODE,
-    r"^[0-9]{13}$",
-    "a 13-digit Lokationsbündelstruktur code with a valid BDEW check digit",
-    "999200000002",
-    "9992000000026",
+lokationsbuendel_code! {
     /// Code der **Lokationsbündelstruktur** — *which* bundle structure a
     /// Netzanschluss has.
     ///
@@ -196,16 +101,12 @@ lokationsbuendel_code!(
     /// ```
     ///
     /// [`Lokationsbuendelstruktur::from_code`]: crate::lokationsbuendel::Lokationsbuendelstruktur::from_code
-);
+    Lokationsbuendelcode,
+    schema = LOKATIONSBUENDEL_CODE,
+    expecting = "a 13-digit Lokationsbündelstruktur code with a BDEW check digit",
+}
 
-lokationsbuendel_code!(
-    LokationsbuendelObjektcode,
-    "crate::schema_helpers::lokationsbuendel_objektcode_schema",
-    crate::identifiers::schema::LOKATIONSBUENDEL_OBJEKTCODE,
-    r"^[0-9]{13}$",
-    "a 13-digit Lokationsbündel object code with a valid BDEW check digit",
-    "999200000101",
-    "9992000001016",
+lokationsbuendel_code! {
     /// **Objekt-Code** — *where in* a Lokationsbündelstruktur one object sits.
     ///
     /// Carried by `lokationsbuendelObjektcode` on `Marktlokation`,
@@ -230,7 +131,10 @@ lokationsbuendel_code!(
     /// ```
     ///
     /// [`Objektrolle::from_code`]: crate::lokationsbuendel::Objektrolle::from_code
-);
+    LokationsbuendelObjektcode,
+    schema = LOKATIONSBUENDEL_OBJEKTCODE,
+    expecting = "a 13-digit Lokationsbündel object code with a BDEW check digit",
+}
 
 #[cfg(test)]
 mod tests {
@@ -261,9 +165,9 @@ mod tests {
     #[test]
     fn grouped_matches_the_codelist_printing() {
         let c = Lokationsbuendelcode::new("9992000000026").unwrap();
-        assert_eq!(c.grouped(), "9992 00000 002 6");
+        assert_eq!(c.to_grouped_string(), "9992 00000 002 6");
         let o = LokationsbuendelObjektcode::new("9992000001090").unwrap();
-        assert_eq!(o.grouped(), "9992 00000 109 0");
+        assert_eq!(o.to_grouped_string(), "9992 00000 109 0");
     }
 
     #[test]
@@ -287,10 +191,6 @@ mod tests {
         assert_eq!(
             LokationsbuendelObjektcode::from_base("999200000101").unwrap(),
             LokationsbuendelObjektcode::new("9992000001016").unwrap()
-        );
-        assert_eq!(
-            LokationsbuendelObjektcode::check_digit("999200000101").unwrap(),
-            6
         );
     }
 

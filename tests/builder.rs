@@ -107,6 +107,5 @@ fn compile_fail_required_field() {
     // Compile-fail test: a TypedBuilder struct with a required field (no
     // `builder(default)`) must not compile when the field is omitted.
     let t = trybuild::TestCases::new();
-    t.compile_fail("tests/builder/ui/required_field_omitted.rs");
     t.compile_fail("tests/builder/ui/bo_typ_setter_unavailable.rs");
 }

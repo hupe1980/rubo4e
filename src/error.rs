@@ -17,13 +17,21 @@ pub enum LengthExpectation {
         /// Maximum accepted length in bytes (inclusive).
         max: usize,
     },
+    /// Identifier must have one of these lengths, in bytes.
+    OneOf(&'static [usize]),
 }
 
 impl std::fmt::Display for LengthExpectation {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Exact(n) => write!(f, "exactly {n}"),
-            Self::RangeInclusive { min, max } => write!(f, "{min}..={max}"),
+            Self::RangeInclusive { min, max } => write!(f, "{min} to {max}"),
+            Self::OneOf(lengths) => {
+                for (i, n) in lengths.iter().enumerate() {
+                    write!(f, "{}{n}", if i > 0 { " or " } else { "" })?;
+                }
+                Ok(())
+            }
         }
     }
 }

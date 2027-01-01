@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Adresse, Bo4eComponent, Bo4eTyped, ComTyp, Menge, Zaehlertyp, Zeitraum, ZusatzAttribut,
 };
@@ -14,6 +16,22 @@ use super::{
 ///
 /// > **Note:** [Ausschreibungsdetail JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Ausschreibungsdetail.json)
 pub struct Ausschreibungsdetail {
+    /// BO4E type discriminant — always `ComTyp::Ausschreibungsdetail` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(ComTyp::Ausschreibungsdetail), setter(skip))
+    )]
+    pub typ: Option<ComTyp>,
+    /// Version der COM-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
     /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
     /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
     #[cfg_attr(feature = "serde", serde(rename = "_id"))]
@@ -41,7 +59,6 @@ pub struct Ausschreibungsdetail {
     #[cfg_attr(feature = "serde", serde(rename = "marktlokationsId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub marktlokations_id: Option<crate::identifiers::MaloId>,
     /// Die Adresse an der die Marktlokation sich befindet
     #[cfg_attr(feature = "serde", serde(rename = "marktlokationsadresse"))]
@@ -93,22 +110,6 @@ pub struct Ausschreibungsdetail {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub rechnungsadresse: Option<Adresse>,
-    /// BO4E type discriminant — always `ComTyp::Ausschreibungsdetail` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(ComTyp::Ausschreibungsdetail), setter(skip))
-    )]
-    pub typ: Option<ComTyp>,
-    /// Version der COM-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Die Bezeichnung des Zählers an der Marktlokation
     #[cfg_attr(feature = "serde", serde(rename = "zaehlernummer"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -139,6 +140,8 @@ pub struct Ausschreibungsdetail {
 impl Default for Ausschreibungsdetail {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Ausschreibungsdetail),
+            version: Some("202607.1.0".to_owned()),
             id: Default::default(),
             ist_lastgang_vorhanden: Default::default(),
             kunde: Default::default(),
@@ -153,8 +156,6 @@ impl Default for Ausschreibungsdetail {
             prognose_jahresarbeit: Default::default(),
             prognose_leistung: Default::default(),
             rechnungsadresse: Default::default(),
-            typ: Some(ComTyp::Ausschreibungsdetail),
-            version: Some("202607.1.0".to_owned()),
             zaehlernummer: Default::default(),
             zaehlertechnik: Default::default(),
             zusatz_attribute: Default::default(),
@@ -173,18 +174,45 @@ impl crate::bo4e_typed_sealed::Sealed for Ausschreibungsdetail {}
 impl Bo4eComponent for Ausschreibungsdetail {}
 impl crate::bo4e_component_sealed::Sealed for Ausschreibungsdetail {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Ausschreibungsdetail {}
+impl crate::json::sealed::Sealed for Ausschreibungsdetail {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Ausschreibungsdetail {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Ausschreibungsdetail {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "istLastgangVorhanden",
+        "kunde",
+        "lieferzeitraum",
+        "marktlokationsId",
+        "marktlokationsadresse",
+        "marktlokationsbezeichnung",
+        "netzbetreiber",
+        "netzebeneLieferung",
+        "netzebeneMessung",
+        "prognoseArbeitLieferzeitraum",
+        "prognoseJahresarbeit",
+        "prognoseLeistung",
+        "rechnungsadresse",
+        "zaehlernummer",
+        "zaehlertechnik",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -197,7 +225,13 @@ impl std::fmt::Display for Ausschreibungsdetail {
     }
 }
 impl crate::Bo4eStrict for Ausschreibungsdetail {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.lieferzeitraum {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -262,10 +296,8 @@ impl crate::Bo4eStrict for Ausschreibungsdetail {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Ausschreibungsdetail {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.lieferzeitraum {
             crate::json::Bo4eExtensions::collect_extension_paths(

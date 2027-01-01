@@ -1,0 +1,25 @@
+# rubo4e
+
+> Rust library for BO4E (Business Objects for Energy), the data model of the German energy market: generated types, market identifiers with verified check digits, JSON, validation and time series. Licence: MIT or Apache-2.0.
+
+Install: `cargo add rubo4e --features versioned,json,time,decimal`. The default features give only the identifier types. Types live in `rubo4e::current` (newest schema series) and in one module per series, such as `rubo4e::v202607`. Read JSON with `T::from_json`, write it with `to_json` (trait `rubo4e::json::Bo4eJsonExt`).
+
+## Guides
+
+- [Identifiers](https://hupe1980.github.io/rubo4e/docs/identifiers/): Validate German energy-market IDs in Rust: MaLo-ID, MeLo-ID, EIC, OBIS, Marktpartner-ID, NeLo-ID, IBAN and more, with their check-digit rules.
+- [Serialization](https://hupe1980.github.io/rubo4e/docs/serialization/): Read and write BO4E JSON in Rust: limits for untrusted input, errors that name the field, canonical output, strict enum and field checks.
+- [Validation](https://hupe1980.github.io/rubo4e/docs/validation/): Validate BO4E documents in Rust: what .validate() checks and quotes from the schema, opt-in quality rules, and Validated<T> as a proof.
+- [Time Series & Units](https://hupe1980.github.io/rubo4e/docs/timeseries/): Total and audit a BO4E Lastgang or Zeitreihe in Rust: kW to kWh, gaps and overlaps, days of 23 and 25 hours, and meter register overflow.
+- [Lokationsbündel](https://hupe1980.github.io/rubo4e/docs/lokationsbuendel/): The BDEW codelist of Lokationsbündelstrukturen as Rust data: what each code means, and an audit of a Lokationszuordnung against it.
+- [Beyond the Schema](https://hupe1980.github.io/rubo4e/docs/beyond-the-schema/): What to do when a German market rule needs a fact BO4E has no field for, with BK6-20-160 Modell 2 (e-mobility charging) as the worked example.
+- [Ecosystem Integrations](https://hupe1980.github.io/rubo4e/docs/ecosystem/): Use BO4E types from Rust with schemars, utoipa (OpenAPI), databases such as sqlx, and proptest, and read amounts, prices and periods.
+- [Architecture](https://hupe1980.github.io/rubo4e/docs/architecture/): How the rubo4e crate is laid out: modules, the traits every generated BO4E type has, and what each Cargo feature enables.
+- [Schema Versioning](https://hupe1980.github.io/rubo4e/docs/versioning/): How BO4E schema releases map to Rust modules, what rubo4e::current and rubo4e::v202607 guarantee, and how to dispatch on _version.
+- [Code Generator](https://hupe1980.github.io/rubo4e/docs/generator/): How rubo4e turns the official BO4E JSON Schema into Rust types: type inference, naming, and the checks that keep the code equal to the schema.
+- [Testing](https://hupe1980.github.io/rubo4e/docs/testing/): How rubo4e is tested: schema drift guards, golden files, property tests, fuzzing, and payloads from BO4E-python, go-bo4e and BO4E-dotnet.
+
+## Reference
+
+- [API reference](https://docs.rs/rubo4e): every type and function
+- [Source code](https://github.com/hupe1980/rubo4e)
+- [Changelog](https://github.com/hupe1980/rubo4e/blob/main/CHANGELOG.md)

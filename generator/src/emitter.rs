@@ -1,4 +1,4 @@
-use anyhow::Result;
+use anyhow::{Context as _, Result};
 use heck::ToUpperCamelCase;
 use std::collections::{BTreeMap, HashSet};
 
@@ -21,261 +21,184 @@ fn emit_any_bo(bos: &[BoDispatch]) -> String {
     if bos.is_empty() {
         return String::new();
     }
-    let bo_names: Vec<&String> = bos.iter().map(|b| &b.rust_name).collect();
+    // One line of Rust per business object.
+    let each = |f: &dyn Fn(&str, &str) -> String| -> String {
+        bos.iter()
+            .map(|bo| f(&bo.rust_name, &bo.typ_wire))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let variants = each(&|n, _| format!("/// A [`{n}`].\n{n}(Box<{n}>),"));
+    let types = each(&|n, _| format!("AnyBo::{n}(_) => <{n} as Bo4eTyped>::TYP_WIRE,"));
+    let from = each(&|n, _| {
+        format!(
+            "impl From<{n}> for AnyBo {{ fn from(v: {n}) -> Self {{ AnyBo::{n}(Box::new(v)) }} }}\n\
+             impl From<Box<{n}>> for AnyBo {{ fn from(v: Box<{n}>) -> Self {{ AnyBo::{n}(v) }} }}"
+        )
+    });
+    let serialize = each(&|n, _| format!("AnyBo::{n}(v) => v.serialize(s),"));
+    let decode = each(&|n, typ| format!("\"{typ}\" => source.read::<{n}>().map(Into::into),"));
+    let from_value = each(&|n, typ| {
+        format!("\"{typ}\" => {n}::deserialize(data).map(Into::into).map_err(D::Error::custom),")
+    });
+    let strict = each(&|n, _| {
+        format!("AnyBo::{n}(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),")
+    });
+    let validate = each(&|n, _| {
+        format!("AnyBo::{n}(v) => garde::Validate::validate_into(&**v, ctx, parent, report),")
+    });
+    let extensions = each(&|n, _| {
+        format!("AnyBo::{n}(v) => crate::json::Bo4eExtensions::collect_extension_paths(&**v, path, out),")
+    });
 
-    let mut s = String::new();
+    format!(
+        r##"
+/// Any BO4E Geschäftsobjekt, for documents whose type is known only once `_typ`
+/// has been read.
+///
+/// ```
+/// # #[cfg(feature = "json")] {{
+/// use rubo4e::{{current::AnyBo, json::Bo4eJsonExt}};
+///
+/// let text = r#"{{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781"}}"#;
+/// let AnyBo::Marktlokation(malo) = AnyBo::from_json(text).unwrap() else {{
+///     panic!("expected a Marktlokation")
+/// }};
+/// assert!(malo.marktlokations_id.is_some());
+/// # }}
+/// ```
+///
+/// A document without `_typ` is refused. One with a `_typ` this schema does not
+/// define is kept whole as `Unknown`.
+///
+/// `from_json` reads the concrete type straight from the text. Plain serde has to
+/// build a `serde_json::Value` first.
+#[derive(Debug, Clone, PartialEq)]
+#[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
+#[non_exhaustive]
+pub enum AnyBo {{
+    {variants}
+    /// A document of a type this schema does not define.
+    #[cfg(feature = "json")]
+    Unknown {{
+        /// What the document states as `_typ`.
+        typ: String,
+        /// The whole document, `_typ` included.
+        data: serde_json::Value,
+    }},
+}}
 
-    // ── Enum definition ────────────────────────────────────────────────────
-    s.push_str("/// Sum type over **all** BO4E Geschäftsobjekte for dynamic type dispatch.\n");
-    s.push_str("///\n");
-    s.push_str("/// Use this when you receive a JSON message where the concrete BO type is\n");
-    s.push_str("/// determined at runtime by the `\"_typ\"` discriminant field.\n");
-    s.push_str("///\n");
-    s.push_str("/// Deserialization requires the `json` feature: the payload is buffered once,\n");
-    s.push_str("/// the `\"_typ\"` discriminant is read from it, and the buffer is then\n");
-    s.push_str("/// dispatched to the concrete type.  Serialization requires only `serde`.\n");
-    s.push_str("///\n");
-    s.push_str("/// # Performance\n");
-    s.push_str("///\n");
-    s.push_str("/// Because the concrete type is not known until `\"_typ\"` has been read, this\n");
-    s.push_str("/// buffers an intermediate `serde_json::Value`.  Deserializing a concrete BO\n");
-    s.push_str("/// type directly skips that step, so prefer it on hot paths where the type is\n");
-    s.push_str("/// known ahead of time.\n");
-    s.push_str("///\n");
-    s.push_str("/// # Example\n");
-    s.push_str("/// ```\n");
-    s.push_str("/// # #[cfg(feature = \"json\")] {\n");
-    s.push_str("/// use rubo4e::current::AnyBo;\n");
-    s.push_str("///\n");
-    s.push_str("/// let json = r#\"{\"_typ\":\"MARKTLOKATION\",\"marktlokationsId\":\"51238696781\"}\"#;\n");
-    s.push_str("/// let bo: AnyBo = serde_json::from_str(json).unwrap();\n");
-    s.push_str("///\n");
-    s.push_str(
-        "/// let AnyBo::Marktlokation(malo) = bo else { panic!(\"expected a Marktlokation\") };\n",
-    );
-    s.push_str(
-        "/// assert_eq!(malo.marktlokations_id.as_ref().map(|id| id.as_ref()), Some(\"51238696781\"));\n",
-    );
-    s.push_str("/// # }\n");
-    s.push_str("/// ```\n");
-    s.push_str("#[derive(Debug, Clone, PartialEq)]\n");
-    // Same rule as the generated structs: `Eq` and `Hash` together, and only when
-    // `json` is off — the `Unknown` variant carries a `serde_json::Value`.
-    s.push_str("#[cfg_attr(not(feature = \"json\"), derive(Eq, Hash))]\n");
-    s.push_str("#[non_exhaustive]\n");
-    s.push_str("pub enum AnyBo {\n");
-    for name in &bo_names {
-        s.push_str(&format!("    /// A [`{name}`] Geschäftsobjekt.\n"));
-        s.push_str(&format!("    {name}(Box<{name}>),\n"));
-    }
-    s.push_str(
-        "    /// Unrecognized `_typ` value — raw JSON preserved for forward-compatibility.\n",
-    );
-    s.push_str("    ///\n");
-    s.push_str("    /// Produced when the `_typ` string is not matched by any known variant.\n");
-    s.push_str("    /// Allows graceful handling of new BO types without a library upgrade.\n");
-    s.push_str("    #[cfg(feature = \"json\")]\n");
-    s.push_str("    Unknown {\n");
-    s.push_str("        /// The raw value of the `_typ` field.\n");
-    s.push_str("        typ: String,\n");
-    s.push_str("        /// The full JSON object for inspection or re-serialization.\n");
-    s.push_str("        data: serde_json::Value,\n");
-    s.push_str("    },\n");
-    s.push_str("}\n\n");
+impl AnyBo {{
+    /// The type of this object. `Unknown` carries the `_typ` it stated.
+    #[must_use]
+    pub fn bo_type(&self) -> BoTyp {{
+        BoTyp::from_wire_lenient(self.typ_wire())
+    }}
 
-    // ── Inherent methods ───────────────────────────────────────────────────
-    s.push_str("impl AnyBo {\n");
-    s.push_str("    /// Returns the [`BoTyp`] discriminant for this BO object.\n");
-    s.push_str("    ///\n");
-    s.push_str("    /// Delegates to the inner type's [`Bo4eTyped::TYP`] for all known\n");
-    s.push_str("    /// variants; returns [`BoTyp::Unknown`] for the `Unknown` catch-all.\n");
-    s.push_str("    pub fn bo_type(&self) -> BoTyp {\n");
-    s.push_str("        match self {\n");
-    for name in &bo_names {
-        s.push_str(&format!(
-            "            AnyBo::{name}(_) => <{name} as Bo4eTyped>::TYP,\n"
-        ));
-    }
-    s.push_str("            #[cfg(feature = \"json\")]\n");
-    s.push_str("            AnyBo::Unknown { .. } => BoTyp::Unknown,\n");
-    s.push_str("        }\n");
-    s.push_str("    }\n\n");
+    /// The `_typ` of this object on the wire.
+    #[must_use]
+    pub fn typ_wire(&self) -> &str {{
+        match self {{
+            {types}
+            #[cfg(feature = "json")]
+            AnyBo::Unknown {{ typ, .. }} => typ,
+        }}
+    }}
+}}
 
-    // The remaining `Bo4eTyped` facts, so `AnyBo` serves the heterogeneous case
-    // the associated constants make impossible for a trait object.
-    s.push_str("    /// Returns the `_typ` wire string for this BO object.\n");
-    s.push_str("    ///\n");
-    s.push_str("    /// Total: for the `Unknown` catch-all it is the value the payload\n");
-    s.push_str("    /// carried, which is the whole reason that variant keeps it.\n");
-    s.push_str("    pub fn typ_wire(&self) -> &str {\n");
-    s.push_str("        match self {\n");
-    for name in &bo_names {
-        s.push_str(&format!(
-            "            AnyBo::{name}(_) => <{name} as Bo4eTyped>::TYP_WIRE,\n"
-        ));
-    }
-    s.push_str("            #[cfg(feature = \"json\")]\n");
-    s.push_str("            AnyBo::Unknown { typ, .. } => typ,\n");
-    s.push_str("        }\n");
-    s.push_str("    }\n\n");
+{from}
 
-    for (accessor, konst, what) in [
-        (
-            "schema_version",
-            "SCHEMA_VERSION",
-            "the exact BO4E release these types were generated from (e.g. `\"202607.1.0\"`)",
-        ),
-        (
-            "schema_series",
-            "SCHEMA_SERIES",
-            "the schema series (e.g. `\"202607\"`) — the right key for version dispatch",
-        ),
-    ] {
-        s.push_str(&format!("    /// Returns {what}.\n"));
-        s.push_str("    ///\n");
-        s.push_str(
-            "    /// `None` for the `Unknown` catch-all: this crate generated no type for\n",
-        );
-        s.push_str("    /// it, so it has no release to report.\n");
-        s.push_str(&format!(
-            "    pub fn {accessor}(&self) -> Option<&'static str> {{\n"
-        ));
-        s.push_str("        match self {\n");
-        for name in &bo_names {
-            s.push_str(&format!(
-                "            AnyBo::{name}(_) => Some(<{name} as Bo4eTyped>::{konst}),\n"
-            ));
-        }
-        s.push_str("            #[cfg(feature = \"json\")]\n");
-        s.push_str("            AnyBo::Unknown { .. } => None,\n");
-        s.push_str("        }\n");
-        s.push_str("    }\n\n");
-    }
-    s.push_str("}\n\n");
+#[cfg(feature = "serde")]
+impl serde::Serialize for AnyBo {{
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {{
+        match self {{
+            {serialize}
+            #[cfg(feature = "json")]
+            AnyBo::Unknown {{ data, .. }} => data.serialize(s),
+        }}
+    }}
+}}
 
-    // ── From<T> for AnyBo ─────────────────────────────────────────────────
-    for name in &bo_names {
-        s.push_str(&format!("impl From<{name}> for AnyBo {{\n"));
-        s.push_str(&format!(
-            "    fn from(v: {name}) -> Self {{ AnyBo::{name}(Box::new(v)) }}\n"
-        ));
-        s.push_str("}\n");
-        s.push_str(&format!("impl From<Box<{name}>> for AnyBo {{\n"));
-        s.push_str(&format!(
-            "    fn from(v: Box<{name}>) -> Self {{ AnyBo::{name}(v) }}\n"
-        ));
-        s.push_str("}\n");
-    }
-    s.push('\n');
+#[cfg(feature = "json")]
+impl<'de> serde::Deserialize<'de> for AnyBo {{
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {{
+        use serde::de::Error as _;
+        let data = crate::json::value::deserialize(d)?;
+        let typ = match &data {{
+            serde_json::Value::Object(map) => map.get("_typ").and_then(|t| t.as_str()),
+            _ => return Err(D::Error::custom("expected a BO4E object")),
+        }};
+        let Some(typ) = typ.map(str::to_owned) else {{
+            return Err(D::Error::custom("the document states no `_typ`"));
+        }};
+        match typ.as_str() {{
+            {from_value}
+            _ => Ok(AnyBo::Unknown {{ typ, data }}),
+        }}
+    }}
+}}
 
-    // ── Serialize ─────────────────────────────────────────────────────────
-    s.push_str("#[cfg(feature = \"serde\")]\n");
-    s.push_str("impl serde::Serialize for AnyBo {\n");
-    s.push_str(
-        "    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {\n",
-    );
-    s.push_str("        match self {\n");
-    for name in &bo_names {
-        s.push_str(&format!(
-            "            AnyBo::{name}(inner) => inner.serialize(s),\n"
-        ));
-    }
-    s.push_str("            #[cfg(feature = \"json\")]\n");
-    s.push_str("            AnyBo::Unknown { data, .. } => data.serialize(s),\n");
-    s.push_str("        }\n");
-    s.push_str("    }\n");
-    s.push_str("}\n\n");
+#[cfg(feature = "json")]
+impl crate::json::sealed::Sealed for AnyBo {{
+    const EXPECTED_TYP: Option<&'static str> = None;
+    fn stated_typ(&self) -> Option<&str> {{
+        Some(self.typ_wire())
+    }}
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {{
+        let typ = source.typ()?;
+        match typ.as_str() {{
+            {decode}
+            _ => Ok(AnyBo::Unknown {{ typ, data: source.read_any()? }}),
+        }}
+    }}
+}}
+#[cfg(feature = "json")]
+impl crate::json::Bo4eJsonExt for AnyBo {{}}
 
-    // ── Deserialize — buffer through the *incoming* deserializer, then dispatch.
-    //
-    // This must not re-parse the input with `serde_json::from_str`.  Doing so
-    // discards whatever deserializer the caller handed us, and the crate wraps
-    // that deserializer with what `AnyBo` most needs: the nesting-depth
-    // limiter — bypassing it made
-    // `from_json_german_hardened`'s `max_nesting_depth` silently unenforced,
-    // since a `RawValue` capture is only one level deep to the wrapper.
-    //
-    // Buffering into a `serde_json::Value` costs an intermediate tree, which the
-    // old `Box<RawValue>` capture avoided.  That is the price of routing through
-    // the caller's deserializer, and callers on a hot path should deserialize the
-    // concrete BO type rather than `AnyBo`.
-    s.push_str("#[cfg(all(feature = \"serde\", feature = \"json\"))]\n");
-    s.push_str("impl<'de> serde::Deserialize<'de> for AnyBo {\n");
-    s.push_str(
-        "    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {\n",
-    );
-    s.push_str("        // Buffer via `d` so any wrapping deserializer (key transform,\n");
-    s.push_str("        // depth limit) is applied exactly once, here.\n");
-    s.push_str("        let value = serde_json::Value::deserialize(d)?;\n");
-    s.push_str("        let typ_str = value\n");
-    s.push_str("            .get(\"_typ\")\n");
-    s.push_str("            .and_then(serde_json::Value::as_str)\n");
-    s.push_str("            .unwrap_or(\"\");\n");
-    s.push_str("        match typ_str {\n");
-    for bo in bos {
-        let (name, typ_key) = (&bo.rust_name, &bo.typ_wire);
-        s.push_str(&format!(
-            "            \"{typ_key}\" => serde_json::from_value::<{name}>(value)\n"
-        ));
-        s.push_str(&format!(
-            "                .map(|v| AnyBo::{name}(Box::new(v)))\n"
-        ));
-        s.push_str("                .map_err(serde::de::Error::custom),\n");
-    }
-    s.push_str("            _ => Ok(AnyBo::Unknown {\n");
-    s.push_str("                typ: typ_str.to_owned(),\n");
-    s.push_str("                data: value,\n");
-    s.push_str("            }),\n");
-    s.push_str("        }\n");
-    s.push_str("    }\n");
-    s.push_str("}\n\n");
+/// A type this schema does not define is reported as `_typ`.
+impl crate::Bo4eStrict for AnyBo {{
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {{
+        match self {{
+            {strict}
+            #[cfg(feature = "json")]
+            AnyBo::Unknown {{ typ, .. }} => out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"), typ,
+            )),
+        }}
+    }}
+}}
 
-    // ── Bo4eJsonExt — gives AnyBo all the from_json_german / to_json_german API
-    s.push_str("#[cfg(feature = \"json\")]\n");
-    s.push_str("impl crate::json::sealed::Sealed for AnyBo {}\n");
-    s.push_str("#[cfg(feature = \"json\")]\n");
-    s.push_str("impl crate::json::Bo4eJsonExt for AnyBo {}\n\n");
+/// A document of a type this schema does not define has no rules to break.
+#[cfg(feature = "validate")]
+impl garde::Validate for AnyBo {{
+    type Context = ();
+    fn validate_into(
+        &self,
+        ctx: &(),
+        parent: &mut dyn FnMut() -> garde::Path,
+        report: &mut garde::Report,
+    ) {{
+        match self {{
+            {validate}
+            #[cfg(feature = "json")]
+            AnyBo::Unknown {{ .. }} => {{}}
+        }}
+    }}
+}}
 
-    // ── Bo4eStrict — delegate to the inner BO; an unresolved `_typ` is itself
-    // an out-of-schema value and is reported at the `_typ` path.
-    s.push_str("#[cfg(feature = \"versioned\")]\n");
-    s.push_str("impl crate::Bo4eStrict for AnyBo {\n");
-    s.push_str("    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {\n");
-    s.push_str("        match self {\n");
-    for name in &bo_names {
-        s.push_str(&format!(
-            "            AnyBo::{name}(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),\n"
-        ));
-    }
-    s.push_str("            #[cfg(feature = \"json\")]\n");
-    s.push_str(
-        "            AnyBo::Unknown { .. } => out.push(crate::strict::field_path(path, \"_typ\")),\n",
-    );
-    s.push_str("        }\n");
-    s.push_str("    }\n");
-    s.push_str("}\n\n");
-
-    // ── Bo4eExtensions — the same delegation for out-of-schema *fields*.
-    // `Unknown` holds raw JSON for a `_typ` no generated type matches, so every
-    // key in it is by definition undefined here; reporting each one individually
-    // would be noise, and the `_typ` is the finding.
-    s.push_str("#[cfg(all(feature = \"json\", feature = \"versioned\"))]\n");
-    s.push_str("impl crate::json::Bo4eExtensions for AnyBo {\n");
-    s.push_str("    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {\n");
-    s.push_str("        match self {\n");
-    for name in &bo_names {
-        s.push_str(&format!(
-            "            AnyBo::{name}(v) => crate::json::Bo4eExtensions::collect_extension_paths(&**v, path, out),\n"
-        ));
-    }
-    s.push_str(
-        "            AnyBo::Unknown { .. } => out.push(crate::strict::field_path(path, \"_typ\")),\n",
-    );
-    s.push_str("        }\n");
-    s.push_str("    }\n");
-    s.push_str("}\n");
-
-    s
+/// A type this schema does not define has no fields to compare with, so it is
+/// reported as `_typ` instead of passing as clean.
+#[cfg(feature = "json")]
+impl crate::json::Bo4eExtensions for AnyBo {{
+    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {{
+        match self {{
+            {extensions}
+            AnyBo::Unknown {{ .. }} => out.push(crate::strict::field_path(path, "_typ")),
+        }}
+    }}
+}}
+"##
+    )
 }
 
 // ─── Discriminant naming ─────────────────────────────────────────────────────
@@ -365,7 +288,7 @@ pub fn emit_node(
 /// `schema_version` is passed through for completeness but is not currently
 /// used in the `mod.rs` body (the trait lives in `src/lib.rs`).
 pub fn emit_mod_rs(nodes: &[SchemaNode], _schema_version: &str) -> Result<String> {
-    let mut s = String::from("// @generated — do not edit by hand\n\n");
+    let mut s = String::new();
     // Sort alphabetically so mod.rs is stable regardless of how the schema
     // parser enumerates JSON Schema files (directory traversal order varies
     // across platforms and filesystems).
@@ -412,15 +335,17 @@ pub fn emit_mod_rs(nodes: &[SchemaNode], _schema_version: &str) -> Result<String
 /// Whether a field's type has validation rules of its own, and so should be
 /// dived into by `garde`.
 ///
-/// True for the identifier newtypes (each re-runs its constructor's check) and
-/// for every nested BO / COM (each carries its own `derive(Validate)`, and
-/// possibly a cross-field validator). False for scalars and enums, which have
-/// nothing to check. `Array` is transparent — a `Vec<T>` dives if `T` does.
+/// True for every nested BO / COM (each carries its own `derive(Validate)`, and
+/// possibly a cross-field validator). False for scalars, enums and identifiers,
+/// which have nothing left to check. `Array` is transparent — a `Vec<T>` dives if `T` does.
 fn field_carries_validation(ft: &FieldType) -> bool {
     match ft {
-        FieldType::Identifier(_) | FieldType::Bo(_) | FieldType::Com(_) => true,
+        FieldType::Bo(_) | FieldType::Com(_) => true,
         FieldType::Array(inner) => field_carries_validation(inner),
-        FieldType::BoEnum(_) | FieldType::Primitive(_) | FieldType::JsonValue => false,
+        FieldType::Identifier(_)
+        | FieldType::BoEnum(_)
+        | FieldType::Primitive(_)
+        | FieldType::JsonValue => false,
     }
 }
 
@@ -522,17 +447,8 @@ impl<'a> Metadata<'a> {
     /// A generated `Default` pre-fills the two BO4E metadata fields the schema
     /// pins statically, `_typ` and `_version`, which every implementation stamps
     /// on every BO *and* COM.
-    ///
-    /// A struct carrying a required non-metadata field gets no `Default` at all:
-    /// the derive would not compile either, since a required field's type need
-    /// not implement `Default`.  Its builder still stamps the metadata.
-    fn emits_custom_default(&self, fields: &[Field]) -> bool {
-        if self.typ_path.is_none() && self.version.is_none() {
-            return false;
-        }
-        !fields
-            .iter()
-            .any(|f| !f.name.starts_with('_') && !f.is_optional)
+    fn emits_custom_default(&self) -> bool {
+        self.typ_path.is_some() || self.version.is_some()
     }
 }
 
@@ -542,11 +458,19 @@ fn emit_struct(
     schema_version: &str,
     names: &DiscriminantNames,
 ) -> Result<String> {
-    let fields = &node.fields[..];
+    // Metadata first, so that a reader meets `_typ` before anything else.
+    let mut fields = node.fields.clone();
+    fields.sort_by_key(|f| match f.name.as_str() {
+        "_typ" => 0,
+        "_version" => 1,
+        "_id" => 2,
+        _ => 3,
+    });
+    let fields = &fields[..];
     let is_bo = node.kind.is_bo();
     let meta = Metadata::resolve(node, names);
 
-    let mut s = String::from("// @generated — do not edit by hand\n\n");
+    let mut s = String::new();
     // Emit explicit imports of all sibling types actually referenced by this struct.
     // Avoids the wildcarded `use super::*` (with its suppressed unused-import warning)
     // and makes cross-references visible to tools (rustdoc, IDEs, cargo check).
@@ -594,23 +518,26 @@ fn emit_struct(
             }
             s.push_str(&format!("    pub typ: Option<{typ_enum}>,\n"));
         } else {
-            emit_field(&mut s, field, &meta);
+            emit_field(&mut s, field, &meta, names);
         }
     }
 
     emit_extension_field(&mut s);
     s.push_str("}\n");
 
-    if meta.emits_custom_default(fields) {
-        emit_default_impl(&mut s, name, fields, &meta);
-    } else if meta.typ_path.is_some() || meta.version.is_some() {
-        // No `Default`, because a required field's type need not have one — so
-        // there is no `..Default::default()` either, and building the value by
-        // hand means writing out every one of its two dozen optional fields.
-        // `new` takes the required ones and defaults the rest.
-        emit_required_field_constructor(&mut s, name, fields, &meta);
+    if meta.emits_custom_default() {
+        emit_default_impl(&mut s, name, fields, &meta, names);
     }
 
+    for field in fields {
+        if let Some(default) = default_expression(field, names) {
+            s.push_str(&format!(
+                "#[cfg(feature = \"serde\")]\nfn default_{}() -> {} {{ Some({default}) }}\n",
+                field.rust_name,
+                field_type_to_rust(&field.field_type, true)
+            ));
+        }
+    }
     emit_struct_impls(&mut s, name, is_bo, &meta, schema_version, fields);
 
     format_source(s)
@@ -656,9 +583,12 @@ fn emit_struct_derives(
     // Cross-field validators for types with non-trivial business rules.
     // The path is versioned so every emitted schema series gets correct impls.
     let ver = schema_version.split('.').next().unwrap_or(schema_version);
-    if let Some(validator) = cross_field_validator(name, ver) {
+    // One attribute per rule, so that each reports on its own.
+    for (validator, needs) in cross_field_validators(name) {
+        let needs = needs.map_or(String::new(), |f| format!(", feature = \"{f}\""));
         s.push_str(&format!(
-            "#[cfg_attr(all(feature = \"validate\", feature = \"versioned\"), garde(custom({validator})))]\n"
+            "#[cfg_attr(all(feature = \"validate\", feature = \"versioned\"{needs}), \
+             garde(custom(crate::validation::{ver}::{validator})))]\n"
         ));
     }
     let _ = fields;
@@ -694,7 +624,13 @@ fn emit_extension_field(s: &mut String) {
 ///
 /// Every other field is `Default::default()`, exactly as the derive would have
 /// produced, so this impl compiles wherever the derive did.
-fn emit_default_impl(s: &mut String, name: &str, fields: &[Field], meta: &Metadata<'_>) {
+fn emit_default_impl(
+    s: &mut String,
+    name: &str,
+    fields: &[Field],
+    meta: &Metadata<'_>,
+    names: &DiscriminantNames,
+) {
     s.push_str(&format!(
         "\nimpl Default for {name} {{\n    fn default() -> Self {{\n        Self {{\n"
     ));
@@ -708,124 +644,10 @@ fn emit_default_impl(s: &mut String, name: &str, fields: &[Field], meta: &Metada
                 Some(v) => format!("Some({v:?}.to_owned())"),
                 None => "Default::default()".to_owned(),
             },
-            _ => "Default::default()".to_owned(),
-        };
-        s.push_str(&format!("            {}: {value},\n", field.rust_name));
-    }
-    s.push_str("            _additional: Default::default(),\n");
-    s.push_str("        }\n    }\n}\n");
-}
-
-/// Emits `new(...)` for a struct that has required fields and therefore no
-/// `Default` — in v202607, `Lastgang` and `Tarif`.
-///
-/// Without it those two are the only generated types not constructible except
-/// through the `builder` feature or by writing out every optional field.
-///
-/// Parameters are the required fields in declaration order; everything else, the
-/// BO4E metadata included, is filled in exactly as `Default` would.
-fn emit_required_field_constructor(
-    s: &mut String,
-    name: &str,
-    fields: &[Field],
-    meta: &Metadata<'_>,
-) {
-    let required: Vec<&Field> = fields
-        .iter()
-        .filter(|f| !f.name.starts_with('_') && !f.is_optional)
-        .collect();
-    if required.is_empty() {
-        return;
-    }
-
-    let params = required
-        .iter()
-        .map(|f| {
-            format!(
-                "{}: {}",
-                f.rust_name,
-                field_type_to_rust(&f.field_type, false)
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    let listed = required
-        .iter()
-        .map(|f| format!("`{}`", f.rust_name))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let (count, is_are, its_their, type_s) = if required.len() == 1 {
-        ("one field".to_owned(), "is", "its", "type")
-    } else {
-        (
-            format!("{} fields", required.len()),
-            "are",
-            "their",
-            "types",
-        )
-    };
-
-    // Name only the metadata this struct actually carries: `Lastgang` has a
-    // plain `version` property rather than BO4E's `_version`, so claiming both
-    // would be wrong for it.
-    let stamped: Vec<&str> = [
-        meta.typ_path.is_some().then_some("`_typ`"),
-        meta.version.is_some().then_some("`_version`"),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
-
-    s.push_str(&format!("\nimpl {name} {{\n"));
-    s.push_str(&format!(
-        "    /// Creates a `{name}` from the {count} the BO4E schema marks `required`,\n\
-         \x20   /// defaulting every other field.\n\
-         \x20   ///\n\
-         \x20   /// `{name}` has no [`Default`]: {listed} {is_are} required, and {its_their}\n\
-         \x20   /// {type_s} need not implement `Default` — so this is the\n\
-         \x20   /// `..Default::default()` stand-in.\n"
-    ));
-    if !stamped.is_empty() {
-        s.push_str(&format!(
-            "    /// {} {} stamped exactly as elsewhere.\n",
-            stamped.join(" and "),
-            if stamped.len() == 1 { "is" } else { "are" },
-        ));
-    }
-    if required.len() > 3 {
-        s.push_str(
-            "    ///\n\
-             \x20   /// With this many parameters the `builder` feature reads better at a\n\
-             \x20   /// call site; this exists so the type is constructible without it.\n",
-        );
-    }
-    s.push_str("    #[must_use]\n");
-    // clippy's threshold is 7. `Tarif` genuinely has ten required fields, and a
-    // constructor is the only feature-free way to reach them — the doc comment
-    // above already points at the builder for readability.
-    if required.len() > 7 {
-        s.push_str("    #[allow(clippy::too_many_arguments)]\n");
-    }
-    s.push_str(&format!(
-        "    pub fn new({params}) -> Self {{\n        Self {{\n"
-    ));
-    for field in fields {
-        // Field-init shorthand for the parameters: `x: x` trips
-        // `clippy::redundant_field_names`.
-        if !field.name.starts_with('_') && !field.is_optional {
-            s.push_str(&format!("            {},\n", field.rust_name));
-            continue;
-        }
-        let value = match field.name.as_str() {
-            "_typ" => match &meta.typ_path {
-                Some(path) => format!("Some({path})"),
+            _ => match default_expression(field, names) {
+                Some(value) => format!("Some({value})"),
                 None => "Default::default()".to_owned(),
             },
-            "_version" => match meta.version {
-                Some(v) => format!("Some({v:?}.to_owned())"),
-                None => "Default::default()".to_owned(),
-            },
-            _ => "Default::default()".to_owned(),
         };
         s.push_str(&format!("            {}: {value},\n", field.rust_name));
     }
@@ -839,8 +661,7 @@ fn emit_required_field_constructor(
 /// field (through `Option`s and `Vec`s), recording the JSON-path of any enum that
 /// decoded to its `Unknown` catch-all.  Scalar / identifier / date / decimal /
 /// raw-JSON fields carry no schema enum and are skipped, so the walker body is
-/// identical regardless of the `time` / `decimal` / `json` feature set.  The
-/// structural `_typ` field is skipped (it is set by construction).
+/// identical regardless of the `time` / `decimal` / `json` feature set.
 fn emit_strict_struct_impl(s: &mut String, name: &str, fields: &[Field]) {
     let mut stmts: Vec<String> = Vec::new();
     for field in fields {
@@ -852,9 +673,9 @@ fn emit_strict_struct_impl(s: &mut String, name: &str, fields: &[Field]) {
     if stmts.is_empty() {
         // No enum/BO/COM fields to descend into — `path`/`out` would be unused.
         s.push_str("    #[allow(unused_variables)]\n");
-        s.push_str("    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {}\n");
+        s.push_str("    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {}\n");
     } else {
-        s.push_str("    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {\n");
+        s.push_str("    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {\n");
         for stmt in &stmts {
             s.push_str("        ");
             s.push_str(stmt);
@@ -868,9 +689,13 @@ fn emit_strict_struct_impl(s: &mut String, name: &str, fields: &[Field]) {
 /// Returns the recursion statement for one struct field, or `None` when the field
 /// carries no descendable schema type (scalar, identifier, date, decimal, JSON).
 fn strict_field_stmt(field: &Field) -> Option<String> {
-    // `_typ` is a structural discriminant set at construction; never a data enum.
+    // A component that states another type was not written for this schema.
     if field.name == "_typ" {
-        return None;
+        return Some(
+            "if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) { \
+             out.push(crate::strict::UnknownEnumValue::new(&crate::strict::field_path(path, \"_typ\"), typ.as_wire())); }"
+                .to_owned(),
+        );
     }
     // Whether this schema type is one the walker can descend into at all.
     fn descendable(ft: &FieldType) -> bool {
@@ -897,33 +722,17 @@ fn strict_field_stmt(field: &Field) -> Option<String> {
                  for (i, item) in items.iter().enumerate() {{ \
                  crate::Bo4eStrict::collect_unknown_enums({elem}, &crate::strict::index_path(&child, i), out); }}"
             );
-            if field.is_optional {
-                Some(format!(
-                    "if let Some(items) = &self.{rust} {{ {loop_body} }}"
-                ))
-            } else {
-                Some(format!("{{ let items = &self.{rust}; {loop_body} }}"))
-            }
+            Some(format!(
+                "if let Some(items) = &self.{rust} {{ {loop_body} }}"
+            ))
         }
         other if descendable(other) => {
             let is_bo = matches!(other, FieldType::Bo(_));
-            if field.is_optional {
-                // `v` from `if let Some(v) = &self.f` is `&Inner`; a BO is `&Box<T>`.
-                let expr = if is_bo { "&**v" } else { "v" };
-                Some(format!(
+            // `v` from `if let Some(v) = &self.f` is `&Inner`; a BO is `&Box<T>`.
+            let expr = if is_bo { "&**v" } else { "v" };
+            Some(format!(
                     "if let Some(v) = &self.{rust} {{ crate::Bo4eStrict::collect_unknown_enums({expr}, &crate::strict::field_path(path, \"{json}\"), out); }}"
                 ))
-            } else {
-                // `self.f` is `Box<T>` (BO) or `T` (COM/enum).
-                let expr = if is_bo {
-                    format!("&**self.{rust}")
-                } else {
-                    format!("&self.{rust}")
-                };
-                Some(format!(
-                    "crate::Bo4eStrict::collect_unknown_enums({expr}, &crate::strict::field_path(path, \"{json}\"), out);"
-                ))
-            }
         }
         _ => None,
     }
@@ -945,14 +754,8 @@ fn emit_extensions_struct_impl(s: &mut String, name: &str, fields: &[Field]) {
     s.push_str("#[cfg(feature = \"json\")]\n");
     s.push_str(&format!("impl crate::json::Bo4eExtensions for {name} {{\n"));
     s.push_str("    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {\n");
-    // The struct's own undeclared keys, at its own path. Read straight off
-    // `_additional` rather than through `Bo4eExtensionData::extension_data`,
-    // which substitutes a shared `LazyLock` empty map: a clean struct is the
-    // common case, and this way it costs a null check rather than a lazy deref.
-    s.push_str("        if let Some(map) = self._additional.as_map() {\n");
-    s.push_str("            for key in map.keys() {\n");
-    s.push_str("                out.push(crate::strict::extension_path(path, key));\n");
-    s.push_str("            }\n");
+    s.push_str("        for key in self._additional.keys() {\n");
+    s.push_str("            out.push(crate::strict::extension_path(path, key));\n");
     s.push_str("        }\n");
     for stmt in &stmts {
         s.push_str("        ");
@@ -986,31 +789,16 @@ fn extensions_field_stmt(field: &Field) -> Option<String> {
                  for (i, item) in items.iter().enumerate() {{ \
                  crate::json::Bo4eExtensions::collect_extension_paths({elem}, &crate::strict::index_path(&child, i), out); }}"
             );
-            if field.is_optional {
-                Some(format!(
-                    "if let Some(items) = &self.{rust} {{ {loop_body} }}"
-                ))
-            } else {
-                Some(format!("{{ let items = &self.{rust}; {loop_body} }}"))
-            }
+            Some(format!(
+                "if let Some(items) = &self.{rust} {{ {loop_body} }}"
+            ))
         }
         other if descendable(other) => {
             let is_bo = matches!(other, FieldType::Bo(_));
-            if field.is_optional {
-                let expr = if is_bo { "&**v" } else { "v" };
-                Some(format!(
+            let expr = if is_bo { "&**v" } else { "v" };
+            Some(format!(
                     "if let Some(v) = &self.{rust} {{ crate::json::Bo4eExtensions::collect_extension_paths({expr}, &crate::strict::field_path(path, \"{json}\"), out); }}"
                 ))
-            } else {
-                let expr = if is_bo {
-                    format!("&**self.{rust}")
-                } else {
-                    format!("&self.{rust}")
-                };
-                Some(format!(
-                    "crate::json::Bo4eExtensions::collect_extension_paths({expr}, &crate::strict::field_path(path, \"{json}\"), out);"
-                ))
-            }
         }
         _ => None,
     }
@@ -1067,29 +855,38 @@ fn emit_struct_impls(
         ));
     }
 
-    // Sealed marker + Bo4eJsonExt impl — restricts trait to BO4E types only.
+    // What `Bo4eJsonExt` needs to know, and the extension fields.
+    let (expected, stated) = if meta.typ_path.is_some() {
+        (
+            "Some(<Self as Bo4eTyped>::TYP_WIRE)",
+            "self.typ.as_ref().map(|t| t.as_wire())",
+        )
+    } else {
+        ("None", "None")
+    };
+    let names = fields
+        .iter()
+        .map(|f| format!("{:?}", f.name))
+        .collect::<Vec<_>>()
+        .join(", ");
     s.push_str(&format!(
-        "\n#[cfg(feature = \"json\")]\nimpl crate::json::sealed::Sealed for {name} {{}}\n"
+        r#"
+#[cfg(feature = "json")]
+impl crate::json::sealed::Sealed for {name} {{
+    const EXPECTED_TYP: Option<&'static str> = {expected};
+    fn stated_typ(&self) -> Option<&str> {{ {stated} }}
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {{ source.read() }}
+}}
+#[cfg(feature = "json")]
+impl crate::json::Bo4eJsonExt for {name} {{}}
+#[cfg(feature = "json")]
+impl crate::json::Bo4eExtensionData for {name} {{
+    const SCHEMA_FIELDS: &'static [&'static str] = &[{names}];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {{ &self._additional }}
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {{ &mut self._additional }}
+}}
+"#
     ));
-    s.push_str(&format!(
-        "#[cfg(feature = \"json\")]\nimpl crate::json::Bo4eJsonExt for {name} {{}}\n"
-    ));
-
-    // Bo4eExtensionData: lazy-init getter returns static empty map for None case.
-    s.push_str(&format!(
-        "\n#[cfg(feature = \"json\")]\nimpl crate::json::Bo4eExtensionData for {name} {{\n"
-    ));
-    s.push_str(
-        "    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {\n",
-    );
-    // Use the single crate-level EMPTY_EXTENSION_MAP instead of a per-struct
-    // LazyLock static.  This reduces cold-start allocations from O(n_types) to O(1).
-    s.push_str("        self._additional.as_map().unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)\n");
-    s.push_str("    }\n");
-    s.push_str("    fn has_extension_data(&self) -> bool {\n");
-    s.push_str("        !self._additional.is_empty()\n");
-    s.push_str("    }\n");
-    s.push_str("}\n");
 
     // std::fmt::Display: forward to compact BO4E German JSON.
     // Gated on `json` because it requires serde_json (not just serde).
@@ -1155,16 +952,18 @@ fn is_decimal_scalar(ft: &FieldType) -> bool {
     matches!(ft, FieldType::Primitive(PrimitiveType::Decimal))
 }
 
-/// The `crate::decimal_serde` entry point for a field of this optionality.
-fn decimal_serde_fn(is_optional: bool) -> &'static str {
-    if is_optional {
-        "crate::decimal_serde::deserialize_opt"
-    } else {
-        "crate::decimal_serde::deserialize"
-    }
+/// The Rust expression for a default the schema states, such as
+/// `Landescode::De`.
+fn default_expression(field: &Field, names: &DiscriminantNames) -> Option<String> {
+    let wire = field.default.as_deref()?;
+    let FieldType::BoEnum(name) = &field.field_type else {
+        return None;
+    };
+    let name = name.to_upper_camel_case();
+    Some(format!("{name}::{}", names.variant(&name, wire)))
 }
 
-fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
+fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>, names: &DiscriminantNames) {
     if let Some(doc) = &field.description {
         for line in clean_description(doc).lines() {
             s.push_str(&format!("    /// {}\n", line));
@@ -1179,9 +978,18 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
         field.name
     ));
 
-    // For Option<T> fields, omit the key entirely when the value is None.
-    if field.is_optional {
-        s.push_str("    #[cfg_attr(feature = \"serde\", serde(skip_serializing_if = \"Option::is_none\"))]\n");
+    if let Some(default) = default_expression(field, names) {
+        // Absent means the default, so `None` has to be written as `null`.
+        s.push_str(&format!(
+            "    #[cfg_attr(feature = \"serde\", serde(default = \"default_{}\"))]\n\
+             \x20   #[cfg_attr(feature = \"builder\", builder(default = Some({default}), setter(into)))]\n",
+            field.rust_name
+        ));
+    } else {
+        // Leave the key out when there is no value, unless the schema requires it.
+        if !field.always_written {
+            s.push_str("    #[cfg_attr(feature = \"serde\", serde(skip_serializing_if = \"Option::is_none\"))]\n");
+        }
         // Builder: `setter(into)` accepts both `T` and `Option<T>` — `T: Into<Option<T>>`
         // via `From<T> for Option<T>`, and `Option<T>: Into<Option<T>>` via identity.
         // This replaces `strip_option` and allows mapping from `Option`-valued sources
@@ -1201,8 +1009,7 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
         }
     }
 
-    // garde: dive into anything carrying rules of its own — the identifier
-    // newtypes and every nested BO / COM — so `.validate()` covers the tree.
+    // garde: dive into every nested BO / COM, so `.validate()` covers the tree.
     //
     // `garde` supplies the `Validate` impls for `Option`, `Vec`, and `Box`, so
     // one `dive` reaches through `Option<Vec<Box<T>>>`. Enums and scalars carry
@@ -1225,57 +1032,25 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
     let has_date = matches!(&field.field_type, FieldType::Primitive(PrimitiveType::Date))
         || matches!(&field.field_type, FieldType::Array(inner) if matches!(inner.as_ref(), FieldType::Primitive(PrimitiveType::Date)));
     if has_offset_datetime {
-        let schema_fn = if field.is_optional {
-            "crate::schema_helpers::opt_datetime_schema"
-        } else {
-            "crate::schema_helpers::datetime_schema"
-        };
         // schemars 1.x resolves optionality via the synthetic schema_with type, which does
         // not implement `_schemars_private_is_option()`.  Adding `serde(default)` alongside
         // `skip_serializing_if` lets schemars take the `has_skip_serialize_if && has_default`
         // fast path so the field is correctly omitted from the `required` array.
-        if field.is_optional {
-            s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
-        }
-        s.push_str(&format!(
-            "    #[cfg_attr(feature = \"schemars\", schemars(schema_with = \"{schema_fn}\"))]\n"
-        ));
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
+        s.push_str("    #[cfg_attr(feature = \"schemars\", schemars(schema_with = \"crate::schema_helpers::datetime_schema\"))]\n");
 
         // + serde bug-fix: without `#[serde(with = "time::serde::rfc3339")]`, the
         // `time` crate's default `Serialize` impl produces a tuple `[year,ordinal,…]`
         // instead of an ISO-8601 string — completely wrong for BO4E wire format.
         // The rfc3339 adapter is gated on BOTH `serde` and `time` features; when `time`
         // is absent the field type falls back to `String` (passthrough, no adapter needed).
-        let rfc3339_with = if field.is_optional {
-            "time::serde::rfc3339::option"
-        } else {
-            "time::serde::rfc3339"
-        };
-        s.push_str(&format!(
-            "    #[cfg_attr(all(feature = \"serde\", feature = \"time\"), serde(with = \"{rfc3339_with}\"))]\n"
-        ));
+        s.push_str("    #[cfg_attr(all(feature = \"serde\", feature = \"time\"), serde(with = \"time::serde::rfc3339::option\"))]\n");
     }
 
     if has_date {
-        let schema_fn = if field.is_optional {
-            "crate::schema_helpers::opt_date_schema"
-        } else {
-            "crate::schema_helpers::date_schema"
-        };
-        if field.is_optional {
-            s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
-        }
-        s.push_str(&format!(
-            "    #[cfg_attr(feature = \"schemars\", schemars(schema_with = \"{schema_fn}\"))]\n"
-        ));
-        let date_serde_with = if field.is_optional {
-            "crate::time_serde::opt_date_serde"
-        } else {
-            "crate::time_serde::date_serde"
-        };
-        s.push_str(&format!(
-            "    #[cfg_attr(all(feature = \"serde\", feature = \"time\"), serde(with = \"{date_serde_with}\"))]\n"
-        ));
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
+        s.push_str("    #[cfg_attr(feature = \"schemars\", schemars(schema_with = \"crate::schema_helpers::date_schema\"))]\n");
+        s.push_str("    #[cfg_attr(all(feature = \"serde\", feature = \"time\"), serde(with = \"crate::time_serde\"))]\n");
     }
 
     // A decimal arrives as a JSON string (BO4E-python) or a JSON number
@@ -1290,16 +1065,17 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
     if is_decimal_scalar(&field.field_type) {
         // `deserialize_with` makes a missing field an error unless `default` is
         // also given, even for an `Option`.
-        if field.is_optional {
-            s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
-        }
-        s.push_str(&format!(
-            "    #[cfg_attr(feature = \"serde\", serde(deserialize_with = \"{}\"))]\n",
-            decimal_serde_fn(field.is_optional)
-        ));
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(deserialize_with = \"crate::decimal_serde::deserialize\"))]\n");
     }
 
-    let type_str = field_type_to_rust(&field.field_type, field.is_optional);
+    if matches!(&field.field_type, FieldType::JsonValue) {
+        s.push_str(
+            "    #[cfg_attr(feature = \"json\", serde(default, deserialize_with = \"crate::json::value::deserialize_opt\"))]\n",
+        );
+    }
+
+    let type_str = field_type_to_rust(&field.field_type, true);
     // `serde_json::Value` is only available when the `json` feature is active.
     // Emit a cfg-gated pair: primary type with feature, String fallback without.
     //
@@ -1321,10 +1097,7 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
             field,
             "time",
             &type_str,
-            Some((
-                "crate::schema_helpers::opt_datetime_schema",
-                "crate::schema_helpers::datetime_schema",
-            )),
+            Some("crate::schema_helpers::datetime_schema"),
         );
     } else if has_date {
         emit_feature_gated_field(
@@ -1332,10 +1105,7 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
             field,
             "time",
             &type_str,
-            Some((
-                "crate::schema_helpers::opt_date_schema",
-                "crate::schema_helpers::date_schema",
-            )),
+            Some("crate::schema_helpers::date_schema"),
         );
     } else if matches!(
         &field.field_type,
@@ -1360,7 +1130,7 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>) {
 /// talks about Cargo features and no longer says what the field means. What the
 /// feature does to the type is documented once, in the crate-level table.
 ///
-/// `fallback_schema_fns` — when `Some((opt_fn, req_fn))`, `emit_fallback_attrs` emits
+/// `fallback_schema_fn` — when `Some`, `emit_fallback_attrs` emits
 ///    `schemars(schema_with)` on the fallback field using the correct function path.
 ///    Pass `None` for types that need no special schemars treatment (Decimal, JsonValue).
 fn emit_feature_gated_field(
@@ -1368,7 +1138,7 @@ fn emit_feature_gated_field(
     field: &Field,
     feature: &str,
     primary_type: &str,
-    fallback_schema_fns: Option<(&'static str, &'static str)>,
+    fallback_schema_fn: Option<&'static str>,
 ) {
     // An array field falls back to `Vec<String>`, not `String`: the JSON is still
     // an array, and a scalar fallback would fail to deserialize every payload
@@ -1378,11 +1148,7 @@ fn emit_feature_gated_field(
         FieldType::Array(_) => "Vec<String>",
         _ => "String",
     };
-    let fallback_type = if field.is_optional {
-        format!("Option<{inner_fallback}>")
-    } else {
-        inner_fallback.to_owned()
-    };
+    let fallback_type = format!("Option<{inner_fallback}>");
     s.push_str(&format!("    #[cfg(feature = \"{feature}\")]\n"));
     s.push_str(&format!("    pub {}: {primary_type},\n", field.rust_name));
     // The fallback carries the *schema's* description, exactly as the primary
@@ -1395,7 +1161,7 @@ fn emit_feature_gated_field(
             s.push_str(&format!("    /// {}\n", line));
         }
     }
-    emit_fallback_attrs(s, field, fallback_schema_fns);
+    emit_fallback_attrs(s, field, fallback_schema_fn);
     s.push_str(&format!("    #[cfg(not(feature = \"{feature}\"))]\n"));
     s.push_str(&format!("    pub {}: {fallback_type},\n", field.rust_name));
 }
@@ -1407,50 +1173,40 @@ fn emit_feature_gated_field(
 /// `#[cfg]` guards (e.g. the primary `time::OffsetDateTime` field and its
 /// `String` fallback), the fallback must re-declare every attribute it needs.
 ///
-/// `fallback_schema_fns`: when `Some((opt_fn, req_fn))`, emits
+/// `fallback_schema_fn`: when `Some`, emits
 /// `schemars(schema_with)` on the fallback field so JSON Schema annotations
 /// (e.g. `"format": "date-time"` or `"format": "date"`) are preserved even
 /// when the native time type is absent.
-fn emit_fallback_attrs(
-    s: &mut String,
-    field: &Field,
-    fallback_schema_fns: Option<(&'static str, &'static str)>,
-) {
+fn emit_fallback_attrs(s: &mut String, field: &Field, fallback_schema_fn: Option<&'static str>) {
     // serde rename: always needed so the JSON key matches the BO4E spec (camelCase).
     s.push_str(&format!(
         "    #[cfg_attr(feature = \"serde\", serde(rename = \"{}\"))]\n",
         field.name
     ));
-    if field.is_optional {
-        // Skip None values — don't emit explicit `null` keys.
+    // Skip None values — don't emit explicit `null` keys.
+    if !field.always_written {
         s.push_str(
             "    #[cfg_attr(feature = \"serde\", serde(skip_serializing_if = \"Option::is_none\"))]\n",
         );
-        // schemars: `schema_with` bypasses the normal is-Option? detection, so we
-        // need both `skip_serializing_if` AND `serde(default)` for schemars to
-        // correctly omit this field from the `required` array.
-        if fallback_schema_fns.is_some() {
-            s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
-        }
-        // Builder: same `setter(into)` semantics as primary fields — accepts `T` or `Option<T>`.
-        s.push_str("    #[cfg_attr(feature = \"builder\", builder(default, setter(into)))]\n");
     }
+    // schemars: `schema_with` bypasses the normal is-Option? detection, so we
+    // need both `skip_serializing_if` AND `serde(default)` for schemars to
+    // correctly omit this field from the `required` array.
+    if fallback_schema_fn.is_some() {
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
+    }
+    // Builder: same `setter(into)` semantics as primary fields — accepts `T` or `Option<T>`.
+    s.push_str("    #[cfg_attr(feature = \"builder\", builder(default, setter(into)))]\n");
     // Same decimal adapter as the primary field: the fallback reads the two BO4E
     // number spellings into the lexical `String` form.  See the block in
     // `emit_field` for why one attribute serves both builds.
     if is_decimal_scalar(&field.field_type) {
-        if field.is_optional {
-            s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
-        }
-        s.push_str(&format!(
-            "    #[cfg_attr(feature = \"serde\", serde(deserialize_with = \"{}\"))]\n",
-            decimal_serde_fn(field.is_optional)
-        ));
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(deserialize_with = \"crate::decimal_serde::deserialize\"))]\n");
     }
     // Retain the JSON Schema format annotation on the fallback field so that schemars
     // produces the correct `"format"` annotation even when the native type is absent.
-    if let Some((opt_fn, req_fn)) = fallback_schema_fns {
-        let schema_fn = if field.is_optional { opt_fn } else { req_fn };
+    if let Some(schema_fn) = fallback_schema_fn {
         s.push_str(&format!(
             "    #[cfg_attr(feature = \"schemars\", schemars(schema_with = \"{schema_fn}\"))]\n"
         ));
@@ -1492,336 +1248,96 @@ fn primitive_to_rust(p: &PrimitiveType) -> &'static str {
 
 // ─── Enum emission ────────────────────────────────────────────────────────────
 
+/// Emits one call of `bo4e_enum!`. Everything the enums share lives in that
+/// macro, in `src/enums.rs`.
 fn emit_enum(en: &EnumNode, names: &DiscriminantNames) -> Result<String> {
-    // Resolve every variant name up front: `BoTyp` / `ComTyp` take theirs from the
-    // struct each discriminant names, everything else from `screaming_to_camel`.
-    let variant_pairs: Vec<(String, String)> = en
-        .variants
-        .iter()
-        .map(|(wire, _)| (names.variant(&en.name, wire), wire.clone()))
-        .collect();
-    // A `_` survives in a variant name only where dropping it would merge two
-    // distinct wire values (`MESSPREIS_G2_5` vs `MESSPREIS_G25`); that trips the
-    // `non_camel_case_types` lint, so silence it for exactly those enums.
-    let needs_allow = en
-        .variants
-        .iter()
-        .any(|(wire, _)| needs_non_camel_case_allow(wire));
+    let mut s = String::from(GENERATED);
+    s.push_str("crate::enums::bo4e_enum! {\n");
 
-    let mut s = String::from("// @generated — do not edit by hand\n\n");
-
-    if needs_allow {
-        // Two BO4E values here differ only by a separator between digit runs
-        // (`MESSPREIS_G2_5` = meter size G 2.5 vs `MESSPREIS_G25` = G 25), so the
-        // underscore has to survive into the Rust identifier to keep them apart.
-        s.push_str("#[allow(non_camel_case_types)]\n");
+    // A `_` stays in a variant name only where dropping it would merge two wire
+    // values: meter size G 2.5 (`MESSPREIS_G2_5`) and G 25 (`MESSPREIS_G25`).
+    if en.variants.iter().any(|w| needs_non_camel_case_allow(w)) {
+        s.push_str("    #[allow(non_camel_case_types)]\n");
     }
-    // `PartialOrd`/`Ord` order by *declaration* position, which is BO4E's own
-    // order in the schema's `enum` array — arbitrary as a business ranking, but a
-    // total order, which is what `BTreeMap` / `BTreeSet` keys, `sort()`, and a
-    // derived `Ord` on a caller's struct need.  The doc comment below says so.
-    s.push_str("#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]\n");
-    s.push_str("#[cfg_attr(feature = \"serde\", derive(serde::Serialize, serde::Deserialize))]\n");
-    // `Display`, `AsRef<str>` and `FromStr` are emitted as always-on hand-written
-    // impls below, all over `as_wire` / `from_wire`.
-    s.push_str("#[cfg_attr(feature = \"schemars\", derive(schemars::JsonSchema))]\n");
-    s.push_str("#[cfg_attr(feature = \"utoipa\", derive(utoipa::ToSchema))]\n");
-
-    if let Some(doc) = &en.description {
-        for line in clean_description(doc).lines() {
-            s.push_str(&format!("/// {}\n", line));
-        }
-    }
-    // Curated type-level provenance / interop notes for enums whose real-world
-    // usage carries a caveat not captured by the terse schema `description`
-    // (codelist provenance, upstream gaps, forward-compat wire strings).
+    let description = en.description.as_deref().map(clean_description);
+    let mut docs: Vec<&str> = description.iter().flat_map(|d| d.lines()).collect();
     if let Some(note) = enum_type_note(&en.name) {
-        s.push_str("///\n");
-        for line in note.lines() {
-            if line.is_empty() {
-                s.push_str("///\n");
-            } else {
-                s.push_str(&format!("/// {line}\n"));
-            }
-        }
-        // …but keep it out of the wire contract. Both derives lift a type's
-        // rustdoc into the schema `description`, and these notes are addressed to
-        // whoever maintains the Rust binding — codelist provenance, an upstream
-        // gap — not to whoever reads the OpenAPI document. Pinning the schema's
-        // own sentence here is the same call the `Ord` note makes by staying on
-        // the `Bo4eEnum` trait, and the same one `identifiers::schema` makes for
-        // the identifier newtypes.
-        if let Some(doc) = &en.description {
-            let wire = clean_description(doc).replace('\n', " ");
-            let wire = wire.trim();
-            s.push_str(&format!(
-                "#[cfg_attr(feature = \"schemars\", schemars(description = {wire:?}))]\n"
-            ));
-            s.push_str(&format!(
-                "#[cfg_attr(feature = \"utoipa\", schema(description = {wire:?}))]\n"
-            ));
-        }
+        docs.push("");
+        docs.extend(note.lines());
     }
-    // What the derived `Ord` means is documented once on the `Bo4eEnum` trait,
-    // not here: schemars and utoipa lift a type's rustdoc verbatim into the
-    // generated JSON Schema / OpenAPI `description`, and a note about a Rust
-    // trait has no business in a wire-contract description every consumer reads.
-    //
-    // Prevents downstream exhaustive match arms; complements the `Unknown` catch-all
-    // by enforcing compile-time forward-compatibility for external crates.
-    s.push_str("#[non_exhaustive]\n");
-    s.push_str(&format!("pub enum {} {{\n", en.name));
+    push_docs(&mut s, "    ", docs);
 
-    // A collision would emit a duplicate variant and fail to compile pointing at
-    // generated code rather than at its cause.  Fail here instead, naming both
-    // offending values.
-    let mut seen_variants: HashSet<&str> = HashSet::new();
-    for ((rust, wire), (_, doc)) in variant_pairs.iter().zip(&en.variants) {
-        if !seen_variants.insert(rust.as_str()) {
+    // The schema's own sentence, for published JSON Schemas. The notes above are
+    // for readers of the Rust docs only.
+    let wire_description = description.unwrap_or_default().replace('\n', " ");
+    s.push_str(&format!(
+        "    pub enum {}: {:?} {{\n",
+        en.name,
+        wire_description.trim()
+    ));
+
+    let mut seen: HashSet<String> = HashSet::new();
+    for wire in &en.variants {
+        let rust = names.variant(&en.name, wire);
+        if rust == "Unknown" || !seen.insert(rust.clone()) {
             anyhow::bail!(
-                "enum {}: wire value {wire:?} produces the Rust variant {rust:?}, which another \
-                 value already claims; extend `naming::screaming_to_camel` to keep them apart",
+                "enum {}: wire value {wire:?} gives the Rust variant {rust:?}, which is taken; \
+                 extend `naming::screaming_to_camel` to keep them apart",
                 en.name,
             );
         }
-        if let Some(d) = doc {
-            for line in clean_description(d).lines() {
-                s.push_str(&format!("    /// {}\n", line));
-            }
-        }
-        // Curated per-variant interop note (e.g. the cross-BO "Messsystem" spelling
-        // discrepancy) rendered right where a developer selecting the variant sees it.
         if let Some(note) = enum_variant_note(&en.name, wire) {
-            for line in note.lines() {
-                s.push_str(&format!("    /// {line}\n"));
-            }
+            push_docs(&mut s, "        ", note.trim().lines());
         }
-        // Always emit serde(rename) so the serialized value is the canonical JSON string.
-        s.push_str(&format!(
-            "    #[cfg_attr(feature = \"serde\", serde(rename = \"{wire}\"))]\n"
-        ));
-        s.push_str(&format!("    {rust},\n"));
+        s.push_str(&format!("        {rust} = {wire:?},\n"));
     }
-
-    // Catch-all variant for forward-compatibility: unknown values from future schema
-    // releases deserialize to `Unknown` instead of causing a panic / deserialization error.
-    s.push_str("    /// Unknown or future variant — produced when deserializing a value\n");
-    s.push_str("    /// that is not yet known to this version of the library.\n");
-    // serde(other) catches all unrecognised strings on deserialization.
-    // serde(rename) ensures the variant serializes as "UNKNOWN" (BO4E SCREAMING_SNAKE_CASE)
-    // rather than the Rust identifier "Unknown".  Both attributes can coexist: `other`
-    // is deserialization-only and `rename` applies to serialization.
-    s.push_str("    #[cfg_attr(feature = \"serde\", serde(other, rename = \"UNKNOWN\"))]\n");
-    s.push_str("    Unknown,\n");
-
-    s.push_str("}\n");
-
-    // Feature-independent introspection & strict-parsing surface.  Emitted for
-    // every enum without any optional feature, and mirrored by the `Bo4eEnum` trait
-    // impl below for generic use.  Provides strict `from_wire` and stable
-    // `VARIANTS` / `COUNT` for drift-guarding SQL CHECK lists.
-    let enum_name = &en.name;
-    // `Self::A, Self::B, …` — known variants only, in schema declaration order.
-    let variants_list = variant_pairs
-        .iter()
-        .map(|(rust, _)| format!("Self::{rust}"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    // `Self::A => "WIRE_A",` arms for the canonical wire string.
-    let as_wire_arms = variant_pairs
-        .iter()
-        .map(|(rust, wire)| format!("            Self::{rust} => \"{wire}\","))
-        .collect::<Vec<_>>()
-        .join("\n");
-    // `"WIRE_A" => Ok(Self::A),` arms for strict parsing.
-    let from_wire_arms = variant_pairs
-        .iter()
-        .map(|(rust, wire)| format!("            \"{wire}\" => Ok(Self::{rust}),"))
-        .collect::<Vec<_>>()
-        .join("\n");
-    // A real variant to anchor the `from_wire` doctest, so the example asserts an
-    // actual wire→variant mapping rather than only the rejection path.  Every BO4E
-    // enum has at least one schema variant, but fall back gracefully if that ever
-    // stops holding.
-    // The template already opens the line with `/// `, so this contributes only
-    // the assertion plus the newline+indent that continues the doc block.  A
-    // second `/// ` here would comment the assertion out *inside* the code block,
-    // leaving a doctest that compiles and asserts nothing.
-    let from_wire_positive = variant_pairs
-        .first()
-        .map(|(rust, wire)| {
-            format!("assert_eq!({enum_name}::from_wire(\"{wire}\"), Ok({enum_name}::{rust}));\n    /// ")
-        })
-        .unwrap_or_default();
-    s.push_str(&format!(
-        r#"
-impl {enum_name} {{
-    /// All variants defined by the BO4E schema, in declaration order.
-    ///
-    /// Excludes the forward-compatibility [`{enum_name}::Unknown`] catch-all, so this
-    /// is exactly the set of values that appear on the wire. Use it to drift-guard
-    /// SQL `CHECK` lists and mappings.
-    pub const VARIANTS: &'static [Self] = &[{variants_list}];
-
-    /// Number of schema-defined variants (equal to `VARIANTS.len()`), excluding the
-    /// [`{enum_name}::Unknown`] catch-all.  Stable for this schema version.
-    pub const COUNT: usize = Self::VARIANTS.len();
-
-    /// Returns an iterator over all **known** variants of `{enum_name}`.
-    ///
-    /// Yields only variants that correspond to values defined in the BO4E schema
-    /// (i.e. [`Self::VARIANTS`]), never the [`{enum_name}::Unknown`] catch-all.
-    ///
-    /// # Example
-    /// ```
-    /// # use rubo4e::current::{enum_name};
-    /// // Never yields the `Unknown` catch-all, so the count matches `COUNT`.
-    /// assert_eq!({enum_name}::iter_known().count(), {enum_name}::COUNT);
-    /// assert!({enum_name}::iter_known().all(|v| v.is_known()));
-    /// ```
-    pub fn iter_known() -> impl Iterator<Item = Self> + Clone {{
-        Self::VARIANTS.iter().copied()
-    }}
-
-    /// Returns the canonical BO4E wire string (SCREAMING_SNAKE_CASE) for this value.
-    ///
-    /// [`{enum_name}::Unknown`] renders as `"UNKNOWN"`, matching its serialized form.
-    pub const fn as_wire(&self) -> &'static str {{
-        match self {{
-{as_wire_arms}
-            Self::Unknown => "UNKNOWN",
-        }}
-    }}
-
-    /// **Strictly** parses a BO4E wire string into a known variant.
-    ///
-    /// Unlike the lenient `serde` path — which maps any unrecognized value (a typo,
-    /// a legacy code, or a value from a newer schema) to [`{enum_name}::Unknown`] —
-    /// this, like [`FromStr`](std::str::FromStr), returns
-    /// [`Err`](crate::error::UnknownVariant) for values not defined in this schema
-    /// version, including the literal `"UNKNOWN"`.  Use it at the ingest boundary to
-    /// reject bad values instead of silently degrading them.
-    ///
-    /// # Example
-    /// ```
-    /// # use rubo4e::current::{enum_name};
-    /// {from_wire_positive}// Out-of-schema values are rejected rather than degraded:
-    /// assert!({enum_name}::from_wire("NOT_A_REAL_VALUE").is_err());
-    /// // …including the `Unknown` catch-all's own wire spelling:
-    /// assert!({enum_name}::from_wire("UNKNOWN").is_err());
-    /// ```
-    pub fn from_wire(s: &str) -> Result<Self, crate::error::UnknownVariant> {{
-        match s {{
-{from_wire_arms}
-            other => Err(crate::error::UnknownVariant::new(other)),
-        }}
-    }}
-
-    /// Returns `true` if this value is the forward-compatibility
-    /// [`{enum_name}::Unknown`] catch-all (an out-of-schema value).
-    pub const fn is_unknown(&self) -> bool {{
-        matches!(self, Self::Unknown)
-    }}
-
-    /// Returns `true` if this value is a known, schema-defined variant.
-    pub const fn is_known(&self) -> bool {{
-        !self.is_unknown()
-    }}
-}}
-
-// `Display` / `AsRef<str>` / `FromStr` — always available, over the canonical
-// BO4E wire string.  `FromStr` is strict like `from_wire`; read leniently with
-// `Deserialize` or `from_wire(s).unwrap_or(Self::Unknown)`.
-impl std::fmt::Display for {enum_name} {{
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {{
-        f.write_str(self.as_wire())
-    }}
-}}
-impl AsRef<str> for {enum_name} {{
-    fn as_ref(&self) -> &str {{
-        self.as_wire()
-    }}
-}}
-/// Strict: accepts exactly the wire values defined in this schema version and
-/// rejects anything else, including `"UNKNOWN"`. Same as
-/// [`{enum_name}::from_wire`].
-impl std::str::FromStr for {enum_name} {{
-    type Err = crate::error::UnknownVariant;
-    fn from_str(s: &str) -> Result<Self, Self::Err> {{
-        Self::from_wire(s)
-    }}
-}}
-
-// Uniform generic surface: `Bo4eEnum` forwards to the inherent members above so
-// callers can be generic over any BO4E enum (e.g. `fn coverage<T: Bo4eEnum>()`).
-#[cfg(feature = "versioned")]
-impl crate::bo4e_enum_sealed::Sealed for {enum_name} {{}}
-#[cfg(feature = "versioned")]
-impl crate::Bo4eEnum for {enum_name} {{
-    const VARIANTS: &'static [Self] = Self::VARIANTS;
-    const COUNT: usize = Self::COUNT;
-    fn as_wire(&self) -> &'static str {{
-        Self::as_wire(self)
-    }}
-    fn from_wire(s: &str) -> Result<Self, crate::error::UnknownVariant> {{
-        Self::from_wire(s)
-    }}
-    fn is_unknown(&self) -> bool {{
-        Self::is_unknown(self)
-    }}
-}}
-
-// Leaf of the recursive strict walk: an enum reports itself when it holds the
-// `Unknown` catch-all (an out-of-schema value produced by a lenient decode).
-#[cfg(feature = "versioned")]
-impl crate::Bo4eStrict for {enum_name} {{
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {{
-        if self.is_unknown() {{
-            out.push(path.to_owned());
-        }}
-    }}
-}}
-"#
-    ));
-
-    // Proptest Arbitrary impl — samples from the known-variant table.
-    s.push_str(&format!(
-        r#"
-#[cfg(test)]
-impl proptest::arbitrary::Arbitrary for {enum_name} {{
-    type Parameters = ();
-    type Strategy = proptest::strategy::BoxedStrategy<Self>;
-    fn arbitrary_with(_: Self::Parameters) -> Self::Strategy {{
-        use proptest::prelude::*;
-        proptest::sample::select(Self::VARIANTS.to_vec()).boxed()
-    }}
-}}
-"#
-    ));
-
-    format_source(s)
+    s.push_str("    }\n}\n");
+    syn::parse_file(&s).with_context(|| format!("enum {} is not valid Rust", en.name))?;
+    Ok(s)
 }
 
-/// Returns the fully-qualified path to a cross-field validator function, if any.
-///
-/// The returned path is used in `#[garde(custom(...))]` on the struct.
-/// `ver` is the module version prefix, e.g. `"v202607"`.
-fn cross_field_validator(name: &str, ver: &str) -> Option<String> {
+/// First line of every generated file.
+const GENERATED: &str = "// @generated — do not edit by hand\n\n";
+
+fn push_docs<'a>(s: &mut String, indent: &str, lines: impl IntoIterator<Item = &'a str>) {
+    for line in lines {
+        s.push_str(format!("{indent}/// {line}").trim_end());
+        s.push('\n');
+    }
+}
+
+/// The cross-field rules of a struct: functions in `crate::validation::<series>`,
+/// each with the feature that gives the fields it reads a comparable type.
+fn cross_field_validators(name: &str) -> &'static [(&'static str, Option<&'static str>)] {
+    const TIME: Option<&str> = Some("time");
+    const DECIMAL: Option<&str> = Some("decimal");
     match name {
-        "Marktlokation" => Some(format!("crate::validation::{ver}::validate_marktlokation")),
-        "Messlokation" => Some(format!("crate::validation::{ver}::validate_messlokation")),
-        "Vertrag" => Some(format!("crate::validation::{ver}::validate_vertrag_dates")),
-        "Bilanzierung" => Some(format!(
-            "crate::validation::{ver}::validate_bilanzierung_dates"
-        )),
-        "Rechnung" => Some(format!(
-            "crate::validation::{ver}::validate_rechnung_arithmetic"
-        )),
-        "Zeitraum" => Some(format!("crate::validation::{ver}::validate_zeitraum")),
-        "Kostenposition" => Some(format!(
-            "crate::validation::{ver}::validate_kostenposition_arithmetic"
-        )),
-        _ => None,
+        "Marktlokation" => &[("validate_marktlokation", None)],
+        "Messlokation" => &[("validate_messlokation", None)],
+        "Zeitraum" => &[("validate_zeitraum", None)],
+        "Vertrag" => &[("validate_vertrag_dates", TIME)],
+        "Buendelvertrag" => &[("validate_buendelvertrag_dates", TIME)],
+        "Vertragsteil" => &[("validate_vertragsteil_dates", TIME)],
+        "Rechnung" => &[
+            ("validate_rechnung_storno", None),
+            ("validate_rechnung_brutto", DECIMAL),
+            ("validate_rechnung_steuer", DECIMAL),
+        ],
+        "Rechnungsposition" => &[("validate_rechnungsposition_gesamtpreis", DECIMAL)],
+        "Angebotsposition" => &[("validate_angebotsposition_kosten", DECIMAL)],
+        "Kostenposition" => &[
+            ("validate_kostenposition_dates", TIME),
+            ("validate_kostenposition_betrag", DECIMAL),
+        ],
+        "Fremdkostenposition" => &[
+            ("validate_fremdkostenposition_dates", TIME),
+            ("validate_fremdkostenposition_betrag", DECIMAL),
+        ],
+        "Kostenblock" => &[("validate_kostenblock_summe", DECIMAL)],
+        "Fremdkostenblock" => &[("validate_fremdkostenblock_summe", DECIMAL)],
+        "Fremdkosten" => &[("validate_fremdkosten_summe", DECIMAL)],
+        "Tarifpreiszeitscheibe" => &[("validate_tarifpreiszeitscheibe_ids", None)],
+        _ => &[],
     }
 }
 
@@ -2114,5 +1630,6 @@ fn convert_rst_links(line: &str) -> String {
 pub fn format_source(raw: String) -> Result<String> {
     let file = syn::parse_file(&raw)
         .map_err(|e| anyhow::anyhow!("syn parse error: {e}\n--- source ---\n{raw}"))?;
-    Ok(prettyplease::unparse(&file))
+    // `syn` drops comments, so the marker goes on last.
+    Ok(format!("{GENERATED}{}", prettyplease::unparse(&file)))
 }

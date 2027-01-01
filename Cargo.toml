@@ -4,7 +4,7 @@ resolver = "2"
 
 [workspace.dependencies]
 serde      = { version = "1", features = ["derive"] }
-serde_json = { version = "1.0.157", features = ["raw_value"] }
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 indexmap   = { version = "2", features = ["serde"] }
 anyhow     = "1"
 
@@ -12,7 +12,7 @@ anyhow     = "1"
 
 [package]
 name        = "rubo4e"
-version     = "0.16.0"
+version     = "0.17.0"
 edition     = "2021"
 rust-version = "1.88"
 description = "BO4E (Business Objects for Energy) for Rust: the German energy-market data model, identifiers with verified check digits, wire-compatible JSON"
@@ -24,6 +24,7 @@ readme      = "README.md"
 keywords    = ["bo4e", "energy", "bdew", "electricity", "gas"]
 categories  = ["encoding", "data-structures"]
 publish     = true
+include     = ["/src/**", "/examples/**", "/README.md", "/CHANGELOG.md", "/SECURITY.md", "/LICENSE-*"]
 
 [package.metadata.docs.rs]
 all-features = true
@@ -38,8 +39,8 @@ identifiers = ["serde"]
 
 # Wire-format / serialization
 serde      = ["dep:serde"]
-# `serde_json` helpers and the extension-data map (`_additional`).
-json       = ["serde", "dep:serde_json", "dep:indexmap"]
+# Reading and writing documents, and keeping fields the schema does not define.
+json       = ["versioned", "dep:serde_json", "dep:serde_path_to_error", "dep:indexmap"]
 
 # Typed date/time and decimal fields (`String` without them). The `?` features
 # add schema impls for these types only when `schemars` / `utoipa` are on.
@@ -66,6 +67,7 @@ thiserror = "2"
 # Optional, toggled by the features above
 serde         = { workspace = true, optional = true }
 serde_json    = { workspace = true, optional = true }
+serde_path_to_error = { version = "0.1.17", optional = true }
 rust_decimal  = { version = "1",    features = ["serde-with-str"],       optional = true }
 time          = { version = "0.3",    features = ["serde", "serde-well-known", "formatting", "parsing", "macros"], optional = true }
 indexmap      = { workspace = true, optional = true }
@@ -100,4 +102,4 @@ required-features = ["versioned", "json", "time", "decimal"]
 [[bench]]
 name = "timeseries_perf"
 harness = false
-required-features = ["versioned", "time", "decimal"]
+required-features = ["versioned", "json", "time", "decimal"]

@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Adresse, Bilanzierungsmethode, Bo4eObject, Bo4eTyped, BoTyp, Energiemenge, Energierichtung,
     Gasqualitaet, Gebiettyp, Geokoordinaten, Geschaeftspartner, Katasteradresse, Kundentyp,
@@ -19,6 +21,28 @@ use super::{
 ///
 /// > **Note:** [Marktlokation JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Marktlokation.json)
 pub struct Marktlokation {
+    /// BO4E type discriminant — always `BoTyp::Marktlokation` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Marktlokation), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Bilanzierungsgebiet, dem das Netzgebiet zugeordnet ist - im Falle eines Strom Netzes
     #[cfg_attr(feature = "serde", serde(rename = "bilanzierungsgebiet"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -61,14 +85,7 @@ pub struct Marktlokation {
     #[cfg_attr(feature = "serde", serde(rename = "grundversorgercodenr"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub grundversorgercodenr: Option<crate::identifiers::MarktpartnerId>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Alternativ zu einer postalischen Adresse und Geokoordinaten kann hier eine Ortsangabe mittels Gemarkung und
     /// Flurstück erfolgen.
     #[cfg_attr(feature = "serde", serde(rename = "katasterinformation"))]
@@ -102,19 +119,16 @@ pub struct Marktlokation {
     #[cfg_attr(feature = "serde", serde(rename = "marktgebiet"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub marktgebiet: Option<crate::identifiers::EicCode>,
     /// Identifikationsnummer einer Marktlokation, an der Energie entweder verbraucht, oder erzeugt wird.
     #[cfg_attr(feature = "serde", serde(rename = "marktlokationsId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub marktlokations_id: Option<crate::identifiers::MaloId>,
     /// Codenummer des Netzbetreibers, an dessen Netz diese Marktlokation angeschlossen ist.
     #[cfg_attr(feature = "serde", serde(rename = "netzbetreibercodenr"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub netzbetreibercodenr: Option<crate::identifiers::MarktpartnerId>,
     /// Netzebene, in der der Bezug der Energie erfolgt.
     /// Bei Strom Spannungsebene der Lieferung, bei Gas Druckstufe.
@@ -132,21 +146,12 @@ pub struct Marktlokation {
     #[cfg_attr(feature = "serde", serde(rename = "regelzone"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub regelzone: Option<crate::identifiers::EicCode>,
     /// Sparte der Marktlokation, z.B. Gas oder Strom
     #[cfg_attr(feature = "serde", serde(rename = "sparte"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub sparte: Option<Sparte>,
-    /// BO4E type discriminant — always `BoTyp::Marktlokation` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Marktlokation), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
     /// Verbrauchsart der Marktlokation.
     #[cfg_attr(feature = "serde", serde(rename = "verbrauchsart"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -157,14 +162,6 @@ pub struct Marktlokation {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub verbrauchsmengen: Option<Vec<Box<Energiemenge>>>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zaehlwerke"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -198,6 +195,9 @@ pub struct Marktlokation {
 impl Default for Marktlokation {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Marktlokation),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             bilanzierungsgebiet: Default::default(),
             bilanzierungsmethode: Default::default(),
             endkunde: Default::default(),
@@ -206,7 +206,6 @@ impl Default for Marktlokation {
             gebietstyp: Default::default(),
             geoadresse: Default::default(),
             grundversorgercodenr: Default::default(),
-            id: Default::default(),
             katasterinformation: Default::default(),
             kundengruppen: Default::default(),
             lokationsadresse: Default::default(),
@@ -219,10 +218,8 @@ impl Default for Marktlokation {
             netzgebietsnr: Default::default(),
             regelzone: Default::default(),
             sparte: Default::default(),
-            typ: Some(BoTyp::Marktlokation),
             verbrauchsart: Default::default(),
             verbrauchsmengen: Default::default(),
-            version: Some("202607.1.0".to_owned()),
             zaehlwerke: Default::default(),
             zaehlwerke_der_beteiligten_marktrolle: Default::default(),
             zusatz_attribute: Default::default(),
@@ -241,18 +238,54 @@ impl crate::bo4e_typed_sealed::Sealed for Marktlokation {}
 impl Bo4eObject for Marktlokation {}
 impl crate::bo4e_object_sealed::Sealed for Marktlokation {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Marktlokation {}
+impl crate::json::sealed::Sealed for Marktlokation {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Marktlokation {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Marktlokation {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "bilanzierungsgebiet",
+        "bilanzierungsmethode",
+        "endkunde",
+        "energierichtung",
+        "gasqualitaet",
+        "gebietstyp",
+        "geoadresse",
+        "grundversorgercodenr",
+        "katasterinformation",
+        "kundengruppen",
+        "lokationsadresse",
+        "lokationsbuendelObjektcode",
+        "lokationszuordnungen",
+        "marktgebiet",
+        "marktlokationsId",
+        "netzbetreibercodenr",
+        "netzebene",
+        "netzgebietsnr",
+        "regelzone",
+        "sparte",
+        "verbrauchsart",
+        "verbrauchsmengen",
+        "zaehlwerke",
+        "zaehlwerkeDerBeteiligtenMarktrolle",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -265,7 +298,13 @@ impl std::fmt::Display for Marktlokation {
     }
 }
 impl crate::Bo4eStrict for Marktlokation {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.bilanzierungsmethode {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -408,10 +447,8 @@ impl crate::Bo4eStrict for Marktlokation {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Marktlokation {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.endkunde {
             crate::json::Bo4eExtensions::collect_extension_paths(

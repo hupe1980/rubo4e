@@ -246,11 +246,10 @@ fn contains_instant_treats_an_absent_bound_as_open_and_a_broken_one_as_no() {
     assert!(!no_offset.contains_instant(t));
 }
 
-/// A `Zeitraum` whose instants collapse to a point encloses no time, because the
-/// end is exclusive — so `.validate()` rejects it, the way it does for the
-/// half-open `date-time` pairs elsewhere in the schema.
+/// A `Zeitraum` whose instants collapse to a point is empty, not contradictory;
+/// one that runs backwards is.
 #[test]
-fn validate_zeitraum_rejects_an_empty_instant_range() {
+fn validate_zeitraum_rejects_only_a_reversed_instant_range() {
     #![cfg(feature = "validate")]
     use garde::Validate as _;
     use rubo4e::current::Zeitraum;
@@ -258,19 +257,13 @@ fn validate_zeitraum_rejects_an_empty_instant_range() {
 
     let instant = datetime!(2026-01-01 00:00 +01:00);
     assert!(
-        Zeitraum::from_instants(instant, instant)
+        Zeitraum::from_instants(instant + time::Duration::nanoseconds(1), instant)
             .validate()
             .is_err(),
-        "start == end encloses no time when the end is exclusive"
     );
-    assert!(
-        Zeitraum::from_instants(instant, instant + time::Duration::nanoseconds(1))
-            .validate()
-            .is_ok(),
-    );
+    assert!(Zeitraum::from_instants(instant, instant).validate().is_ok());
 
-    // The *date* pair keeps the opposite rule on the same type: both bounds are
-    // inclusive, so a one-day period is start == end and stays valid.
+    // For the date pair both bounds are inclusive: start == end is one day.
     let one_day = Zeitraum {
         startdatum: Some(time::macros::date!(2026 - 03 - 15)),
         enddatum: Some(time::macros::date!(2026 - 03 - 15)),
@@ -281,9 +274,7 @@ fn validate_zeitraum_rejects_an_empty_instant_range() {
 
 // ─── Timestamp pairs are half-open ───────────────────────────────────────────
 
-/// `date-time` pairs across the schema are `[begin, end)`, which is why
-/// `validate_vertrag_dates` requires a strict `<`: a contract that begins and
-/// ends at the same instant covers no time at all.
+/// `date-time` pairs across the schema are `[begin, end)`.
 #[test]
 fn timestamp_pairs_are_half_open() {
     for (file, begin, end) in [
@@ -300,27 +291,6 @@ fn timestamp_pairs_are_half_open() {
         assert!(require_stated(file, begin), "{file}#{begin} is inclusive");
         assert!(!require_stated(file, end), "{file}#{end} is exclusive");
     }
-}
-
-/// The matching invariant: a zero-length half-open interval is empty, so the
-/// validator rejects it.
-#[test]
-fn validate_vertrag_dates_rejects_a_zero_length_interval() {
-    #![cfg(feature = "validate")]
-    use garde::Validate as _;
-    use rubo4e::current::Vertrag;
-    use time::macros::datetime;
-
-    let instant = datetime!(2026-01-01 00:00 UTC);
-    let v = Vertrag {
-        vertragsbeginn: Some(instant),
-        vertragsende: Some(instant),
-        ..Default::default()
-    };
-    assert!(
-        v.validate().is_err(),
-        "[t, t) is empty — a half-open interval must have begin < end"
-    );
 }
 
 // ─── Price tiers: the schema contradicts itself, the example decides ─────────

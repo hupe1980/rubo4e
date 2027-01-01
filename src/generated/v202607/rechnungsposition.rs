@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     BdewArtikelnummer, Betrag, Bo4eComponent, Bo4eTyped, ComTyp, Menge, Mengeneinheit, Preis,
     Steuerbetrag, Zeitraum, ZusatzAttribut,
@@ -10,11 +12,37 @@ use super::{
 #[cfg_attr(feature = "validate", garde(allow_unvalidated))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(
+    all(feature = "validate", feature = "versioned", feature = "decimal"),
+    garde(custom(crate::validation::v202607::validate_rechnungsposition_gesamtpreis))
+)]
 /// Über Rechnungspositionen werden Rechnungen strukturiert.
 /// In einem Rechnungsteil wird jeweils eine in sich geschlossene Leistung abgerechnet.
 ///
 /// > **Note:** [Rechnungsposition JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Rechnungsposition.json)
 pub struct Rechnungsposition {
+    /// BO4E type discriminant — always `ComTyp::Rechnungsposition` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(ComTyp::Rechnungsposition), setter(skip))
+    )]
+    pub typ: Option<ComTyp>,
+    /// Version der COM-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Standardisierte vom BDEW herausgegebene Liste, welche im Strommarkt die BDEW-Artikelnummer ablöst
     #[cfg_attr(feature = "serde", serde(rename = "artikelId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -38,12 +66,6 @@ pub struct Rechnungsposition {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub gesamtpreis: Option<Betrag>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Zeitraum der Lieferung für die abgerechnete Leistung
     #[cfg_attr(feature = "serde", serde(rename = "lieferungszeitraum"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -72,22 +94,6 @@ pub struct Rechnungsposition {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub steuerbetrag: Option<Steuerbetrag>,
-    /// BO4E type discriminant — always `ComTyp::Rechnungsposition` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(ComTyp::Rechnungsposition), setter(skip))
-    )]
-    pub typ: Option<ComTyp>,
-    /// Version der COM-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Eine auf die Zeiteinheit bezogene Untermenge.
     /// Z.B. bei einem Jahrespreis, 3 Monate oder 146 Tage.
     /// Basierend darauf wird der Preis aufgeteilt.
@@ -121,18 +127,18 @@ pub struct Rechnungsposition {
 impl Default for Rechnungsposition {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Rechnungsposition),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             artikel_id: Default::default(),
             artikelnummer: Default::default(),
             einzelpreis: Default::default(),
             gesamtpreis: Default::default(),
-            id: Default::default(),
             lieferungszeitraum: Default::default(),
             positions_menge: Default::default(),
             positionsnummer: Default::default(),
             positionstext: Default::default(),
             steuerbetrag: Default::default(),
-            typ: Some(ComTyp::Rechnungsposition),
-            version: Some("202607.1.0".to_owned()),
             zeitbezogene_menge: Default::default(),
             zeiteinheit: Default::default(),
             zusatz_attribute: Default::default(),
@@ -151,18 +157,41 @@ impl crate::bo4e_typed_sealed::Sealed for Rechnungsposition {}
 impl Bo4eComponent for Rechnungsposition {}
 impl crate::bo4e_component_sealed::Sealed for Rechnungsposition {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Rechnungsposition {}
+impl crate::json::sealed::Sealed for Rechnungsposition {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Rechnungsposition {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Rechnungsposition {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "artikelId",
+        "artikelnummer",
+        "einzelpreis",
+        "gesamtpreis",
+        "lieferungszeitraum",
+        "positionsMenge",
+        "positionsnummer",
+        "positionstext",
+        "steuerbetrag",
+        "zeitbezogeneMenge",
+        "zeiteinheit",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -175,7 +204,13 @@ impl std::fmt::Display for Rechnungsposition {
     }
 }
 impl crate::Bo4eStrict for Rechnungsposition {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.artikelnummer {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -247,10 +282,8 @@ impl crate::Bo4eStrict for Rechnungsposition {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Rechnungsposition {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.einzelpreis {
             crate::json::Bo4eExtensions::collect_extension_paths(

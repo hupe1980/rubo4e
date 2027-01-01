@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block seo %}
-<title>{{ section.title }} · {{ config.title }}</title>
+<title>{{ section.title }} — BO4E for Rust | {{ config.title }}</title>
 <meta name="description" content="{{ section.description | default(value=config.description) }}">
 <link rel="canonical" href="{{ section.permalink }}">
 
@@ -12,7 +12,7 @@
 <meta property="og:url" content="{{ section.permalink }}">
 <meta property="og:locale" content="en">
 
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{{ section.title }}">
 <meta name="twitter:description" content="{{ section.description | default(value=config.description) }}">
 {% endblock seo %}

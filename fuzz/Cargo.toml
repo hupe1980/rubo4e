@@ -28,43 +28,8 @@ package = "rubo4e"
 features = ["json", "versioned", "time", "decimal", "validate"]
 
 [[bin]]
-name = "fuzz_deserialize_vertrag"
-path = "fuzz_targets/fuzz_deserialize_vertrag.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "fuzz_deserialize_marktlokation"
-path = "fuzz_targets/fuzz_deserialize_marktlokation.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "fuzz_deserialize_rechnung"
-path = "fuzz_targets/fuzz_deserialize_rechnung.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "fuzz_deserialize_lastgang"
-path = "fuzz_targets/fuzz_deserialize_lastgang.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "fuzz_deserialize_bilanzierung"
-path = "fuzz_targets/fuzz_deserialize_bilanzierung.rs"
-test = false
-doc = false
-bench = false
-
-[[bin]]
-name = "fuzz_deserialize_zeitreihenwert"
-path = "fuzz_targets/fuzz_deserialize_zeitreihenwert.rs"
+name = "fuzz_document"
+path = "fuzz_targets/fuzz_document.rs"
 test = false
 doc = false
 bench = false
@@ -77,8 +42,8 @@ doc = false
 bench = false
 
 [[bin]]
-name = "fuzz_deserialize_kosten"
-path = "fuzz_targets/fuzz_deserialize_kosten.rs"
+name = "fuzz_timeseries"
+path = "fuzz_targets/fuzz_timeseries.rs"
 test = false
 doc = false
 bench = false

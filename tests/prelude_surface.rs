@@ -97,7 +97,6 @@ fn every_identifier_is_reachable_through_the_prelude() {
 
     fn assert_identifier<T: std::str::FromStr + std::fmt::Display + AsRef<str>>() {}
 
-    assert_identifier::<AkivId>();
     assert_identifier::<BilanzierungsgebietId>();
     assert_identifier::<Bic>();
     assert_identifier::<BilanzkreisId>();
@@ -114,7 +113,6 @@ fn every_identifier_is_reachable_through_the_prelude() {
     assert_identifier::<SgId>();
     assert_identifier::<SrId>();
     assert_identifier::<TrId>();
-    assert_identifier::<TranchennummerId>();
 
     // The helper enums the accessors return come along too, so a caller never
     // has to reach past the prelude to name a return type.
@@ -130,8 +128,8 @@ fn every_identifier_is_reachable_through_the_prelude() {
 /// silently misses keys that are present — no error, no panic, just a `None`.
 ///
 /// So every identifier must be findable by the string it renders as, in a
-/// `HashMap` and a `BTreeMap` alike. `ObisCode` is the one that needs care: it
-/// caches its parsed components alongside its string.
+/// `HashMap` and a `BTreeMap` alike. The hash is written by hand, over the
+/// text rather than the array that stores it.
 #[test]
 fn every_identifier_can_be_looked_up_by_its_string() {
     use rubo4e::prelude::*;
@@ -161,7 +159,6 @@ fn every_identifier_can_be_looked_up_by_its_string() {
         );
     }
 
-    round_trip(AkivId::new("AKIV-2026-00001").unwrap());
     round_trip(Bic::new("COBADEFFXXX").unwrap());
     round_trip(BilanzierungsgebietId::new("11YN-0000-0001-Q").unwrap());
     round_trip(BilanzkreisId::new("11XSUEDWESTSTRO8").unwrap());
@@ -178,5 +175,4 @@ fn every_identifier_can_be_looked_up_by_its_string() {
     round_trip(SgId::from_base("B000000001").unwrap());
     round_trip(SrId::from_base("C000000001").unwrap());
     round_trip(TrId::from_base("D000000001").unwrap());
-    round_trip(TranchennummerId::new("42").unwrap());
 }

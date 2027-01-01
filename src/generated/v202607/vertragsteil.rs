@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, Menge, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -7,11 +9,31 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, Menge, ZusatzAttribut};
 #[cfg_attr(feature = "validate", garde(allow_unvalidated))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(
+    all(feature = "validate", feature = "versioned", feature = "time"),
+    garde(custom(crate::validation::v202607::validate_vertragsteil_dates))
+)]
 /// Abbildung für einen Vertragsteil. Der Vertragsteil wird dazu verwendet,
 /// eine vertragliche Leistung in Bezug zu einer Lokation (Markt- oder Messlokation) festzulegen.
 ///
 /// > **Note:** [Vertragsteil JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Vertragsteil.json)
 pub struct Vertragsteil {
+    /// BO4E type discriminant — always `ComTyp::Vertragsteil` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(ComTyp::Vertragsteil), setter(skip))
+    )]
+    pub typ: Option<ComTyp>,
+    /// Version der COM-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
     /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
     /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
     #[cfg_attr(feature = "serde", serde(rename = "_id"))]
@@ -36,22 +58,6 @@ pub struct Vertragsteil {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub minimale_abnahmemenge: Option<Menge>,
-    /// BO4E type discriminant — always `ComTyp::Vertragsteil` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(ComTyp::Vertragsteil), setter(skip))
-    )]
-    pub typ: Option<ComTyp>,
-    /// Version der COM-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Für die Lokation festgeschriebene Abnahmemenge
     #[cfg_attr(feature = "serde", serde(rename = "vertraglichFixierteMenge"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -65,7 +71,7 @@ pub struct Vertragsteil {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -80,7 +86,7 @@ pub struct Vertragsteil {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub vertragsteilbeginn: Option<String>,
@@ -91,7 +97,7 @@ pub struct Vertragsteil {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -106,7 +112,7 @@ pub struct Vertragsteil {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub vertragsteilende: Option<String>,
@@ -130,12 +136,12 @@ pub struct Vertragsteil {
 impl Default for Vertragsteil {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Vertragsteil),
+            version: Some("202607.1.0".to_owned()),
             id: Default::default(),
             lokation: Default::default(),
             maximale_abnahmemenge: Default::default(),
             minimale_abnahmemenge: Default::default(),
-            typ: Some(ComTyp::Vertragsteil),
-            version: Some("202607.1.0".to_owned()),
             vertraglich_fixierte_menge: Default::default(),
             vertragsteilbeginn: Default::default(),
             vertragsteilende: Default::default(),
@@ -155,18 +161,36 @@ impl crate::bo4e_typed_sealed::Sealed for Vertragsteil {}
 impl Bo4eComponent for Vertragsteil {}
 impl crate::bo4e_component_sealed::Sealed for Vertragsteil {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Vertragsteil {}
+impl crate::json::sealed::Sealed for Vertragsteil {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Vertragsteil {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Vertragsteil {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "lokation",
+        "maximaleAbnahmemenge",
+        "minimaleAbnahmemenge",
+        "vertraglichFixierteMenge",
+        "vertragsteilbeginn",
+        "vertragsteilende",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -179,7 +203,13 @@ impl std::fmt::Display for Vertragsteil {
     }
 }
 impl crate::Bo4eStrict for Vertragsteil {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.maximale_abnahmemenge {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -216,10 +246,8 @@ impl crate::Bo4eStrict for Vertragsteil {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Vertragsteil {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.maximale_abnahmemenge {
             crate::json::Bo4eExtensions::collect_extension_paths(

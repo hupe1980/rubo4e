@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, Operator, Regionskriterium, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -15,59 +17,6 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, Operator, Regionskriterium, Zusatz
 ///
 /// > **Note:** [Regionsoperation JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Regionsoperation.json)
 pub struct Regionsoperation {
-    /// (auch IDs und PLZ möglich)
-    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub bezeichnung: Option<String>,
-    /// (TODO: bessere Benamung! geht vor allem um Postort: PLZ & Ort als Schnittmenge)
-    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung2"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub bezeichnung2: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Priorität dieser Regionsoperation. Theoretisch sind Listen in JSON sortiert, jedoch ist eine solche Sortierung
-    /// eventuell implementierungsbedingt fehleranfällig. Daher nutzen wir dieses Feld. angefangen bei 1 (höchste Priorität) und aufsteigend
-    #[cfg_attr(feature = "serde", serde(rename = "prioritaet"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub prioritaet: Option<i64>,
-    /// (inklusiv)
-    #[cfg_attr(feature = "serde", serde(rename = "radiusInKm"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
-    )]
-    #[cfg(feature = "decimal")]
-    pub radius_in_km: Option<rust_decimal::Decimal>,
-    /// (inklusiv)
-    #[cfg_attr(feature = "serde", serde(rename = "radiusInKm"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
-    )]
-    #[cfg(not(feature = "decimal"))]
-    pub radius_in_km: Option<String>,
-    /// (ehemals Regionskriteriumtyp)]
-    #[cfg_attr(feature = "serde", serde(rename = "regionskriterium"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub regionskriterium: Option<Regionskriterium>,
-    #[cfg_attr(feature = "serde", serde(rename = "regionsoperator"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub regionsoperator: Option<Operator>,
     /// BO4E type discriminant — always `ComTyp::Regionsoperation` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -84,6 +33,59 @@ pub struct Regionsoperation {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// (auch IDs und PLZ möglich)
+    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub bezeichnung: Option<String>,
+    /// (TODO: bessere Benamung! geht vor allem um Postort: PLZ & Ort als Schnittmenge)
+    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung2"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub bezeichnung2: Option<String>,
+    /// Priorität dieser Regionsoperation. Theoretisch sind Listen in JSON sortiert, jedoch ist eine solche Sortierung
+    /// eventuell implementierungsbedingt fehleranfällig. Daher nutzen wir dieses Feld. angefangen bei 1 (höchste Priorität) und aufsteigend
+    #[cfg_attr(feature = "serde", serde(rename = "prioritaet"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub prioritaet: Option<i64>,
+    /// (inklusiv)
+    #[cfg_attr(feature = "serde", serde(rename = "radiusInKm"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
+    )]
+    #[cfg(feature = "decimal")]
+    pub radius_in_km: Option<rust_decimal::Decimal>,
+    /// (inklusiv)
+    #[cfg_attr(feature = "serde", serde(rename = "radiusInKm"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
+    )]
+    #[cfg(not(feature = "decimal"))]
+    pub radius_in_km: Option<String>,
+    /// (ehemals Regionskriteriumtyp)]
+    #[cfg_attr(feature = "serde", serde(rename = "regionskriterium"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub regionskriterium: Option<Regionskriterium>,
+    #[cfg_attr(feature = "serde", serde(rename = "regionsoperator"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub regionsoperator: Option<Operator>,
     /// (inklusiv)
     #[cfg_attr(feature = "serde", serde(rename = "wertBis"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -114,15 +116,15 @@ pub struct Regionsoperation {
 impl Default for Regionsoperation {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Regionsoperation),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             bezeichnung: Default::default(),
             bezeichnung2: Default::default(),
-            id: Default::default(),
             prioritaet: Default::default(),
             radius_in_km: Default::default(),
             regionskriterium: Default::default(),
             regionsoperator: Default::default(),
-            typ: Some(ComTyp::Regionsoperation),
-            version: Some("202607.1.0".to_owned()),
             wert_bis: Default::default(),
             wert_von: Default::default(),
             zusatz_attribute: Default::default(),
@@ -141,18 +143,38 @@ impl crate::bo4e_typed_sealed::Sealed for Regionsoperation {}
 impl Bo4eComponent for Regionsoperation {}
 impl crate::bo4e_component_sealed::Sealed for Regionsoperation {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Regionsoperation {}
+impl crate::json::sealed::Sealed for Regionsoperation {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Regionsoperation {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Regionsoperation {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "bezeichnung",
+        "bezeichnung2",
+        "prioritaet",
+        "radiusInKm",
+        "regionskriterium",
+        "regionsoperator",
+        "wertBis",
+        "wertVon",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -165,7 +187,13 @@ impl std::fmt::Display for Regionsoperation {
     }
 }
 impl crate::Bo4eStrict for Regionsoperation {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.regionskriterium {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -195,10 +223,8 @@ impl crate::Bo4eStrict for Regionsoperation {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Regionsoperation {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");

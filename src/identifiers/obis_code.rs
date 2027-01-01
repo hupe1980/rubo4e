@@ -1,3 +1,4 @@
+use super::ascii::Ascii;
 use crate::error::IdentifierError;
 
 // ─── Grammar ──────────────────────────────────────────────────────────────────
@@ -12,7 +13,7 @@ use crate::error::IdentifierError;
 //   C  – value group C (physical quantity), mandatory; C=0 = general metering group
 //   D  – value group D (measurement type), mandatory
 //   E  – value group E (tariff), optional
-//   F  – value group F (billing period), optional (separator '*' or '&')
+//   F  – value group F (billing period), optional; '*' = automatic reset, '&' = reset by hand
 //
 // Every value group is a single octet (0–255) per IEC 62056-61 §4; a group that
 // does not fit in a byte is not an OBIS value group. Leading zeros are accepted
@@ -27,11 +28,6 @@ use crate::error::IdentifierError;
 
 /// Parsed representation of an OBIS identifier.
 ///
-/// The `F` component uses `'*'` as its separator when re-serialised; `'&'`
-/// is accepted on input but normalised to `'*'`.
-///
-/// This struct is `#[non_exhaustive]` — new fields may be added in future
-/// minor versions without a major-version bump.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub struct ObisComponents {
@@ -57,6 +53,9 @@ pub struct ObisComponents {
     ///
     /// `255` conventionally marks "not used".
     pub f: Option<u8>,
+    /// `true` if F is written with `&` instead of `*`: the register was reset by
+    /// hand, not automatically.
+    pub manual_reset: bool,
 }
 
 // ─── Parser helpers ───────────────────────────────────────────────────────────
@@ -102,11 +101,11 @@ fn validate_and_parse(s: &str) -> Result<ObisComponents, IdentifierError> {
     }
 
     // ── Split off optional F component (*F or &F) ────────────────────────────
-    let (s, f) = if let Some(idx) = s.rfind(['*', '&']) {
+    let (s, f, manual_reset) = if let Some(idx) = s.rfind(['*', '&']) {
         let f_val = parse_whole_group(&s[idx + 1..]).ok_or_else(|| bad_group('F'))?;
-        (&s[..idx], Some(f_val))
+        (&s[..idx], Some(f_val), s[idx..].starts_with('&'))
     } else {
-        (s, None)
+        (s, None, false)
     };
 
     // ── Split off optional A-B: prefix ───────────────────────────────────────
@@ -151,252 +150,133 @@ fn validate_and_parse(s: &str) -> Result<ObisComponents, IdentifierError> {
         });
     }
 
-    Ok(ObisComponents { a, b, c, d, e, f })
+    Ok(ObisComponents {
+        a,
+        b,
+        c,
+        d,
+        e,
+        f,
+        manual_reset,
+    })
 }
 
-impl ObisComponents {
-    /// Renders these components in the canonical BO4E form `[A-B:]C.D[.E][*F]`.
-    ///
-    /// This is the single renderer for the type: it defines the canonical string
-    /// stored by [`ObisCode`], so a stored value and its re-rendered components can
-    /// never disagree.
-    fn render(&self, include_f: bool) -> String {
-        use std::fmt::Write as _;
-
-        // Longest realistic form is well under 32 bytes; one allocation, no reallocs.
-        let mut out = String::with_capacity(32);
+/// Writes the components in the form `[A-B:]C.D[.E][*F]`.
+impl std::fmt::Display for ObisComponents {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match (self.a, self.b) {
-            (Some(a), Some(b)) => {
-                let _ = write!(out, "{a}-{b}:");
-            }
-            (Some(a), None) => {
-                let _ = write!(out, "{a}:");
-            }
+            (Some(a), Some(b)) => write!(f, "{a}-{b}:")?,
+            (Some(a), None) => write!(f, "{a}:")?,
             (None, _) => {}
         }
-        let _ = write!(out, "{}.{}", self.c, self.d);
+        write!(f, "{}.{}", self.c, self.d)?;
         if let Some(e) = self.e {
-            let _ = write!(out, ".{e}");
+            write!(f, ".{e}")?;
         }
-        if include_f {
-            if let Some(f) = self.f {
-                let _ = write!(out, "*{f}");
-            }
+        if let Some(group_f) = self.f {
+            let separator = if self.manual_reset { '&' } else { '*' };
+            write!(f, "{separator}{group_f}")?;
         }
-        out
+        Ok(())
     }
+}
+
+#[cfg(any(feature = "schemars", feature = "utoipa"))]
+macro_rules! octet {
+    () => {
+        "0*(?:25[0-5]|2[0-4][0-9]|1?[0-9]?[0-9])"
+    };
+}
+
+#[cfg(any(feature = "schemars", feature = "utoipa"))]
+macro_rules! obis_pattern {
+    () => {
+        concat!(
+            "^(?:",
+            octet!(),
+            "(?:-",
+            octet!(),
+            ")?:)?",
+            octet!(),
+            "[.]",
+            octet!(),
+            "(?:[.]",
+            octet!(),
+            ")?(?:[*&]",
+            octet!(),
+            ")?$"
+        )
+    };
 }
 
 // ─── Type ────────────────────────────────────────────────────────────────────
 
-/// OBIS identifier (IEC 62056-61 / BDEW): compact reference for metering values.
-///
-/// Grammar: `[A-B:]C.D[.E][*F]`
-///
-/// All numeric components are non-negative integers.  `C` and `D` are mandatory;
-/// `A`, `B`, `E`, and `F` are optional.  `C = 0` is permitted and identifies the
-/// general metering data group (IEC 62056-21 / IEC 62056-61).
-///
-/// # Canonicalisation
-///
-/// The input is parsed once at construction and stored in **canonical form**, so
-/// two codes that denote the same value are always equal and hash alike:
-///
-/// - the alternative `&` separator for the F component becomes `*`;
-/// - redundant leading zeros are dropped (`01.08` → `1.8`).
-///
-/// [`AsRef<str>`], [`Display`](std::fmt::Display), and the `serde` output all
-/// yield this canonical string, so a round-trip through JSON is stable.
-///
-/// Use [`ObisCode::components`] to access the parsed values — they are stored, so
-/// the accessor neither re-parses nor allocates.
-/// Use [`ObisCode::to_pia_string`] to emit the same code with the F component
-/// stripped — the form an EDIFACT PIA item number carries.
-///
-/// # Examples
-/// ```
-/// use rubo4e::identifiers::ObisCode;
-///
-/// ObisCode::new("1-0:1.8.1").unwrap();          // A-B:C.D.E
-/// ObisCode::new("1-0:1.8.0*255").unwrap();      // with F component
-/// ObisCode::new("0-0:0.0.0").unwrap();          // C=0 (general metering group)
-/// ObisCode::new("1:1.8").unwrap();              // A-only prefix (B absent)
-/// ObisCode::new("1.8.1").unwrap();              // C.D.E only
-///
-/// // `&` is accepted on input and canonicalised to `*`.
-/// assert_eq!(ObisCode::new("1.8.1&255").unwrap(), ObisCode::new("1.8.1*255").unwrap());
-/// // Leading zeros are canonicalised away.
-/// assert_eq!(ObisCode::new("01-00:01.08.00").unwrap(), ObisCode::new("1-0:1.8.0").unwrap());
-/// assert_eq!(ObisCode::new("01-00:01.08.00").unwrap().as_ref(), "1-0:1.8.0");
-/// ```
-#[derive(Debug, Clone)]
-#[cfg_attr(feature = "validate", derive(garde::Validate))]
-#[cfg_attr(feature = "validate", garde(allow_unvalidated))]
-#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(schema_with = "crate::schema_helpers::obis_code_schema")
-)]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(description = crate::identifiers::schema::OBIS_CODE.description)
-)]
-pub struct ObisCode {
-    /// Canonical rendering — the only value ever exposed as a string.
-    #[cfg_attr(feature = "validate", garde(custom(check_obis_code)))]
-    canonical: Box<str>,
-    /// Parsed once at construction so `components()` is infallible and free.
-    #[cfg_attr(feature = "validate", garde(skip))]
-    components: ObisComponents,
-}
-
-// `Eq`, `Ord`, and `Hash` read the canonical string and nothing else.
-//
-// Deriving them would fold `components` in too, breaking the `Borrow<str>`
-// contract every identifier here carries: `Borrow` requires `x.borrow()` to hash
-// and compare exactly as `x` does, and a two-field hash makes
-// `HashMap<ObisCode, _>::get("1-0:1.8.0")` miss a key that is present.
-// `components` is a pure function of `canonical`, so nothing is lost.
-impl PartialEq for ObisCode {
-    #[inline]
-    fn eq(&self, other: &Self) -> bool {
-        self.canonical == other.canonical
-    }
-}
-
-impl Eq for ObisCode {}
-
-impl std::hash::Hash for ObisCode {
-    #[inline]
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        self.canonical.hash(state);
-    }
-}
-
-impl PartialOrd for ObisCode {
-    #[inline]
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-/// Lexicographic on the canonical string — a total order for `BTreeMap` keys and
-/// `sort()`, not a numeric ordering of the value groups (`"10.1"` sorts before
-/// `"2.1"`). Compare [`components`](ObisCode::components) where the numbers matter.
-impl Ord for ObisCode {
-    #[inline]
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.canonical.cmp(&other.canonical)
-    }
-}
-
-#[cfg(feature = "validate")]
-fn check_obis_code(value: &str, _: &()) -> Result<(), garde::Error> {
-    validate_and_parse(value)
-        .map(|_| ())
-        .map_err(garde::Error::from)
+identifier! {
+    /// An OBIS code (IEC 62056-61): which quantity a meter reading measures.
+    ///
+    /// Grammar: `[A-B:]C.D[.E][*F]`. Every value group is a number from 0 to 255;
+    /// C and D are mandatory.
+    ///
+    /// Leading zeros are dropped, so `01.08` and `1.8` are the same code. The
+    /// separator before F is kept, because `&` and `*` mean different things: a
+    /// register reset by hand, and one reset automatically.
+    ///
+    /// The order of codes is that of their text, not of their numbers.
+    ///
+    /// ```
+    /// use rubo4e::identifiers::ObisCode;
+    ///
+    /// let code = ObisCode::new("1-0:1.8.0*255").unwrap();
+    /// assert_eq!(code.components().d, 8);
+    /// assert_eq!(code.to_pia_string(), "1-0:1.8.0");
+    ///
+    /// assert_eq!(ObisCode::new("01-00:01.08.00").unwrap(), "1-0:1.8.0");
+    /// assert!(ObisCode::new("1.8.0&255").unwrap().components().manual_reset);
+    /// assert!(ObisCode::new("1.300").is_err());
+    /// ```
+    ObisCode(23),
+    schema = OBIS_CODE,
+    expecting = "an OBIS code (e.g. \"1-0:1.8.0*255\")",
 }
 
 impl ObisCode {
-    /// Creates a new `ObisCode` after full structural validation, storing the
-    /// value in canonical form.
+    /// Reads an OBIS code.
     ///
     /// # Errors
-    /// Returns [`IdentifierError::InvalidFormat`] if the input does not conform
-    /// to the OBIS grammar.
-    #[must_use = "the validated identifier is returned; ignoring it discards the result"]
+    /// [`IdentifierError::InvalidFormat`], naming the value group at fault.
     pub fn new(s: &str) -> Result<Self, IdentifierError> {
-        let components = validate_and_parse(s)?;
-        Ok(Self {
-            canonical: components.render(true).into_boxed_str(),
-            components,
-        })
+        Ok(Self::from_components(validate_and_parse(s)?))
     }
 
-    /// Returns the individual OBIS value groups.
-    ///
-    /// Parsed once at construction, so this neither re-parses nor allocates.
+    fn from_components(components: ObisComponents) -> Self {
+        use std::fmt::Write as _;
+
+        let mut text = Ascii::EMPTY;
+        // 23 characters hold the longest code, `255-255:255.255.255*255`.
+        write!(text, "{components}").expect("an OBIS code is at most 23 characters");
+        Self(text)
+    }
+
+    /// The value groups of this code.
     #[must_use]
     pub fn components(&self) -> ObisComponents {
-        self.components
+        validate_and_parse(self).expect("checked on construction")
     }
 
-    /// Returns the canonical `[A-B:]C.D[.E][*F]` form — the same string as
-    /// [`AsRef<str>`] and [`Display`](std::fmt::Display).
+    /// The code without value group F, as an EDIFACT PIA segment carries it.
     ///
-    /// # Examples
-    /// ```
-    /// use rubo4e::identifiers::ObisCode;
-    ///
-    /// assert_eq!(ObisCode::new("1-0:1.8.0*255").unwrap().as_str(), "1-0:1.8.0*255");
-    /// assert_eq!(ObisCode::new("01-00:01.08").unwrap().as_str(),   "1-0:1.8");
-    /// ```
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.canonical
-    }
-
-    /// Returns this OBIS code without its F component — the form an EDIFACT PIA
-    /// item number carries.
-    ///
-    /// Only F is dropped. The `A-B:` prefix is reproduced exactly as the code
-    /// carries it, because this cannot invent one: a code written `1.8.1` states
-    /// no A and no B, and guessing the electricity defaults would put a claim on
-    /// the wire that the value never made.
-    ///
-    /// # Examples
-    /// ```
-    /// use rubo4e::identifiers::ObisCode;
-    ///
-    /// assert_eq!(ObisCode::new("1-0:1.8.0").unwrap().to_pia_string(),     "1-0:1.8.0");
-    /// assert_eq!(ObisCode::new("1-0:1.8.0*255").unwrap().to_pia_string(), "1-0:1.8.0");
-    /// // No prefix in, no prefix out.
-    /// assert_eq!(ObisCode::new("1.8.1*255").unwrap().to_pia_string(),     "1.8.1");
-    /// ```
+    /// A missing `A-B:` prefix stays missing: the code does not say which medium
+    /// it is about, and this does not guess.
     #[must_use]
     pub fn to_pia_string(&self) -> String {
-        self.components.render(false)
+        self.split(['*', '&']).next().unwrap_or_default().to_owned()
     }
 }
 
-impl_identifier_traits!(
-    ObisCode,
-    "an OBIS code string (e.g. \"1-0:1.8.0*255\")",
-    field = canonical
-);
-
-// `utoipa`'s `value_type = String` shortcut only applies to newtype structs, and
-// `ObisCode` carries its parsed components alongside the string.  Writing the
-// schema out by hand also lets it carry the grammar, which the derive could not.
-#[cfg(feature = "utoipa")]
-impl utoipa::PartialSchema for ObisCode {
-    fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
-        utoipa::openapi::ObjectBuilder::new()
-            .schema_type(utoipa::openapi::schema::Type::String)
-            .pattern(Some(crate::identifiers::schema::OBIS_CODE.pattern))
-            .description(Some(crate::identifiers::schema::OBIS_CODE.description))
-            // Not `serde_json::json!` — the `utoipa` feature does not enable
-            // `serde_json` for this crate, and `&str` already converts.
-            .examples([crate::identifiers::schema::OBIS_CODE.example])
-            .into()
-    }
-}
-
-#[cfg(feature = "utoipa")]
-impl utoipa::ToSchema for ObisCode {
-    fn name() -> std::borrow::Cow<'static, str> {
-        std::borrow::Cow::Borrowed("ObisCode")
-    }
-}
-
-/// Regex for the OBIS grammar, shared by the `schemars` and `utoipa` schemas so
-/// the two can never describe different grammars.
-///
-/// This describes what deserialization **accepts**, not only what serialization
-/// emits: both F-component separators are allowed, and leading zeros are
-/// permitted on input even though they are canonicalised away on the way in.
+/// The OBIS grammar as a regular expression. Leading zeros are allowed, because
+/// reading accepts them.
 #[cfg(any(feature = "schemars", feature = "utoipa"))]
-pub(crate) const OBIS_PATTERN: &str = r"^(?:\d+(?:-\d+)?:)?\d+\.\d+(?:\.\d+)?(?:[*&]\d+)?$";
+pub(crate) const OBIS_PATTERN: &str = obis_pattern!();
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
@@ -451,6 +331,10 @@ mod tests {
         let c = ObisCode::new("1-0:1.8.0&255").unwrap();
         let p = c.components();
         assert_eq!(p.f, Some(255));
+        // `&` marks a reset by hand; it is not another spelling of `*`.
+        assert!(p.manual_reset);
+        assert_eq!(c, "1-0:1.8.0&255");
+        assert_ne!(c, ObisCode::new("1-0:1.8.0*255").unwrap());
     }
 
     #[test]
@@ -513,7 +397,7 @@ mod tests {
     #[test]
     fn every_string_view_agrees() {
         let c = ObisCode::new("01-00:01.08.00&255").unwrap();
-        assert_eq!(c.as_str(), "1-0:1.8.0*255");
+        assert_eq!(c.as_str(), "1-0:1.8.0&255");
         assert_eq!(c.as_ref(), c.as_str());
         assert_eq!(c.to_string(), c.as_str());
         assert_eq!(&*c, c.as_str());
@@ -535,7 +419,6 @@ mod tests {
         use std::collections::HashSet;
 
         for (a, b) in [
-            ("1.8.1&255", "1.8.1*255"),          // separator
             ("01-00:01.08.00", "1-0:1.8.0"),     // leading zeros
             ("0001.0008", "1.8"),                // leading zeros, no prefix
             ("01:01.08.01*0255", "1:1.8.1*255"), // both, A-only prefix

@@ -1,26 +1,6 @@
-use super::checksum::{compute_numeric_id_from_base, validate_numeric_id};
-use crate::error::{IdentifierError, LengthExpectation};
-
-/// Length of a Marktpartner-ID, including the check digit.
-const LEN: usize = 13;
-
-fn validate_format(s: &str) -> Result<(), IdentifierError> {
-    if s.len() != LEN {
-        return Err(IdentifierError::InvalidLength {
-            expected: LengthExpectation::Exact(LEN),
-            actual: s.len(),
-        });
-    }
-    for (i, c) in s.char_indices() {
-        if !c.is_ascii_digit() {
-            return Err(IdentifierError::InvalidCharacter {
-                position: i,
-                character: c,
-            });
-        }
-    }
-    Ok(())
-}
+use super::ascii::Ascii;
+use super::checksum::{numeric_from_base, numeric_id};
+use crate::error::IdentifierError;
 
 /// The authority that issued a [`MarktpartnerId`], derived from its first two digits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -73,75 +53,53 @@ impl std::fmt::Display for MpIdAuthority {
     }
 }
 
-/// Marktpartner-ID (MP-ID) — identifies a market participant in one role and
-/// one commodity.
-///
-/// Defined by BDEW "Identifikatoren in der Marktkommunikation" v1.2
-/// (7 February 2025), §2. An MP-ID is one of three things, all 13 digits wide:
-/// a BDEW-Codenummer (electricity), a DVGW-Codenummer (gas), or a GS1 Global
-/// Location Number.
-///
-/// ## Format (§2.2)
-///
-/// | Position | Content |
-/// |----------|---------|
-/// | 1–2 | Vergabestelle / Sparte — `99` = BDEW/Strom, `98` = DVGW/Gas |
-/// | 3 | `0`–`8` for BDEW, `0`–`9` for DVGW |
-/// | 4–12 | Assigned by the issuing office |
-/// | 13 | Check digit |
-///
-/// ## Why `new` does not verify the check digit
-///
-/// §2.3 specifies two *different* check-digit procedures depending on origin:
-/// BDEW- and DVGW-Codenummern use the Lok- und Waggon-Kennzeichnungsverfahren
-/// (§8.1), while a GS1-issued GLN uses the GS1/EAN-13 procedure. The two disagree,
-/// and the first two digits do not reliably tell the cases apart — codes issued
-/// before the `98`/`99` convention are still in circulation and validate under
-/// §8.1 despite other prefixes.
-///
-/// Rejecting on a guess would drop valid production identifiers, so [`new`](Self::new)
-/// validates only what is unambiguous: 13 decimal digits. Verify the check digit
-/// explicitly when you know which family you are dealing with:
-///
-/// - [`has_valid_bdew_check_digit`](Self::has_valid_bdew_check_digit) — §8.1
-/// - [`has_valid_gln_check_digit`](Self::has_valid_gln_check_digit) — GS1/EAN-13
-/// - [`new_checked`](Self::new_checked) — accept only if **one of the two** matches
-///
-/// # Examples
-/// ```
-/// use rubo4e::identifiers::{MarktpartnerId, MpIdAuthority};
-///
-/// let bdew = MarktpartnerId::new("9900357000003").unwrap();
-/// assert_eq!(bdew.authority(), MpIdAuthority::Bdew);
-/// assert_eq!(bdew.authority().nad_agency_code(), "293");
-/// assert!(bdew.has_valid_bdew_check_digit());
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "validate", derive(garde::Validate))]
-#[cfg_attr(feature = "validate", garde(allow_unvalidated))]
-#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(schema_with = "crate::schema_helpers::marktpartner_id_schema")
-)]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(description = crate::identifiers::schema::MARKTPARTNER_ID.description)
-)]
-#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-#[cfg_attr(feature = "utoipa", schema(
-    value_type = String,
-    pattern = r"^[0-9]{13}$",
-    example = "9900357000003",
-    description = crate::identifiers::schema::MARKTPARTNER_ID.description
-))]
-pub struct MarktpartnerId(
-    #[cfg_attr(feature = "validate", garde(custom(check_marktpartner_id)))] Box<str>,
-);
-
-#[cfg(feature = "validate")]
-fn check_marktpartner_id(value: &str, _: &()) -> Result<(), garde::Error> {
-    validate_format(value).map_err(garde::Error::from)
+identifier! {
+    /// Marktpartner-ID (MP-ID) — identifies a market participant in one role and
+    /// one commodity.
+    ///
+    /// Defined by BDEW "Identifikatoren in der Marktkommunikation" v1.2
+    /// (7 February 2025), §2. An MP-ID is one of three things, all 13 digits wide:
+    /// a BDEW-Codenummer (electricity), a DVGW-Codenummer (gas), or a GS1 Global
+    /// Location Number.
+    ///
+    /// ## Format (§2.2)
+    ///
+    /// | Position | Content |
+    /// |----------|---------|
+    /// | 1–2 | Vergabestelle / Sparte — `99` = BDEW/Strom, `98` = DVGW/Gas |
+    /// | 3 | `0`–`8` for BDEW, `0`–`9` for DVGW |
+    /// | 4–12 | Assigned by the issuing office |
+    /// | 13 | Check digit |
+    ///
+    /// ## Why `new` does not verify the check digit
+    ///
+    /// §2.3 specifies two *different* check-digit procedures depending on origin:
+    /// BDEW- and DVGW-Codenummern use the Lok- und Waggon-Kennzeichnungsverfahren
+    /// (§8.1), while a GS1-issued GLN uses the GS1/EAN-13 procedure. The two disagree,
+    /// and the first two digits do not reliably tell the cases apart — codes issued
+    /// before the `98`/`99` convention are still in circulation and validate under
+    /// §8.1 despite other prefixes.
+    ///
+    /// Rejecting on a guess would drop valid production identifiers, so [`new`](Self::new)
+    /// validates only what is unambiguous: 13 decimal digits. Verify the check digit
+    /// explicitly when you know which family you are dealing with:
+    ///
+    /// - [`has_valid_bdew_check_digit`](Self::has_valid_bdew_check_digit) — §8.1
+    /// - [`has_valid_gln_check_digit`](Self::has_valid_gln_check_digit) — GS1/EAN-13
+    /// - [`new_checked`](Self::new_checked) — accept only if **one of the two** matches
+    ///
+    /// # Examples
+    /// ```
+    /// use rubo4e::identifiers::{MarktpartnerId, MpIdAuthority};
+    ///
+    /// let bdew = MarktpartnerId::new("9900357000003").unwrap();
+    /// assert_eq!(bdew.authority(), MpIdAuthority::Bdew);
+    /// assert_eq!(bdew.authority().nad_agency_code(), "293");
+    /// assert!(bdew.has_valid_bdew_check_digit());
+    /// ```
+    MarktpartnerId(13),
+    schema = MARKTPARTNER_ID,
+    expecting = "a 13-digit Marktpartner-ID (BDEW-Codenummer, DVGW-Codenummer or GS1 GLN)",
 }
 
 /// Computes the GS1/EAN-13 check digit for a 12-digit base.
@@ -167,10 +125,10 @@ impl MarktpartnerId {
     /// # Errors
     /// - [`IdentifierError::InvalidLength`] if `s` is not exactly 13 characters.
     /// - [`IdentifierError::InvalidCharacter`] if any character is not a decimal digit.
-    #[must_use = "the validated identifier is returned; ignoring it discards the result"]
     pub fn new(s: &str) -> Result<Self, IdentifierError> {
-        validate_format(s)?;
-        Ok(Self(Box::from(s)))
+        let id = Ascii::exact(s)?;
+        id.require(0, |b| b.is_ascii_digit())?;
+        Ok(Self(id))
     }
 
     /// Creates a `MarktpartnerId` that must additionally satisfy **either** the
@@ -216,23 +174,7 @@ impl MarktpartnerId {
     /// assert_eq!(id.as_ref(), "9900357000003");
     /// ```
     pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
-        let full = compute_numeric_id_from_base(base, LEN, 0)?;
-        Ok(Self(full.into_boxed_str()))
-    }
-
-    /// Computes the BDEW §8.1 check digit (`0`–`9`) for a 12-digit base.
-    ///
-    /// # Errors
-    /// Same as [`from_base`](Self::from_base).
-    pub fn check_digit(base: &str) -> Result<u8, IdentifierError> {
-        let full = compute_numeric_id_from_base(base, LEN, 0)?;
-        Ok(full.as_bytes()[LEN - 1] - b'0')
-    }
-
-    /// Returns the 12-digit base (everything except the check digit).
-    #[must_use]
-    pub fn base(&self) -> &str {
-        &self.0[..LEN - 1]
+        Ok(Self(numeric_from_base(base)?))
     }
 
     /// Returns `true` if the 13th digit matches the BDEW/DVGW §8.1 check digit.
@@ -240,7 +182,7 @@ impl MarktpartnerId {
     /// This is the procedure that BDEW- and DVGW-Codenummern use.
     #[must_use]
     pub fn has_valid_bdew_check_digit(&self) -> bool {
-        validate_numeric_id(&self.0, LEN, 0).is_ok()
+        numeric_id::<13>(self).is_ok()
     }
 
     /// Returns `true` if the 13th digit matches the GS1/EAN-13 check digit.
@@ -249,146 +191,24 @@ impl MarktpartnerId {
     #[must_use]
     pub fn has_valid_gln_check_digit(&self) -> bool {
         let bytes = self.0.as_bytes();
-        bytes[LEN - 1] - b'0' == gln_check_digit(&bytes[..LEN - 1])
+        bytes[12] - b'0' == gln_check_digit(&bytes[..12])
     }
 
     /// Returns the issuing authority implied by the first two digits.
     #[must_use]
     pub fn authority(&self) -> MpIdAuthority {
-        match &self.0[..2] {
+        match &self[..2] {
             "99" => MpIdAuthority::Bdew,
             "98" => MpIdAuthority::Dvgw,
             _ => MpIdAuthority::Gs1Gln,
         }
-    }
-
-    /// Returns `true` if this ID carries the BDEW electricity prefix `99`.
-    #[must_use]
-    pub fn is_bdew(&self) -> bool {
-        self.authority() == MpIdAuthority::Bdew
-    }
-
-    /// Returns `true` if this ID carries the DVGW gas prefix `98`.
-    #[must_use]
-    pub fn is_dvgw(&self) -> bool {
-        self.authority() == MpIdAuthority::Dvgw
-    }
-
-    /// Returns `true` if this ID has neither the `99` nor the `98` prefix and is
-    /// therefore presumed to be a GS1 GLN.
-    #[must_use]
-    pub fn is_gln(&self) -> bool {
-        self.authority() == MpIdAuthority::Gs1Gln
-    }
-
-    /// The EDIFACT **NAD DE3055** agency code — shorthand for
-    /// `self.authority().nad_agency_code()`.
-    #[must_use]
-    pub fn nad_agency_code(&self) -> &'static str {
-        self.authority().nad_agency_code()
-    }
-
-    /// The EDIFACT **UNB DE0007** qualifier — shorthand for
-    /// `self.authority().unb_agency_code()`.
-    #[must_use]
-    pub fn unb_agency_code(&self) -> &'static str {
-        self.authority().unb_agency_code()
-    }
-
-    /// Converts this ID to its numeric `i64` representation.
-    ///
-    /// A validated 13-digit string always fits in `i64`
-    /// (`9_999_999_999_999 < i64::MAX`), so this is infallible.
-    ///
-    /// # Examples
-    /// ```
-    /// use rubo4e::identifiers::MarktpartnerId;
-    ///
-    /// let id = MarktpartnerId::new("9900357000003").unwrap();
-    /// assert_eq!(id.to_i64(), 9_900_357_000_003_i64);
-    /// ```
-    #[must_use]
-    pub fn to_i64(&self) -> i64 {
-        self.0
-            .parse::<i64>()
-            .expect("MarktpartnerId is validated as 13 ASCII digits; parse to i64 cannot fail")
-    }
-}
-
-impl_identifier_traits!(
-    MarktpartnerId,
-    "a 13-digit Marktpartner-ID (BDEW-Codenummer, DVGW-Codenummer oder GS1 GLN)"
-);
-
-/// Serde adapter that encodes a [`MarktpartnerId`] as a JSON integer (`i64`)
-/// instead of a string.
-///
-/// Some BDEW REST APIs (e.g. API-Webdienste Strom) represent Rollencodenummern as
-/// 64-bit integers. Use this adapter on fields that must match such an endpoint:
-///
-/// ```
-/// use rubo4e::identifiers::MarktpartnerId;
-///
-/// #[derive(serde::Serialize, serde::Deserialize)]
-/// struct Request {
-///     #[serde(with = "rubo4e::identifiers::marktpartner_id_as_i64")]
-///     market_partner_id: MarktpartnerId,
-/// }
-///
-/// // Emitted as a JSON integer, not a string:
-/// let req = Request { market_partner_id: MarktpartnerId::new("9903155000006").unwrap() };
-/// assert_eq!(serde_json::to_string(&req).unwrap(), r#"{"market_partner_id":9903155000006}"#);
-///
-/// // Both integer and string inputs decode:
-/// let from_int: Request = serde_json::from_str(r#"{"market_partner_id":9903155000006}"#).unwrap();
-/// let from_str: Request = serde_json::from_str(r#"{"market_partner_id":"9903155000006"}"#).unwrap();
-/// assert_eq!(from_int.market_partner_id, from_str.market_partner_id);
-/// ```
-///
-/// Serialization always emits an integer. Deserialization accepts an integer
-/// **or** a string, so payloads from string-typed upstreams still decode. Integers
-/// are zero-padded back to 13 digits before validation.
-#[cfg(feature = "serde")]
-#[cfg_attr(docsrs, doc(cfg(feature = "serde")))]
-pub mod serde_as_i64 {
-    use super::MarktpartnerId;
-    use crate::error::IdentifierError;
-
-    /// Serializes a `MarktpartnerId` as a JSON integer.
-    pub fn serialize<S: serde::Serializer>(id: &MarktpartnerId, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_i64(id.to_i64())
-    }
-
-    /// Deserializes a `MarktpartnerId` from either a JSON integer or a JSON string.
-    pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MarktpartnerId, D::Error> {
-        struct Visitor;
-        impl serde::de::Visitor<'_> for Visitor {
-            type Value = MarktpartnerId;
-            fn expecting(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                f.write_str("a 13-digit Marktpartner-ID as an integer or string")
-            }
-            fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<MarktpartnerId, E> {
-                let v = u64::try_from(v).map_err(|_| {
-                    E::custom(IdentifierError::InvalidFormat {
-                        description: "MarktpartnerId cannot be negative".into(),
-                    })
-                })?;
-                self.visit_u64(v)
-            }
-            fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<MarktpartnerId, E> {
-                MarktpartnerId::new(&format!("{v:013}")).map_err(E::custom)
-            }
-            fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<MarktpartnerId, E> {
-                MarktpartnerId::new(v).map_err(E::custom)
-            }
-        }
-        d.deserialize_any(Visitor)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::LengthExpectation;
 
     /// Real Marktpartner-IDs published by DB Energie GmbH for its Bahnstrom grid
     /// roles. They validate under BDEW §8.1 despite not carrying a `98`/`99`
@@ -419,10 +239,6 @@ mod tests {
         for id in REAL_MP_IDS {
             let base = &id[..12];
             assert_eq!(MarktpartnerId::from_base(base).unwrap().as_ref(), *id);
-            assert_eq!(
-                MarktpartnerId::check_digit(base).unwrap(),
-                id.as_bytes()[12] - b'0'
-            );
         }
     }
 
@@ -456,11 +272,8 @@ mod tests {
         for (raw, authority, nad, unb) in cases {
             let id = MarktpartnerId::new(raw).unwrap();
             assert_eq!(id.authority(), authority);
-            assert_eq!(id.nad_agency_code(), nad);
-            assert_eq!(id.unb_agency_code(), unb);
-            assert_eq!(id.is_bdew(), authority == MpIdAuthority::Bdew);
-            assert_eq!(id.is_dvgw(), authority == MpIdAuthority::Dvgw);
-            assert_eq!(id.is_gln(), authority == MpIdAuthority::Gs1Gln);
+            assert_eq!(id.authority().nad_agency_code(), nad);
+            assert_eq!(id.authority().unb_agency_code(), unb);
         }
     }
 
@@ -484,42 +297,5 @@ mod tests {
                 character: 'A'
             }
         ));
-    }
-
-    #[test]
-    fn to_i64_conversion() {
-        assert_eq!(
-            MarktpartnerId::new("9900357000003").unwrap().to_i64(),
-            9_900_357_000_003_i64
-        );
-        assert_eq!(MarktpartnerId::new("0000000000000").unwrap().to_i64(), 0);
-        assert_eq!(
-            MarktpartnerId::new("9999999999999").unwrap().to_i64(),
-            9_999_999_999_999_i64
-        );
-    }
-
-    #[cfg(feature = "serde")]
-    #[test]
-    fn serde_as_i64_round_trip() {
-        #[derive(serde::Serialize, serde::Deserialize, PartialEq, Debug)]
-        struct Wrapper {
-            #[serde(with = "super::serde_as_i64")]
-            id: MarktpartnerId,
-        }
-        let w = Wrapper {
-            id: MarktpartnerId::new("0900357000009").unwrap(),
-        };
-        let json = serde_json::to_string(&w).unwrap();
-        assert_eq!(json, r#"{"id":900357000009}"#);
-        // Round-trips back through the zero-padding path.
-        assert_eq!(serde_json::from_str::<Wrapper>(&json).unwrap(), w);
-        // Strings are accepted too.
-        assert_eq!(
-            serde_json::from_str::<Wrapper>(r#"{"id":"0900357000009"}"#).unwrap(),
-            w
-        );
-        // Negative integers are rejected rather than wrapping.
-        assert!(serde_json::from_str::<Wrapper>(r#"{"id":-1}"#).is_err());
     }
 }

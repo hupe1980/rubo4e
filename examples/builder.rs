@@ -23,7 +23,7 @@ fn main() {
         .ort("Berlin".to_string())
         .build();
 
-    println!("Adresse: {}", adresse.to_json_german().unwrap());
+    println!("Adresse: {}", adresse.to_json().unwrap());
 
     // ── COM: Menge ───────────────────────────────────────────────────────────
     let menge = Menge::builder()
@@ -31,7 +31,7 @@ fn main() {
         .einheit(Mengeneinheit::Kwh)
         .build();
 
-    println!("Menge:   {}", menge.to_json_german().unwrap());
+    println!("Menge:   {}", menge.to_json().unwrap());
 
     // ── BO: Vertrag ──────────────────────────────────────────────────────────
     let vertrag = Vertrag::builder()
@@ -40,5 +40,5 @@ fn main() {
         .vertragsnummer("VN-2025-001".to_string())
         .build();
 
-    println!("Vertrag: {}", vertrag.to_json_german().unwrap());
+    println!("Vertrag: {}", vertrag.to_json().unwrap());
 }

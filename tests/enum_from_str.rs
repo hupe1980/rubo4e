@@ -20,10 +20,10 @@ use rubo4e::Bo4eEnum;
 /// Every known value parses to itself; `"UNKNOWN"` and an undefined string do not.
 fn parses_strictly<E>()
 where
-    E: Bo4eEnum + FromStr<Err = UnknownVariant> + Copy + PartialEq + std::fmt::Debug,
+    E: Bo4eEnum + FromStr<Err = UnknownVariant> + PartialEq + std::fmt::Debug,
 {
-    for &variant in E::VARIANTS {
-        assert_eq!(variant.as_wire().parse::<E>(), Ok(variant));
+    for variant in E::VARIANTS {
+        assert_eq!(variant.as_wire().parse::<E>().as_ref(), Ok(variant));
     }
     assert_eq!(
         "UNKNOWN".parse::<E>(),
@@ -49,13 +49,14 @@ fn representative_enums_parse_strictly() {
 #[test]
 fn deserialize_stays_lenient() {
     let lenient: Sparte = serde_json::from_str("\"STORM\"").unwrap();
-    assert_eq!(lenient, Sparte::Unknown);
+    assert_eq!(lenient, Sparte::from_wire_lenient("STORM"));
+    assert_eq!(serde_json::to_string(&lenient).unwrap(), "\"STORM\"");
     assert!("STORM".parse::<Sparte>().is_err());
 }
 
-/// The impl comes from one generator template, so the behaviour test above
-/// covers every enum that has it. This pins that every enum does: one `FromStr`
-/// per enum schema in the committed snapshot.
+/// The impl comes from one macro, so the behaviour test above
+/// covers every enum that has it. This pins that every enum does: one
+/// macro call per enum schema in the committed snapshot.
 #[test]
 fn every_generated_enum_implements_from_str() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -78,7 +79,7 @@ fn every_generated_enum_implements_from_str() {
         .filter(|e| {
             std::fs::read_to_string(e.path())
                 .unwrap()
-                .contains("impl std::str::FromStr for ")
+                .contains("crate::enums::bo4e_enum!")
         })
         .count();
 

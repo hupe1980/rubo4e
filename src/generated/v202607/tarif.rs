@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eObject, Bo4eTyped, BoTyp, Energiemix, Kundentyp, Marktteilnehmer, Preisgarantie,
     Regionspreis, Registeranzahl, Sparte, Tarifberechnungsparameter, Tarifeinschraenkung,
@@ -32,6 +34,25 @@ use super::{
 ///
 /// > **Note:** [Tarif JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Tarif.json)
 pub struct Tarif {
+    /// BO4E type discriminant — always `BoTyp::Tarif` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default = Some(BoTyp::Tarif), setter(skip)))]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Der Marktteilnehmer, der diesen Tarif anbietet, angeboten hat oder anbieten wird.
     #[cfg_attr(feature = "serde", serde(rename = "anbieter"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -51,7 +72,7 @@ pub struct Tarif {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -67,7 +88,7 @@ pub struct Tarif {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub anwendung_von: Option<String>,
@@ -78,8 +99,9 @@ pub struct Tarif {
     pub bemerkung: Option<String>,
     /// Für die Berechnung der Kosten sind die hier abgebildeten Parameter heranzuziehen
     #[cfg_attr(feature = "serde", serde(rename = "berechnungsparameter"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
-    pub berechnungsparameter: Tarifberechnungsparameter,
+    pub berechnungsparameter: Option<Tarifberechnungsparameter>,
     /// Eine (beliebige) Beschreibung für den Tarif.
     #[cfg_attr(feature = "serde", serde(rename = "beschreibung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -98,21 +120,18 @@ pub struct Tarif {
     pub dynamische_preisposition_quelle: Option<String>,
     /// Der Energiemix mit einem Eintrag pro Gültigkeitsjahr (siehe `Energiemix.gueltigkeitsjahr`).
     #[cfg_attr(feature = "serde", serde(rename = "energiemix"))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub energiemix: Vec<Energiemix>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub energiemix: Option<Vec<Energiemix>>,
     /// Eine Liste an Kundentypen, für die dieser Tarif vorgesehen ist.
     #[cfg_attr(feature = "serde", serde(rename = "kundentypen"))]
-    pub kundentypen: Vec<Kundentyp>,
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub kundentypen: Option<Vec<Kundentyp>>,
     /// Preisgarantie für diesen Tarif
     #[cfg_attr(feature = "serde", serde(rename = "preisgarantie"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
-    pub preisgarantie: Preisgarantie,
+    pub preisgarantie: Option<Preisgarantie>,
     /// Enthält alle regions- und zeitaufgelösten Tarifpreise.
     /// Ausschließlich die `COM DynamischePreisposition` wird unter einem anderen Feld namens `dynamischePreisposition`
     /// angegeben.
@@ -124,10 +143,12 @@ pub struct Tarif {
     /// Hinweis zu den Registern bzw. Zählwerken.
     /// Bspw. benötigt ein HT-/NT-Tarif auch eine entsprechende Registeranzahl.
     #[cfg_attr(feature = "serde", serde(rename = "registeranzahl"))]
-    pub registeranzahl: Registeranzahl,
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub registeranzahl: Option<Registeranzahl>,
     /// Strom / Gas
     #[cfg_attr(feature = "serde", serde(rename = "sparte"))]
-    pub sparte: Sparte,
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub sparte: Option<Sparte>,
     /// Die Bedingungen und Einschränkungen unter denen ein Tarif angewendet werden kann
     #[cfg_attr(feature = "serde", serde(rename = "tarifeinschraenkung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -136,30 +157,21 @@ pub struct Tarif {
     pub tarifeinschraenkung: Option<Tarifeinschraenkung>,
     /// Eine Liste von Produktmerkmalen im Zusammenhang mit diesem Tarif.
     #[cfg_attr(feature = "serde", serde(rename = "tarifmerkmale"))]
-    pub tarifmerkmale: Vec<Tarifmerkmal>,
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub tarifmerkmale: Option<Vec<Tarifmerkmal>>,
     /// Der Tariftyp. Bsp.: Grundversorgung, Ersatzversorgung, etc.
     #[cfg_attr(feature = "serde", serde(rename = "tariftyp"))]
-    pub tariftyp: Tariftyp,
-    /// BO4E type discriminant — always `BoTyp::Tarif` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default = Some(BoTyp::Tarif), setter(skip)))]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub tariftyp: Option<Tariftyp>,
     /// Vertragskonditionen für diesen Tarif.
     #[cfg_attr(feature = "serde", serde(rename = "vertragskonditionen"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
-    pub vertragskonditionen: Vertragskonditionen,
+    pub vertragskonditionen: Option<Vertragskonditionen>,
     /// Internetseite, auf der der Tarif veröffentlicht ist.
     #[cfg_attr(feature = "serde", serde(rename = "website"))]
-    pub website: String,
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub website: Option<String>,
     /// Angabe, in welchem Zeitraum der Tarif gültig ist
     #[cfg_attr(feature = "serde", serde(rename = "zeitlicheGueltigkeit"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -195,54 +207,31 @@ pub struct Tarif {
     #[doc(hidden)]
     pub _additional: crate::LimitedExtensionMap,
 }
-impl Tarif {
-    /// Creates a `Tarif` from the 10 fields the BO4E schema marks `required`,
-    /// defaulting every other field.
-    ///
-    /// `Tarif` has no [`Default`]: `berechnungsparameter`, `energiemix`, `kundentypen`, `preisgarantie`, `registeranzahl`, `sparte`, `tarifmerkmale`, `tariftyp`, `vertragskonditionen`, `website` are required, and their
-    /// types need not implement `Default` — so this is the
-    /// `..Default::default()` stand-in.
-    /// `_typ` and `_version` are stamped exactly as elsewhere.
-    ///
-    /// With this many parameters the `builder` feature reads better at a
-    /// call site; this exists so the type is constructible without it.
-    #[must_use]
-    #[allow(clippy::too_many_arguments)]
-    pub fn new(
-        berechnungsparameter: Tarifberechnungsparameter,
-        energiemix: Vec<Energiemix>,
-        kundentypen: Vec<Kundentyp>,
-        preisgarantie: Preisgarantie,
-        registeranzahl: Registeranzahl,
-        sparte: Sparte,
-        tarifmerkmale: Vec<Tarifmerkmal>,
-        tariftyp: Tariftyp,
-        vertragskonditionen: Vertragskonditionen,
-        website: String,
-    ) -> Self {
+impl Default for Tarif {
+    fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Tarif),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             anbieter: Default::default(),
             anbietername: Default::default(),
             anwendung_von: Default::default(),
             bemerkung: Default::default(),
-            berechnungsparameter,
+            berechnungsparameter: Default::default(),
             beschreibung: Default::default(),
             bezeichnung: Default::default(),
             dynamische_preisposition_quelle: Default::default(),
-            energiemix,
-            id: Default::default(),
-            kundentypen,
-            preisgarantie,
+            energiemix: Default::default(),
+            kundentypen: Default::default(),
+            preisgarantie: Default::default(),
             regionspreise: Default::default(),
-            registeranzahl,
-            sparte,
+            registeranzahl: Default::default(),
+            sparte: Default::default(),
             tarifeinschraenkung: Default::default(),
-            tarifmerkmale,
-            tariftyp,
-            typ: Some(BoTyp::Tarif),
-            version: Some("202607.1.0".to_owned()),
-            vertragskonditionen,
-            website,
+            tarifmerkmale: Default::default(),
+            tariftyp: Default::default(),
+            vertragskonditionen: Default::default(),
+            website: Default::default(),
             zeitliche_gueltigkeit: Default::default(),
             zeitraum_belieferbarkeit: Default::default(),
             zeitraum_vermarktung: Default::default(),
@@ -262,18 +251,52 @@ impl crate::bo4e_typed_sealed::Sealed for Tarif {}
 impl Bo4eObject for Tarif {}
 impl crate::bo4e_object_sealed::Sealed for Tarif {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Tarif {}
+impl crate::json::sealed::Sealed for Tarif {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Tarif {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Tarif {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "anbieter",
+        "anbietername",
+        "anwendungVon",
+        "bemerkung",
+        "berechnungsparameter",
+        "beschreibung",
+        "bezeichnung",
+        "dynamischePreispositionQuelle",
+        "energiemix",
+        "kundentypen",
+        "preisgarantie",
+        "regionspreise",
+        "registeranzahl",
+        "sparte",
+        "tarifeinschraenkung",
+        "tarifmerkmale",
+        "tariftyp",
+        "vertragskonditionen",
+        "website",
+        "zeitlicheGueltigkeit",
+        "zeitraumBelieferbarkeit",
+        "zeitraumVermarktung",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -286,7 +309,13 @@ impl std::fmt::Display for Tarif {
     }
 }
 impl crate::Bo4eStrict for Tarif {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.anbieter {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
@@ -294,13 +323,14 @@ impl crate::Bo4eStrict for Tarif {
                 out,
             );
         }
-        crate::Bo4eStrict::collect_unknown_enums(
-            &self.berechnungsparameter,
-            &crate::strict::field_path(path, "berechnungsparameter"),
-            out,
-        );
-        {
-            let items = &self.energiemix;
+        if let Some(v) = &self.berechnungsparameter {
+            crate::Bo4eStrict::collect_unknown_enums(
+                v,
+                &crate::strict::field_path(path, "berechnungsparameter"),
+                out,
+            );
+        }
+        if let Some(items) = &self.energiemix {
             let child = crate::strict::field_path(path, "energiemix");
             for (i, item) in items.iter().enumerate() {
                 crate::Bo4eStrict::collect_unknown_enums(
@@ -310,8 +340,7 @@ impl crate::Bo4eStrict for Tarif {
                 );
             }
         }
-        {
-            let items = &self.kundentypen;
+        if let Some(items) = &self.kundentypen {
             let child = crate::strict::field_path(path, "kundentypen");
             for (i, item) in items.iter().enumerate() {
                 crate::Bo4eStrict::collect_unknown_enums(
@@ -321,11 +350,13 @@ impl crate::Bo4eStrict for Tarif {
                 );
             }
         }
-        crate::Bo4eStrict::collect_unknown_enums(
-            &self.preisgarantie,
-            &crate::strict::field_path(path, "preisgarantie"),
-            out,
-        );
+        if let Some(v) = &self.preisgarantie {
+            crate::Bo4eStrict::collect_unknown_enums(
+                v,
+                &crate::strict::field_path(path, "preisgarantie"),
+                out,
+            );
+        }
         if let Some(items) = &self.regionspreise {
             let child = crate::strict::field_path(path, "regionspreise");
             for (i, item) in items.iter().enumerate() {
@@ -336,16 +367,20 @@ impl crate::Bo4eStrict for Tarif {
                 );
             }
         }
-        crate::Bo4eStrict::collect_unknown_enums(
-            &self.registeranzahl,
-            &crate::strict::field_path(path, "registeranzahl"),
-            out,
-        );
-        crate::Bo4eStrict::collect_unknown_enums(
-            &self.sparte,
-            &crate::strict::field_path(path, "sparte"),
-            out,
-        );
+        if let Some(v) = &self.registeranzahl {
+            crate::Bo4eStrict::collect_unknown_enums(
+                v,
+                &crate::strict::field_path(path, "registeranzahl"),
+                out,
+            );
+        }
+        if let Some(v) = &self.sparte {
+            crate::Bo4eStrict::collect_unknown_enums(
+                v,
+                &crate::strict::field_path(path, "sparte"),
+                out,
+            );
+        }
         if let Some(v) = &self.tarifeinschraenkung {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -353,8 +388,7 @@ impl crate::Bo4eStrict for Tarif {
                 out,
             );
         }
-        {
-            let items = &self.tarifmerkmale;
+        if let Some(items) = &self.tarifmerkmale {
             let child = crate::strict::field_path(path, "tarifmerkmale");
             for (i, item) in items.iter().enumerate() {
                 crate::Bo4eStrict::collect_unknown_enums(
@@ -364,16 +398,20 @@ impl crate::Bo4eStrict for Tarif {
                 );
             }
         }
-        crate::Bo4eStrict::collect_unknown_enums(
-            &self.tariftyp,
-            &crate::strict::field_path(path, "tariftyp"),
-            out,
-        );
-        crate::Bo4eStrict::collect_unknown_enums(
-            &self.vertragskonditionen,
-            &crate::strict::field_path(path, "vertragskonditionen"),
-            out,
-        );
+        if let Some(v) = &self.tariftyp {
+            crate::Bo4eStrict::collect_unknown_enums(
+                v,
+                &crate::strict::field_path(path, "tariftyp"),
+                out,
+            );
+        }
+        if let Some(v) = &self.vertragskonditionen {
+            crate::Bo4eStrict::collect_unknown_enums(
+                v,
+                &crate::strict::field_path(path, "vertragskonditionen"),
+                out,
+            );
+        }
         if let Some(v) = &self.zeitliche_gueltigkeit {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -410,10 +448,8 @@ impl crate::Bo4eStrict for Tarif {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Tarif {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.anbieter {
             crate::json::Bo4eExtensions::collect_extension_paths(
@@ -422,13 +458,14 @@ impl crate::json::Bo4eExtensions for Tarif {
                 out,
             );
         }
-        crate::json::Bo4eExtensions::collect_extension_paths(
-            &self.berechnungsparameter,
-            &crate::strict::field_path(path, "berechnungsparameter"),
-            out,
-        );
-        {
-            let items = &self.energiemix;
+        if let Some(v) = &self.berechnungsparameter {
+            crate::json::Bo4eExtensions::collect_extension_paths(
+                v,
+                &crate::strict::field_path(path, "berechnungsparameter"),
+                out,
+            );
+        }
+        if let Some(items) = &self.energiemix {
             let child = crate::strict::field_path(path, "energiemix");
             for (i, item) in items.iter().enumerate() {
                 crate::json::Bo4eExtensions::collect_extension_paths(
@@ -438,11 +475,13 @@ impl crate::json::Bo4eExtensions for Tarif {
                 );
             }
         }
-        crate::json::Bo4eExtensions::collect_extension_paths(
-            &self.preisgarantie,
-            &crate::strict::field_path(path, "preisgarantie"),
-            out,
-        );
+        if let Some(v) = &self.preisgarantie {
+            crate::json::Bo4eExtensions::collect_extension_paths(
+                v,
+                &crate::strict::field_path(path, "preisgarantie"),
+                out,
+            );
+        }
         if let Some(items) = &self.regionspreise {
             let child = crate::strict::field_path(path, "regionspreise");
             for (i, item) in items.iter().enumerate() {
@@ -460,11 +499,13 @@ impl crate::json::Bo4eExtensions for Tarif {
                 out,
             );
         }
-        crate::json::Bo4eExtensions::collect_extension_paths(
-            &self.vertragskonditionen,
-            &crate::strict::field_path(path, "vertragskonditionen"),
-            out,
-        );
+        if let Some(v) = &self.vertragskonditionen {
+            crate::json::Bo4eExtensions::collect_extension_paths(
+                v,
+                &crate::strict::field_path(path, "vertragskonditionen"),
+                out,
+            );
+        }
         if let Some(v) = &self.zeitliche_gueltigkeit {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,

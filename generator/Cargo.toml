@@ -2,7 +2,8 @@
 name        = "bo4e-generator"
 version     = "0.1.0"
 edition     = "2021"
-description = "Internal code generator for the bo4e crate — not published"
+description = "Internal code generator for the rubo4e crate — not published"
+license     = "MIT OR Apache-2.0"
 publish     = false
 
 [[bin]]

@@ -74,145 +74,132 @@ pub enum Iso8601DurationError {
 /// - [`Iso8601DurationError::Malformed`] for anything that is not a duration.
 /// - [`Iso8601DurationError::OutOfRange`] if the value overflows.
 pub fn parse(s: &str) -> Result<time::Duration, Iso8601DurationError> {
-    fn malformed(reason: &'static str) -> Iso8601DurationError {
-        Iso8601DurationError::Malformed { reason }
-    }
-
-    let (negative, rest) = match s.strip_prefix('-') {
+    let (negative, body) = match s.strip_prefix('-') {
         Some(rest) => (true, rest),
         None => (false, s.strip_prefix('+').unwrap_or(s)),
     };
-    let body = rest
+    let body = body
         .strip_prefix('P')
-        .ok_or_else(|| malformed("must start with 'P'"))?;
+        .ok_or(malformed("must start with 'P'"))?;
     if body.is_empty() {
         return Err(malformed("'P' with no components"));
     }
-
-    let (date_part, time_part) = match body.split_once('T') {
-        Some((d, t)) => {
-            if t.is_empty() {
-                return Err(malformed("'T' with no time components"));
-            }
-            (d, Some(t))
-        }
-        None => (body, None),
+    let (date, time) = match body.split_once('T') {
+        Some((_, "")) => return Err(malformed("'T' with no time components")),
+        Some((date, time)) => (date, time),
+        None => (body, ""),
     };
 
-    let mut seconds = 0f64;
-    let mut any = false;
-    // ISO 8601 allows a decimal fraction on the **smallest** component only, so
-    // once one appears nothing may follow it. `P1.5DT1H` states a day and a half
-    // and then an hour, which is not a duration any other implementation reads
-    // the same way.
-    let mut after_fraction = false;
+    const SECOND: i128 = 1_000_000_000;
+    let mut total = Total::default();
+    // Largest first, and after the `T` an `M` is minutes.
+    total.add(
+        date,
+        &[
+            ('Y', None),
+            ('M', None),
+            ('W', Some(604_800 * SECOND)),
+            ('D', Some(86_400 * SECOND)),
+        ],
+    )?;
+    total.add(
+        time,
+        &[
+            ('H', Some(3_600 * SECOND)),
+            ('M', Some(60 * SECOND)),
+            ('S', Some(SECOND)),
+        ],
+    )?;
 
-    for (value, unit, fractional) in Components::new(date_part) {
-        if after_fraction {
-            return Err(malformed(
-                "a decimal fraction is only allowed on the last component",
-            ));
-        }
-        let value = value?;
-        any = true;
-        after_fraction = fractional;
-        seconds += match unit {
-            'Y' | 'M' => return Err(Iso8601DurationError::CalendarComponent { unit }),
-            'W' => value * 604_800.0, // a week is exactly 7 days
-            'D' => value * 86_400.0,
-            _ => return Err(malformed("unknown unit in the date part")),
-        };
-    }
+    let nanos = if negative { -total.nanos } else { total.nanos };
+    let seconds = i64::try_from(nanos / SECOND).map_err(|_| Iso8601DurationError::OutOfRange)?;
+    // Below a second, so it fits.
+    let subsecond = i32::try_from(nanos % SECOND).map_err(|_| Iso8601DurationError::OutOfRange)?;
+    Ok(time::Duration::new(seconds, subsecond))
+}
 
-    if let Some(time_part) = time_part {
-        for (value, unit, fractional) in Components::new(time_part) {
-            if after_fraction {
+const fn malformed(reason: &'static str) -> Iso8601DurationError {
+    Iso8601DurationError::Malformed { reason }
+}
+
+#[derive(Default)]
+struct Total {
+    nanos: i128,
+    /// ISO 8601 allows a decimal fraction on the last component only.
+    fraction_seen: bool,
+}
+
+impl Total {
+    /// Adds the components of one half. `units` lists the letters allowed there
+    /// in the order they must come, each with its length in nanoseconds.
+    fn add(
+        &mut self,
+        mut rest: &str,
+        mut units: &[(char, Option<i128>)],
+    ) -> Result<(), Iso8601DurationError> {
+        while !rest.is_empty() {
+            if self.fraction_seen {
                 return Err(malformed(
                     "a decimal fraction is only allowed on the last component",
                 ));
             }
-            let value = value?;
-            any = true;
-            after_fraction = fractional;
-            seconds += match unit {
-                'H' => value * 3_600.0,
-                // After the 'T', 'M' is minutes — the one place the letter is
-                // unambiguous, and the reason the split has to happen first.
-                'M' => value * 60.0,
-                'S' => value,
-                _ => return Err(malformed("unknown unit in the time part")),
-            };
+            let end = rest
+                .find(|c: char| c.is_ascii_alphabetic())
+                .ok_or(malformed("a value with no unit"))?;
+            let (number, tail) = rest.split_at(end);
+            let unit = char::from(tail.as_bytes()[0]);
+            rest = &tail[1..];
+
+            let at = units
+                .iter()
+                .position(|(u, _)| *u == unit)
+                .ok_or(malformed("an unknown, repeated or misplaced unit"))?;
+            let length = units[at]
+                .1
+                .ok_or(Iso8601DurationError::CalendarComponent { unit })?;
+            units = &units[at + 1..];
+
+            self.nanos = scaled(number, length)?
+                .checked_add(self.nanos)
+                .ok_or(Iso8601DurationError::OutOfRange)?;
+            self.fraction_seen = number.contains(['.', ',']);
         }
-    }
-
-    if !any {
-        return Err(malformed("no components"));
-    }
-    if !seconds.is_finite() {
-        return Err(Iso8601DurationError::OutOfRange);
-    }
-
-    let signed = if negative { -seconds } else { seconds };
-    time::Duration::checked_seconds_f64(signed).ok_or(Iso8601DurationError::OutOfRange)
-}
-
-/// Splits `"1DT30H"`-style text into `(value, unit)` pairs, left to right.
-struct Components<'a> {
-    rest: &'a str,
-}
-
-impl<'a> Components<'a> {
-    fn new(rest: &'a str) -> Self {
-        Self { rest }
+        Ok(())
     }
 }
 
-impl Iterator for Components<'_> {
-    /// `(value, unit, carried_a_decimal_fraction)`.
-    type Item = (Result<f64, Iso8601DurationError>, char, bool);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if self.rest.is_empty() {
-            return None;
-        }
-        let split = self
-            .rest
-            .find(|c: char| c.is_ascii_alphabetic())
-            .unwrap_or(self.rest.len());
-        let (digits, tail) = self.rest.split_at(split);
-        let mut chars = tail.chars();
-        let Some(unit) = chars.next() else {
-            self.rest = "";
-            return Some((
-                Err(Iso8601DurationError::Malformed {
-                    reason: "a value with no unit",
-                }),
-                '?',
-                false,
-            ));
-        };
-        self.rest = chars.as_str();
-
-        // ISO 8601 permits a comma as the decimal separator.
-        let normalised = digits.replace(',', ".");
-        let fractional = normalised.contains('.');
-        let value = if normalised.is_empty() {
-            Err(Iso8601DurationError::Malformed {
-                reason: "a unit with no value",
-            })
-        } else if !normalised.bytes().all(|b| b.is_ascii_digit() || b == b'.') {
-            Err(Iso8601DurationError::Malformed {
-                reason: "a component value must be a non-negative number",
-            })
-        } else {
-            normalised
-                .parse::<f64>()
-                .map_err(|_| Iso8601DurationError::Malformed {
-                    reason: "a component value must be a non-negative number",
-                })
-        };
-        Some((value, unit, fractional))
+/// `number` times `length`, cut off below the nanosecond.
+fn scaled(number: &str, length: i128) -> Result<i128, Iso8601DurationError> {
+    const BAD: Iso8601DurationError = malformed("a component value must be a non-negative number");
+    let (whole, fraction) = match number.split_once(['.', ',']) {
+        Some((_, "")) => return Err(BAD),
+        Some((whole, fraction)) => (whole, fraction),
+        None => (number, ""),
+    };
+    if whole.is_empty() {
+        return Err(malformed("a unit with no value"));
     }
+    if !whole
+        .bytes()
+        .chain(fraction.bytes())
+        .all(|b| b.is_ascii_digit())
+    {
+        return Err(BAD);
+    }
+    let total = whole
+        .parse::<i128>()
+        .ok()
+        .and_then(|n| n.checked_mul(length))
+        .ok_or(Iso8601DurationError::OutOfRange)?;
+    // A week is 6e14 ns, so 18 digits reach below the nanosecond and fit.
+    let (mut digits, mut scale) = (0i128, 1i128);
+    for digit in fraction.bytes().take(18) {
+        digits = digits * 10 + i128::from(digit - b'0');
+        scale *= 10;
+    }
+    total
+        .checked_add(digits * length / scale)
+        .ok_or(Iso8601DurationError::OutOfRange)
 }
 
 #[cfg(test)]
@@ -277,6 +264,18 @@ mod tests {
     /// ISO 8601 allows a fraction on the smallest component only. Accepting one
     /// anywhere would make `P1.5DT1H` mean something no other implementation
     /// reads the same way.
+    /// A double would give 0.3 s as 300 000 000.000 000 04 ns and lose the last
+    /// digits of a long duration.
+    #[test]
+    fn fractions_are_exact_to_the_nanosecond() {
+        assert_eq!(parse("PT0.000000001S"), Ok(Duration::nanoseconds(1)));
+        assert_eq!(
+            parse("PT9007199254740993.000000001S"),
+            Ok(Duration::new(9_007_199_254_740_993, 1))
+        );
+        assert_eq!(parse("PT0.0000000019S"), Ok(Duration::nanoseconds(1)));
+    }
+
     #[test]
     fn a_fraction_is_only_allowed_on_the_last_component() {
         assert_eq!(parse("P1.5D"), Ok(Duration::hours(36)));
@@ -319,6 +318,12 @@ mod tests {
             "P1DX",
             "2026-01-01",
             "PT1H1",
+            "P1D1W",
+            "P1D2D",
+            "PT1S1H",
+            "P1H",
+            "P1DT",
+            "P1ä",
         ] {
             assert!(
                 parse(bad).is_err(),

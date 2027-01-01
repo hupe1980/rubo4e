@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, Dienstleistungstyp, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -11,22 +13,6 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, Dienstleistungstyp, ZusatzAttribut
 ///
 /// > **Note:** [Dienstleistung JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Dienstleistung.json)
 pub struct Dienstleistung {
-    /// Bezeichnung der Dienstleistung
-    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub bezeichnung: Option<String>,
-    /// Kennzeichnung der Dienstleistung
-    #[cfg_attr(feature = "serde", serde(rename = "dienstleistungstyp"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub dienstleistungstyp: Option<Dienstleistungstyp>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// BO4E type discriminant — always `ComTyp::Dienstleistung` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -43,6 +29,22 @@ pub struct Dienstleistung {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Bezeichnung der Dienstleistung
+    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub bezeichnung: Option<String>,
+    /// Kennzeichnung der Dienstleistung
+    #[cfg_attr(feature = "serde", serde(rename = "dienstleistungstyp"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub dienstleistungstyp: Option<Dienstleistungstyp>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -63,11 +65,11 @@ pub struct Dienstleistung {
 impl Default for Dienstleistung {
     fn default() -> Self {
         Self {
-            bezeichnung: Default::default(),
-            dienstleistungstyp: Default::default(),
-            id: Default::default(),
             typ: Some(ComTyp::Dienstleistung),
             version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
+            bezeichnung: Default::default(),
+            dienstleistungstyp: Default::default(),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -84,18 +86,32 @@ impl crate::bo4e_typed_sealed::Sealed for Dienstleistung {}
 impl Bo4eComponent for Dienstleistung {}
 impl crate::bo4e_component_sealed::Sealed for Dienstleistung {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Dienstleistung {}
+impl crate::json::sealed::Sealed for Dienstleistung {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Dienstleistung {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Dienstleistung {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "bezeichnung",
+        "dienstleistungstyp",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -108,7 +124,13 @@ impl std::fmt::Display for Dienstleistung {
     }
 }
 impl crate::Bo4eStrict for Dienstleistung {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.dienstleistungstyp {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -131,10 +153,8 @@ impl crate::Bo4eStrict for Dienstleistung {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Dienstleistung {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");

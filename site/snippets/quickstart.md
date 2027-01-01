@@ -1,16 +1,13 @@
 ```rust
 use rubo4e::current::Marktlokation;
-use rubo4e::json::{Bo4eJsonExt, JsonParseLimits};
+use rubo4e::json::Bo4eJsonExt;
 use rubo4e::Bo4eStrict;
 
-// Parse with size, depth, and extension-data budgets enforced while reading.
-let malo = Marktlokation::from_json_german_hardened(
-    &body,
-    JsonParseLimits::untrusted_defaults(),
-)?;
+// Limits on size and depth apply while reading; an error names the field.
+let malo = Marktlokation::from_json(&body)?;
 
-// The serde path is deliberately lenient so a newer schema does not break this
-// build. Opt into strictness where bad data must not get through.
+// An enum value from a newer schema is kept, not refused.
+// Ask where that is not good enough.
 malo.ensure_known_enums()?;
 
 // From here it is ordinary Rust: the ID already verified its own check digit.

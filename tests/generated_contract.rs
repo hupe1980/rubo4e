@@ -10,7 +10,6 @@
 
 #![cfg(feature = "versioned")]
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// The module directory the `current` series emits into.
@@ -187,9 +186,7 @@ fn every_struct_stamps_the_schema_declared_version() {
                 "{title}: schema declares _version {declared:?} with a `v` prefix — \
                  re-check the assumption this guard rests on"
             );
-            // Structs with a required field get no `Default` (a required field's
-            // type need not implement it), so they stamp the metadata through the
-            // builder instead.  Either route has to produce the schema's value.
+            // The `Default` and the builder both stamp the metadata.
             let src = generated_source_flat(&title);
             let via_default = format!("version:Some({declared:?}.to_owned()),");
             let via_builder =
@@ -304,7 +301,7 @@ fn typ_wire_is_the_discriminants_own_wire_string() {
     check::<Vertrag>("VERTRAG");
     check::<Rechnung>("RECHNUNG");
     check::<Bilanzierung>("BILANZIERUNG");
-    // The two with required fields, which a `T: Default` bound would exclude.
+    // The two with required fields.
     check::<Lastgang>("LASTGANG");
     check::<Tarif>("TARIF");
 }
@@ -434,7 +431,7 @@ fn one_bound_covers_business_objects_and_components() {
         T::TYP_WIRE
     }
 
-    // Geschäftsobjekte, including the two with required fields and so no `Default`.
+    // Geschäftsobjekte, including the two with required fields.
     assert_eq!(wire_typ::<Marktlokation>(), "MARKTLOKATION");
     assert_eq!(wire_typ::<Rechnung>(), "RECHNUNG");
     assert_eq!(wire_typ::<Lastgang>(), "LASTGANG");
@@ -458,47 +455,41 @@ fn one_bound_covers_business_objects_and_components() {
     assert_eq!(com_typ::<Adresse>(), ComTyp::Adresse);
 }
 
-/// A struct the schema marks `required` gets a `new(...)` in place of the
-/// `Default` the derive cannot produce.
-///
-/// Without it, `Lastgang` and `Tarif` are the only generated types that cannot
-/// be constructed without the `builder` feature or writing out every optional
-/// field by hand.
+/// Every struct has a `Default`, and a field the schema lists as `required` is
+/// written as `null` when it is empty.
 #[test]
-fn structs_with_required_fields_get_a_constructor() {
-    let mut checked = 0usize;
+fn required_fields_are_written_even_when_empty() {
+    use rubo4e::current::{Lastgang, Tarif};
+
+    fn keys_of<T: serde::Serialize>(value: &T) -> Vec<String> {
+        let value = serde_json::to_value(value).unwrap();
+        value.as_object().unwrap().keys().cloned().collect()
+    }
+    let written = [
+        ("Lastgang", keys_of(&Lastgang::default())),
+        ("Tarif", keys_of(&Tarif::default())),
+    ];
+    let mut checked = Vec::new();
     for category in ["bo", "com"] {
         for (title, doc) in read_schemas(&schema_dir().join(category)) {
-            let required: Vec<&str> = doc
-                .get("required")
-                .and_then(|r| r.as_array())
-                .map(|a| a.iter().filter_map(|v| v.as_str()).collect())
-                .unwrap_or_default();
-            let src = generated_source_flat(&title);
-            if required.is_empty() {
-                assert!(
-                    src.contains(&format!("implDefaultfor{title}")),
-                    "{title} has no required field, so it must derive or emit `Default`"
-                );
+            assert!(
+                generated_source_flat(&title).contains(&format!("implDefaultfor{title}")),
+                "{title} has no `Default`"
+            );
+            let Some(required) = doc.get("required").and_then(|r| r.as_array()) else {
                 continue;
+            };
+            let (_, keys) = written
+                .iter()
+                .find(|(name, _)| *name == title)
+                .unwrap_or_else(|| panic!("{title} has required fields; list it above"));
+            for field in required.iter().filter_map(|f| f.as_str()) {
+                assert!(keys.iter().any(|k| k == field), "{title}.{field}");
             }
-            assert!(
-                !src.contains(&format!("implDefaultfor{title}")),
-                "{title} has required fields {required:?}, so it cannot have a `Default`"
-            );
-            assert!(
-                src.contains("pubfnnew("),
-                "{title} has required fields {required:?} and no `Default`, so it needs \
-                 a `new(...)`; run `just generate`"
-            );
-            checked += 1;
+            checked.push(title);
         }
     }
-    assert_eq!(
-        checked, 2,
-        "v202607 declares `required` on exactly Lastgang and Tarif — if that changed, \
-         re-read the schemas before updating this number"
-    );
+    assert_eq!(checked.len(), written.len());
 }
 
 /// The `BoTyp` / `ComTyp` variant that a wire value maps to must be named after
@@ -516,9 +507,9 @@ fn discriminant_variants_are_named_after_their_structs() {
             let Some(wire) = metadata_literal(&doc, "_typ") else {
                 continue;
             };
-            let expected = format!("    {title},\n");
+            let expected = format!("        {title} = {wire:?},\n");
             assert!(
-                src.contains(&expected),
+                src.contains(expected.as_str()),
                 "{enum_file}: wire value {wire:?} must map to the variant {title:?}, \
                  named after the struct it discriminates"
             );
@@ -528,50 +519,28 @@ fn discriminant_variants_are_named_after_their_structs() {
 
 // ─── Enum variant naming ─────────────────────────────────────────────────────
 
-/// Two BO4E wire values must never collapse onto one Rust variant.
+/// Every wire value has a variant of its own.
 ///
-/// `MESSPREIS_G2_5` (gas meter size G 2.5) and `MESSPREIS_G25` (G 25) both
-/// rendered to `MesspreisG25` under a plain camel-case conversion, so half the
-/// call sites that picked that variant meant the other meter size.
+/// `MESSPREIS_G2_5` (meter size G 2.5) and `MESSPREIS_G25` (G 25) differ only by
+/// a separator, and a plain camel-case conversion gives both one name.
 #[test]
 fn enum_variants_are_injective_over_wire_values() {
     for (title, doc) in read_schemas(&schema_dir().join("enum")) {
-        let Some(values) = doc["enum"].as_array() else {
-            continue;
-        };
-        // `as_wire` is the authoritative variant ↔ value table in the output.
-        // Read it from the whitespace-collapsed source so a long arm rustfmt
-        // wrapped in braces parses the same as a short one.
-        let src = generated_source_flat(&title);
-        let mut by_variant: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-        for chunk in src.split("Self::").skip(1) {
-            let Some((variant, tail)) = chunk.split_once("=>") else {
-                continue;
-            };
-            let tail = tail.trim_start_matches('{');
-            let Some(rest) = tail.strip_prefix('"') else {
-                continue; // not an `as_wire` arm
-            };
-            let Some((wire, _)) = rest.split_once('"') else {
-                continue;
-            };
-            by_variant.entry(variant).or_default().push(wire);
-        }
-        for (variant, wires) in &by_variant {
-            assert_eq!(
-                wires.len(),
-                1,
-                "{title}::{variant} is claimed by {wires:?} — two distinct BO4E \
-                 values collapsed onto one Rust variant"
-            );
-        }
-        let mapped = by_variant.len();
-        // Every schema value plus the synthetic `Unknown` catch-all.
-        assert_eq!(
-            mapped,
-            values.len() + 1,
-            "{title}: {mapped} variants mapped but the schema declares {} values",
-            values.len(),
-        );
+        let values: Vec<&str> = doc["enum"]
+            .as_array()
+            .expect("an enum schema")
+            .iter()
+            .map(|v| v.as_str().expect("a string"))
+            .collect();
+        let file = generated_dir().join(format!("{}.rs", heck::AsSnakeCase(&title)));
+        let src = std::fs::read_to_string(file).expect("generated enum");
+        let pairs: Vec<(&str, &str)> = src
+            .lines()
+            .filter_map(|l| l.trim().strip_suffix("\",")?.split_once(" = \""))
+            .collect();
+        let wires: Vec<&str> = pairs.iter().map(|p| p.1).collect();
+        assert_eq!(wires, values, "{title}");
+        let variants: std::collections::BTreeSet<&str> = pairs.iter().map(|p| p.0).collect();
+        assert_eq!(variants.len(), values.len(), "{title}");
     }
 }

@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -56,7 +56,56 @@ pub fn parse_file_as_com(path: &Path) -> Result<Option<SchemaNode>> {
 
 // ─── Schema-level dispatch ────────────────────────────────────────────────────
 
+/// The JSON Schema keywords this generator handles. Anything else could change
+/// what a document may hold, so it stops the run instead of being skipped.
+const KEYWORDS: &[&str] = &[
+    "$ref",
+    "additionalProperties",
+    "anyOf",
+    "const",
+    "default",
+    "description",
+    "enum",
+    "format",
+    "items",
+    "properties",
+    "required",
+    "title",
+    "type",
+];
+
+fn check_keywords(schema: &Value) -> Result<()> {
+    let Some(map) = schema.as_object() else {
+        return Ok(());
+    };
+    for (key, value) in map {
+        if !KEYWORDS.contains(&key.as_str()) {
+            anyhow::bail!("unknown JSON Schema keyword {key:?}; decide how to generate it");
+        }
+        match key.as_str() {
+            "properties" => {
+                for (name, property) in value.as_object().into_iter().flatten() {
+                    check_keywords(property).with_context(|| format!("property {name}"))?;
+                }
+            }
+            "items" => check_keywords(value)?,
+            "anyOf" => value
+                .as_array()
+                .into_iter()
+                .flatten()
+                .try_for_each(check_keywords)?,
+            // Generated structs keep unknown fields, which `false` would forbid.
+            "additionalProperties" if value != &Value::Bool(true) => {
+                anyhow::bail!("additionalProperties is {value}, not true");
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn parse_schema(value: &Value, path: &Path) -> Result<SchemaNode> {
+    check_keywords(value)?;
     let title = value
         .get("title")
         .and_then(|v| v.as_str())
@@ -146,24 +195,14 @@ fn parse_enum(value: &Value, name: String, description: Option<String>) -> Resul
         .and_then(|v| v.as_array())
         .context("expected 'enum' array")?;
 
-    // BO4E enums often carry per-value descriptions in `x-enumDescriptions` or
-    // in a parallel `enumDescriptions` field (varies by schema version).
-    let descriptions: HashMap<String, String> = value
-        .get("x-enumDescriptions")
-        .or_else(|| value.get("enumDescriptions"))
-        .and_then(|v| v.as_object())
-        .map(|m| {
-            m.iter()
-                .map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_owned()))
-                .collect()
-        })
-        .unwrap_or_default();
-
     let variants = enum_values
         .iter()
-        .filter_map(|v| v.as_str())
-        .map(|s| (s.to_owned(), descriptions.get(s).cloned()))
-        .collect();
+        .map(|v| {
+            v.as_str()
+                .map(str::to_owned)
+                .with_context(|| format!("enum value {v} is not a string"))
+        })
+        .collect::<Result<_>>()?;
 
     Ok(SchemaNode::Enum(EnumNode {
         name,
@@ -228,16 +267,34 @@ fn parse_field(
         _ => inference::infer_with_parent(parent_name, json_name).unwrap_or(schema_type),
     };
 
-    // Fields not in `required` are optional.
-    let is_optional = !is_required;
+    if is_required && !is_nullable(schema) {
+        anyhow::bail!("{json_name}: no support for a required field that cannot be null");
+    }
+
+    // `_typ` and `_version` are stamped from `metadata_literal`.
+    let default = match schema.get("default") {
+        None | Some(Value::Null) => None,
+        Some(_) if json_name.starts_with('_') => None,
+        Some(Value::String(wire)) if matches!(field_type, FieldType::BoEnum(_)) => {
+            Some(wire.clone())
+        }
+        Some(other) => anyhow::bail!("{json_name}: no support for the default {other}"),
+    };
 
     Ok(Field {
         name: json_name.to_owned(),
         rust_name,
-        is_optional,
+        always_written: is_required,
         field_type,
         description,
+        default,
     })
+}
+
+fn is_nullable(schema: &Value) -> bool {
+    schema["anyOf"]
+        .as_array()
+        .is_some_and(|options| options.iter().any(|option| option["type"] == "null"))
 }
 
 // ─── Type resolution ──────────────────────────────────────────────────────────
@@ -248,9 +305,9 @@ fn resolve_field_type(schema: &Value) -> FieldType {
         return ref_to_field_type(r);
     }
 
-    // `anyOf` / `oneOf` with a single non-null variant → unwrap the variant.
-    for key in ["anyOf", "oneOf"] {
-        if let Some(arr) = schema.get(key).and_then(|v| v.as_array()) {
+    // `anyOf` with a single non-null variant → unwrap the variant.
+    {
+        if let Some(arr) = schema.get("anyOf").and_then(|v| v.as_array()) {
             let non_null: Vec<_> = arr
                 .iter()
                 .filter(|v| v.get("type").and_then(|t| t.as_str()) != Some("null"))

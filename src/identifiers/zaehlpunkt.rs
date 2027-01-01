@@ -1,23 +1,13 @@
 //! The 33-character Zählpunktbezeichnung, and the two things it can be.
 //!
-//! BO4E calls `Messlokation.messlokationsId` *"Die Messlokations-Identifikation;
-//! Das ist die frühere Zählpunktbezeichnung"* — one grammar, and BO4E assumes one
-//! meaning. MaBiS does not: a Zählpunktbezeichnung also names points that are not
-//! Messlokationen at all, and the BDEW Anwendungshilfe to BK6-20-160 says so
-//! outright for the e-mobility case (§ 1.6.2):
+//! A Zählpunktbezeichnung does not always name a Messlokation. The BDEW
+//! Anwendungshilfe to BK6-20-160 (§ 1.6.2) says of the e-mobility case:
 //!
-//! > Für den Zählpunkt (eMob) wird eine ID (Zählpunktbezeichnung) vergeben.
-//! > **Hinweis: Für den Zählpunkt (eMob) wird nicht die ID der Messlokation
-//! > (Zählpunktbezeichnung) verwendet.**
+//! > Hinweis: Für den Zählpunkt (eMob) wird nicht die ID der Messlokation
+//! > (Zählpunktbezeichnung) verwendet.
 //!
-//! So [`MeloId`](super::MeloId) and [`Zaehlpunktbezeichnung`] validate identically
-//! and are deliberately different types: assigning a Zählpunkt (eMob) to
-//! `Messlokation.messlokationsId` is exactly the mistake the standard warns
-//! against, and only a type can stop it.
-//!
-//! [`Zaehlpunktart`] is what says *which* kind of Zählpunkt one is — and
-//! [`Zaehlpunkt::as_melo_id`] is the narrowing that refuses for every kind that
-//! is not one.
+//! [`MeloId`](super::MeloId) and [`Zaehlpunktbezeichnung`] therefore validate the
+//! same and are different types. [`Zaehlpunkt`] adds the kind of point.
 //!
 //! ```
 //! use rubo4e::identifiers::Zaehlpunktbezeichnung;
@@ -30,10 +20,8 @@
 //! assert_eq!(zp.country_code(), "DE");
 //! ```
 
-use crate::error::{IdentifierError, LengthExpectation};
-
-/// Length of a Zählpunktbezeichnung, in characters.
-pub(super) const ZAEHLPUNKT_LEN: usize = 33;
+use super::ascii::Ascii;
+use crate::error::IdentifierError;
 
 /// Validates the 33-character Zählpunktbezeichnung grammar.
 ///
@@ -43,123 +31,67 @@ pub(super) const ZAEHLPUNKT_LEN: usize = 33;
 ///
 /// - Positions 1–2: ISO 3166-1 alpha-2 country code, uppercase ASCII.
 /// - Positions 3–33: `[A-Za-z0-9]`.
-pub(super) fn validate_zaehlpunktbezeichnung(s: &str) -> Result<(), IdentifierError> {
-    if s.len() != ZAEHLPUNKT_LEN {
-        return Err(IdentifierError::InvalidLength {
-            expected: LengthExpectation::Exact(ZAEHLPUNKT_LEN),
-            actual: s.len(),
-        });
+pub(super) fn parse(s: &str) -> Result<Ascii<33>, IdentifierError> {
+    let id = Ascii::exact(s)?;
+    if let Some(i) = s.bytes().take(2).position(|b| !b.is_ascii_uppercase()) {
+        return Err(id.invalid_at(i));
     }
-    for c in s.chars().take(2) {
-        if !c.is_ascii_uppercase() {
-            return Err(IdentifierError::InvalidFormat {
-                description:
-                    "first two characters must be uppercase ISO 3166-1 country code (e.g. \"DE\")"
-                        .into(),
-            });
-        }
-    }
-    for (i, c) in s.chars().enumerate().skip(2) {
-        if !c.is_ascii_alphanumeric() {
-            return Err(IdentifierError::InvalidCharacter {
-                position: i,
-                character: c,
-            });
-        }
-    }
-    Ok(())
+    id.require(2, |b| b.is_ascii_alphanumeric())?;
+    Ok(id)
 }
 
-/// A 33-character **Zählpunktbezeichnung** that is not (necessarily) a
-/// Messlokations-ID.
-///
-/// Same grammar as [`MeloId`](super::MeloId) — 2-character ISO 3166-1 country
-/// code plus 31 alphanumerics — and deliberately a different type. MaBiS names
-/// several points with a Zählpunktbezeichnung that are not Messlokationen:
-///
-/// | Kind | Carries |
-/// |---|---|
-/// | Zählpunkt (Netzübergabe) | the Netzgangzeitreihe between two Bilanzierungsgebiete of VNB |
-/// | Zählpunkt (eMob) | the NGZ (eMob) between the BG of the NB (VNB) and the BG of the NB (LPB) |
-/// | MaBiS-Zählpunkt für NZR (eMob) | the summed NZR (eMob) between those two BG |
-///
-/// [`Zaehlpunktart`] enumerates them, and [`Zaehlpunkt`] pairs one with an ID.
-///
-/// # Examples
-/// ```
-/// use rubo4e::identifiers::{MeloId, Zaehlpunktbezeichnung};
-///
-/// let zpb = Zaehlpunktbezeichnung::new("DE0000000000000000000000000000042").unwrap();
-/// assert_eq!(zpb.country_code(), "DE");
-/// assert!(zpb.is_german());
-///
-/// // The grammar is the same, so a MeLo-ID converts — explicitly, never by
-/// // accident, because the two are different types.
-/// let melo = MeloId::new("DE0000000000000000000000000000001").unwrap();
-/// let as_zpb = Zaehlpunktbezeichnung::from(melo.clone());
-/// assert_eq!(as_zpb.as_ref(), melo.as_ref());
-///
-/// // A 33-character rule, enforced the same way.
-/// assert!(Zaehlpunktbezeichnung::new("DE123").is_err());
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "validate", derive(garde::Validate))]
-#[cfg_attr(feature = "validate", garde(allow_unvalidated))]
-#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(schema_with = "crate::schema_helpers::zaehlpunktbezeichnung_schema")
-)]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(description = crate::identifiers::schema::ZAEHLPUNKTBEZEICHNUNG.description)
-)]
-#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-#[cfg_attr(feature = "utoipa", schema(
-    value_type = String,
-    pattern = r"^[A-Z]{2}[A-Za-z0-9]{31}$",
-    example = "DE0000000000000000000000000000042",
-    description = crate::identifiers::schema::ZAEHLPUNKTBEZEICHNUNG.description
-))]
-pub struct Zaehlpunktbezeichnung(
-    #[cfg_attr(feature = "validate", garde(custom(check_zaehlpunktbezeichnung)))] Box<str>,
-);
-
-#[cfg(feature = "validate")]
-fn check_zaehlpunktbezeichnung(value: &str, _: &()) -> Result<(), garde::Error> {
-    validate_zaehlpunktbezeichnung(value).map_err(garde::Error::from)
+identifier! {
+    /// A 33-character **Zählpunktbezeichnung** that is not (necessarily) a
+    /// Messlokations-ID.
+    ///
+    /// Same grammar as [`MeloId`](super::MeloId) — 2-character ISO 3166-1 country
+    /// code plus 31 alphanumerics — and deliberately a different type. MaBiS names
+    /// several points with a Zählpunktbezeichnung that are not Messlokationen:
+    ///
+    /// | Kind | Carries |
+    /// |---|---|
+    /// | Zählpunkt (Netzübergabe) | the Netzgangzeitreihe between two Bilanzierungsgebiete of VNB |
+    /// | Zählpunkt (eMob) | the NGZ (eMob) between the BG of the NB (VNB) and the BG of the NB (LPB) |
+    /// | MaBiS-Zählpunkt für NZR (eMob) | the summed NZR (eMob) between those two BG |
+    ///
+    /// [`Zaehlpunktart`] enumerates them, and [`Zaehlpunkt`] pairs one with an ID.
+    ///
+    /// # Examples
+    /// ```
+    /// use rubo4e::identifiers::{MeloId, Zaehlpunktbezeichnung};
+    ///
+    /// let zpb = Zaehlpunktbezeichnung::new("DE0000000000000000000000000000042").unwrap();
+    /// assert_eq!(zpb.country_code(), "DE");
+    ///
+    /// // The grammar is the same, so a MeLo-ID converts — explicitly, never by
+    /// // accident, because the two are different types.
+    /// let melo = MeloId::new("DE0000000000000000000000000000001").unwrap();
+    /// let as_zpb = Zaehlpunktbezeichnung::from(melo);
+    /// assert_eq!(as_zpb.as_ref(), melo.as_ref());
+    ///
+    /// // A 33-character rule, enforced the same way.
+    /// assert!(Zaehlpunktbezeichnung::new("DE123").is_err());
+    /// ```
+    Zaehlpunktbezeichnung(33),
+    schema = ZAEHLPUNKTBEZEICHNUNG,
+    expecting = "a 33-character Zählpunktbezeichnung: country code and 31 alphanumeric characters",
 }
 
 impl Zaehlpunktbezeichnung {
-    /// Creates the Zählpunktbezeichnung, validating the 33-character grammar.
+    /// Reads a Zählpunktbezeichnung.
     ///
     /// # Errors
-    /// - [`IdentifierError::InvalidLength`] if `s` is not exactly 33 characters.
-    /// - [`IdentifierError::InvalidFormat`] if the first two characters are not
-    ///   an uppercase country code.
-    /// - [`IdentifierError::InvalidCharacter`] if the body is not alphanumeric.
-    #[must_use = "the validated Zählpunktbezeichnung is returned; ignoring it discards the result"]
+    /// - [`IdentifierError::InvalidLength`] if `s` is not 33 characters long.
+    /// - [`IdentifierError::InvalidCharacter`] if the first two characters are not
+    ///   `A`–`Z`, or a later one is not alphanumeric.
     pub fn new(s: &str) -> Result<Self, IdentifierError> {
-        validate_zaehlpunktbezeichnung(s)?;
-        Ok(Self(Box::from(s)))
+        Ok(Self(parse(s)?))
     }
 
-    /// The ISO 3166-1 alpha-2 country code — the first two characters.
+    /// The ISO 3166-1 alpha-2 country code: the first two characters.
     #[must_use]
     pub fn country_code(&self) -> &str {
-        &self.0[..2]
-    }
-
-    /// `true` if the country code is `"DE"`.
-    #[must_use]
-    pub fn is_german(&self) -> bool {
-        self.country_code() == "DE"
-    }
-
-    /// The validated 33-character wire form.
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        &self.0
+        &self[..2]
     }
 
     /// Reads this Zählpunktbezeichnung as a Messlokations-ID.
@@ -169,7 +101,7 @@ impl Zaehlpunktbezeichnung {
     /// this only where you know the point is one.
     #[must_use]
     pub fn into_melo_id(self) -> super::MeloId {
-        super::MeloId::new(&self.0).expect("the two grammars are identical")
+        super::MeloId(self.0)
     }
 }
 
@@ -178,41 +110,18 @@ impl From<super::MeloId> for Zaehlpunktbezeichnung {
     /// field itself. The reverse is [`into_melo_id`](Zaehlpunktbezeichnung::into_melo_id),
     /// which is a claim rather than a fact.
     fn from(id: super::MeloId) -> Self {
-        Self(Box::from(id.as_ref()))
+        Self(id.0)
     }
 }
-
-impl_identifier_traits!(
-    Zaehlpunktbezeichnung,
-    "a 33-character Zählpunktbezeichnung: ISO 3166-1 country code + 31 alphanumeric characters"
-);
 
 // ─── What a Zählpunktbezeichnung names ───────────────────────────────────────
 
 /// Which kind of point a [`Zaehlpunktbezeichnung`] names.
 ///
-/// BO4E has one field for a Zählpunktbezeichnung — `Messlokation.messlokationsId`,
-/// *"Das ist die frühere Zählpunktbezeichnung"* — and so assumes every one names
-/// a Messlokation. MaBiS names four kinds, and the BDEW Anwendungshilfe to
-/// BK6-20-160 (§ 1.6.2) is explicit that one of them is **not** a Messlokation:
+/// It cannot be read out of the text, so it is carried beside it, for example
+/// under [`well_known::ZAEHLPUNKT`](crate::zusatz_attribut::well_known::ZAEHLPUNKT).
 ///
-/// > Für den Zählpunkt (eMob) wird eine ID (Zählpunktbezeichnung) vergeben.
-/// > Hinweis: Für den Zählpunkt (eMob) wird **nicht** die ID der Messlokation
-/// > (Zählpunktbezeichnung) verwendet.
-///
-/// # Extrinsic, unlike [`EicType`](super::EicType)
-///
-/// [`EicType`](super::EicType), [`MaloVergabestelle`](super::MaloVergabestelle) and
-/// [`MpIdAuthority`](super::MpIdAuthority) are all *read out of* their identifier —
-/// position 3 of an EIC, digit 1 of a MaLo-ID. A Zählpunktart cannot be: a
-/// Zählpunkt (eMob) and a MeLo-ID are indistinguishable as strings. That is
-/// precisely why it has to be carried alongside, and why
-/// [`well_known::ZAEHLPUNKT`](crate::zusatz_attribut::well_known::ZAEHLPUNKT)
-/// exists.
-///
-/// `#[non_exhaustive]`: unlike the closed BDEW codelists this crate ships, MaBiS
-/// adds Zählpunktarten as processes are added — the eMob pair arrived with
-/// BK6-20-160 itself.
+/// `#[non_exhaustive]`, because MaBiS adds kinds as it adds processes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "SCREAMING_SNAKE_CASE"))]
@@ -287,7 +196,7 @@ impl std::fmt::Display for Zaehlpunktart {
 /// // …so it must not become a `Messlokation.messlokationsId`.
 /// assert_eq!(zp.as_melo_id(), None);
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 pub struct Zaehlpunkt {
@@ -324,7 +233,7 @@ impl Zaehlpunkt {
     #[must_use]
     pub fn as_melo_id(&self) -> Option<super::MeloId> {
         self.is_messlokation()
-            .then(|| self.bezeichnung.clone().into_melo_id())
+            .then(|| self.bezeichnung.into_melo_id())
     }
 
     /// The country code of the Zählpunktbezeichnung.
@@ -348,7 +257,7 @@ mod tests {
     #[test]
     fn a_zaehlpunkt_emob_is_not_a_messlokation() {
         let zpb = Zaehlpunktbezeichnung::new("DE0000000000000000000000000000042").unwrap();
-        let emob = Zaehlpunkt::new(Zaehlpunktart::NetzgangzeitreiheEmob, zpb.clone());
+        let emob = Zaehlpunkt::new(Zaehlpunktart::NetzgangzeitreiheEmob, zpb);
         assert!(emob.is_emobilitaet());
         assert!(!emob.is_messlokation());
         assert_eq!(emob.as_melo_id(), None);
@@ -398,7 +307,7 @@ mod tests {
     #[test]
     fn conversions_are_explicit_in_both_directions() {
         let melo = MeloId::new("DE0000000000000000000000000000001").unwrap();
-        let zpb = Zaehlpunktbezeichnung::from(melo.clone());
+        let zpb = Zaehlpunktbezeichnung::from(melo);
         assert_eq!(zpb.as_str(), melo.as_ref());
         assert_eq!(zpb.into_melo_id(), melo);
     }
@@ -407,6 +316,5 @@ mod tests {
     fn country_helpers_read_the_prefix() {
         let zpb = Zaehlpunktbezeichnung::new("AT0000000000000000000000000000042").unwrap();
         assert_eq!(zpb.country_code(), "AT");
-        assert!(!zpb.is_german());
     }
 }

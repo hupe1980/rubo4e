@@ -32,11 +32,14 @@ fuzz_target!(|data: &[u8]| {
     // Every identifier type, so a newly added one is covered the day it lands.
     try_parse!(
         s,
-        AkivId,
+        Bic,
         BilanzierungsgebietId,
         BilanzkreisId,
         CrId,
         EicCode,
+        Iban,
+        LokationsbuendelObjektcode,
+        Lokationsbuendelcode,
         MaloId,
         MarktpartnerId,
         MeloId,
@@ -47,18 +50,18 @@ fuzz_target!(|data: &[u8]| {
         SgId,
         SrId,
         TrId,
-        TranchennummerId,
+        Zaehlpunktbezeichnung,
     );
 
     // The accessors run arithmetic and slicing over the parsed value, which the
     // parse itself does not reach.
     if let Ok(malo) = s.parse::<MaloId>() {
-        let _ = MaloId::check_digit(malo.as_ref());
+        assert_eq!(MaloId::from_base(&malo[..10]).ok(), Some(malo));
         let _ = malo.vergabestelle();
     }
     if let Ok(eic) = s.parse::<EicCode>() {
         let _ = eic.eic_type();
-        let _ = eic.type_char();
+        assert_eq!(EicCode::from_base(&eic[..15]).ok(), Some(eic));
     }
     if let Ok(bk) = s.parse::<BilanzkreisId>() {
         assert!(BilanzkreisId::EIC_TYPES.contains(&bk.eic_type()));
@@ -72,9 +75,16 @@ fuzz_target!(|data: &[u8]| {
     }
     if let Ok(mp) = s.parse::<MarktpartnerId>() {
         let _ = mp.authority();
-        let _ = mp.to_i64();
         let _ = mp.has_valid_bdew_check_digit();
         let _ = mp.has_valid_gln_check_digit();
+    }
+
+    if let Ok(iban) = s.parse::<Iban>() {
+        let _ = iban.bankleitzahl();
+        assert_eq!(iban.to_grouped_string().parse::<Iban>().ok(), Some(iban));
+    }
+    if let Ok(bic) = s.parse::<Bic>() {
+        let _ = (bic.branch_code(), bic.is_passive());
     }
 
     // The ISO 8601 duration parser runs float arithmetic and byte slicing over

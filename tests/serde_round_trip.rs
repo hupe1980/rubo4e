@@ -28,65 +28,15 @@ mod serde_tests {
         assert_eq!(original.typ, restored.typ);
     }
 
-    /// E04-S21: Deserialization with unknown `_typ` value must not fail.
-    ///
-    /// `BoTyp` has a `#[serde(other)] Unknown` catch-all variant so future schema
-    /// releases don't cause panic / deserialization errors in existing binaries.
+    /// A `_typ` from a future release does not fail a plain serde read.
     #[test]
-    fn vertrag_unknown_typ_value_maps_to_unknown_variant() {
-        let json = r#"{"_typ":"UNKNOWN_FUTURE_TYPE"}"#;
-        let v: Vertrag = serde_json::from_str(json)
-            .expect("deserialization must succeed even with unknown _typ");
-        assert_eq!(
-            v.typ,
-            Some(BoTyp::Unknown),
-            "unknown _typ value should map to BoTyp::Unknown"
-        );
-    }
-
-    /// The `Unknown` variant must serialize as `"UNKNOWN"` (BO4E SCREAMING_SNAKE_CASE),
-    /// not as the Rust identifier name `"Unknown"`.
-    ///
-    /// This matters when code that received an unknown enum value re-serializes it —
-    /// the resulting JSON should not break recipients expecting a valid enum string.
-    #[test]
-    fn unknown_variant_serializes_as_screaming_case() {
-        use rubo4e::v202607::Sparte;
-
-        // Deserialize an unknown enum value → Unknown variant.
-        let sparte: Sparte = serde_json::from_str(r#""FUTURE_VALUE""#)
-            .expect("Unknown catch-all must accept any string");
-        assert_eq!(sparte, Sparte::Unknown);
-
-        // Re-serialize → must produce "UNKNOWN", not "Unknown".
-        let serialized = serde_json::to_string(&sparte).expect("serialize failed");
-        assert_eq!(
-            serialized, r#""UNKNOWN""#,
-            "Unknown must serialize as SCREAMING_SNAKE_CASE"
-        );
-    }
-
-    /// A round-trip of a payload containing an unknown enum value preserves
-    /// the `Unknown` variant without panic, and re-serializes as `"UNKNOWN"`.
-    #[test]
-    fn unknown_enum_round_trip() {
-        use rubo4e::v202607::Sparte;
-
-        let sparte: Sparte =
-            serde_json::from_str(r#""SOME_FUTURE_SPARTE""#).expect("deserialize failed");
-        assert_eq!(sparte, Sparte::Unknown);
-
-        let json = serde_json::to_string(&sparte).expect("serialize failed");
-        // The deserialized unknown variant re-serializes as "UNKNOWN" — the library's
-        // sentinel value for "we don't know this value".
-        assert_eq!(json, r#""UNKNOWN""#);
-        // A second deserialization of "UNKNOWN" also gives Unknown.
-        let again: Sparte = serde_json::from_str(&json).expect("deserialize from UNKNOWN failed");
-        assert_eq!(again, Sparte::Unknown);
+    fn an_unknown_typ_is_kept() {
+        let v: Vertrag = serde_json::from_str(r#"{"_typ":"FUTURE"}"#).unwrap();
+        assert_eq!(v.typ, Some(BoTyp::from_wire_lenient("FUTURE")));
     }
 }
 
-/// E10-S43 — Unknown-field round-trip tests.
+/// Unknown-field round-trip tests.
 ///
 /// Verifies that unknown JSON keys survive deserialization → re-serialization
 /// intact via the extension-data catch-all (requires `json` feature).
@@ -108,7 +58,7 @@ mod extension_data_tests {
             "_customAttribute should be captured in extension data"
         );
 
-        let out = v.to_json_german().expect("re-serialize failed");
+        let out = v.to_json().expect("re-serialize failed");
         assert!(
             out.contains("\"_customAttribute\":\"test-value\""),
             "unknown field must survive re-serialization, got: {out}"
@@ -121,14 +71,14 @@ mod extension_data_tests {
         let json = r#"{"_ext_a":"alpha","_ext_b":"beta","_ext_c":"gamma"}"#;
         let v: Vertrag = serde_json::from_str(json).expect("deserialize failed");
 
-        let keys: Vec<&str> = v.extension_data().keys().map(String::as_str).collect();
+        let keys: Vec<&str> = v.extension_data().keys().collect();
         assert_eq!(
             keys,
             ["_ext_a", "_ext_b", "_ext_c"],
             "insertion order must be preserved"
         );
 
-        let out = v.to_json_german().expect("re-serialize failed");
+        let out = v.to_json().expect("re-serialize failed");
         assert!(out.contains("\"_ext_a\":\"alpha\""), "missing _ext_a");
         assert!(out.contains("\"_ext_b\":\"beta\""), "missing _ext_b");
         assert!(out.contains("\"_ext_c\":\"gamma\""), "missing _ext_c");
@@ -144,7 +94,7 @@ mod extension_data_tests {
             "extension data should be empty for a clean payload"
         );
 
-        let out = v.to_json_german().expect("re-serialize failed");
+        let out = v.to_json().expect("re-serialize failed");
         assert!(
             !out.contains("_additional"),
             "empty extension data must not appear in output"

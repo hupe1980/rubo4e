@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 pub mod abgabe_art;
 pub mod abwicklungsmodell;
 pub mod adresse;
@@ -377,172 +379,117 @@ pub use zeitreihenwert::Zeitreihenwert;
 pub use zeitvariable_preisposition::ZeitvariablePreisposition;
 pub use zusatz_attribut::ZusatzAttribut;
 pub use zustaendigkeit::Zustaendigkeit;
-/// Sum type over **all** BO4E Geschäftsobjekte for dynamic type dispatch.
+/// Any BO4E Geschäftsobjekt, for documents whose type is known only once `_typ`
+/// has been read.
 ///
-/// Use this when you receive a JSON message where the concrete BO type is
-/// determined at runtime by the `"_typ"` discriminant field.
-///
-/// Deserialization requires the `json` feature: the payload is buffered once,
-/// the `"_typ"` discriminant is read from it, and the buffer is then
-/// dispatched to the concrete type.  Serialization requires only `serde`.
-///
-/// # Performance
-///
-/// Because the concrete type is not known until `"_typ"` has been read, this
-/// buffers an intermediate `serde_json::Value`.  Deserializing a concrete BO
-/// type directly skips that step, so prefer it on hot paths where the type is
-/// known ahead of time.
-///
-/// # Example
 /// ```
 /// # #[cfg(feature = "json")] {
-/// use rubo4e::current::AnyBo;
+/// use rubo4e::{current::AnyBo, json::Bo4eJsonExt};
 ///
-/// let json = r#"{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781"}"#;
-/// let bo: AnyBo = serde_json::from_str(json).unwrap();
-///
-/// let AnyBo::Marktlokation(malo) = bo else { panic!("expected a Marktlokation") };
-/// assert_eq!(malo.marktlokations_id.as_ref().map(|id| id.as_ref()), Some("51238696781"));
+/// let text = r#"{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781"}"#;
+/// let AnyBo::Marktlokation(malo) = AnyBo::from_json(text).unwrap() else {
+///     panic!("expected a Marktlokation")
+/// };
+/// assert!(malo.marktlokations_id.is_some());
 /// # }
 /// ```
+///
+/// A document without `_typ` is refused. One with a `_typ` this schema does not
+/// define is kept whole as `Unknown`.
+///
+/// `from_json` reads the concrete type straight from the text. Plain serde has to
+/// build a `serde_json::Value` first.
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
 #[non_exhaustive]
 pub enum AnyBo {
-    /// A [`Angebot`] Geschäftsobjekt.
+    /// A [`Angebot`].
     Angebot(Box<Angebot>),
-    /// A [`Ausschreibung`] Geschäftsobjekt.
+    /// A [`Ausschreibung`].
     Ausschreibung(Box<Ausschreibung>),
-    /// A [`Bilanzierung`] Geschäftsobjekt.
+    /// A [`Bilanzierung`].
     Bilanzierung(Box<Bilanzierung>),
-    /// A [`Buendelvertrag`] Geschäftsobjekt.
+    /// A [`Buendelvertrag`].
     Buendelvertrag(Box<Buendelvertrag>),
-    /// A [`Energiemenge`] Geschäftsobjekt.
+    /// A [`Energiemenge`].
     Energiemenge(Box<Energiemenge>),
-    /// A [`Fremdkosten`] Geschäftsobjekt.
+    /// A [`Fremdkosten`].
     Fremdkosten(Box<Fremdkosten>),
-    /// A [`Geraet`] Geschäftsobjekt.
+    /// A [`Geraet`].
     Geraet(Box<Geraet>),
-    /// A [`Geschaeftspartner`] Geschäftsobjekt.
+    /// A [`Geschaeftspartner`].
     Geschaeftspartner(Box<Geschaeftspartner>),
-    /// A [`Kosten`] Geschäftsobjekt.
+    /// A [`Kosten`].
     Kosten(Box<Kosten>),
-    /// A [`Lastgang`] Geschäftsobjekt.
+    /// A [`Lastgang`].
     Lastgang(Box<Lastgang>),
-    /// A [`Lokationszuordnung`] Geschäftsobjekt.
+    /// A [`Lokationszuordnung`].
     Lokationszuordnung(Box<Lokationszuordnung>),
-    /// A [`Marktlokation`] Geschäftsobjekt.
+    /// A [`Marktlokation`].
     Marktlokation(Box<Marktlokation>),
-    /// A [`Marktteilnehmer`] Geschäftsobjekt.
+    /// A [`Marktteilnehmer`].
     Marktteilnehmer(Box<Marktteilnehmer>),
-    /// A [`Messlokation`] Geschäftsobjekt.
+    /// A [`Messlokation`].
     Messlokation(Box<Messlokation>),
-    /// A [`Netzlokation`] Geschäftsobjekt.
+    /// A [`Netzlokation`].
     Netzlokation(Box<Netzlokation>),
-    /// A [`Person`] Geschäftsobjekt.
+    /// A [`Person`].
     Person(Box<Person>),
-    /// A [`Preisblatt`] Geschäftsobjekt.
+    /// A [`Preisblatt`].
     Preisblatt(Box<Preisblatt>),
-    /// A [`PreisblattDienstleistung`] Geschäftsobjekt.
+    /// A [`PreisblattDienstleistung`].
     PreisblattDienstleistung(Box<PreisblattDienstleistung>),
-    /// A [`PreisblattHardware`] Geschäftsobjekt.
+    /// A [`PreisblattHardware`].
     PreisblattHardware(Box<PreisblattHardware>),
-    /// A [`PreisblattKonzessionsabgabe`] Geschäftsobjekt.
+    /// A [`PreisblattKonzessionsabgabe`].
     PreisblattKonzessionsabgabe(Box<PreisblattKonzessionsabgabe>),
-    /// A [`PreisblattMessung`] Geschäftsobjekt.
+    /// A [`PreisblattMessung`].
     PreisblattMessung(Box<PreisblattMessung>),
-    /// A [`PreisblattNetznutzung`] Geschäftsobjekt.
+    /// A [`PreisblattNetznutzung`].
     PreisblattNetznutzung(Box<PreisblattNetznutzung>),
-    /// A [`Rechnung`] Geschäftsobjekt.
+    /// A [`Rechnung`].
     Rechnung(Box<Rechnung>),
-    /// A [`Region`] Geschäftsobjekt.
+    /// A [`Region`].
     Region(Box<Region>),
-    /// A [`Standorteigenschaften`] Geschäftsobjekt.
+    /// A [`Standorteigenschaften`].
     Standorteigenschaften(Box<Standorteigenschaften>),
-    /// A [`SteuerbareRessource`] Geschäftsobjekt.
+    /// A [`SteuerbareRessource`].
     SteuerbareRessource(Box<SteuerbareRessource>),
-    /// A [`Tarif`] Geschäftsobjekt.
+    /// A [`Tarif`].
     Tarif(Box<Tarif>),
-    /// A [`Tarifinfo`] Geschäftsobjekt.
+    /// A [`Tarifinfo`].
     Tarifinfo(Box<Tarifinfo>),
-    /// A [`Tarifkosten`] Geschäftsobjekt.
+    /// A [`Tarifkosten`].
     Tarifkosten(Box<Tarifkosten>),
-    /// A [`Tarifpreisblatt`] Geschäftsobjekt.
+    /// A [`Tarifpreisblatt`].
     Tarifpreisblatt(Box<Tarifpreisblatt>),
-    /// A [`TechnischeRessource`] Geschäftsobjekt.
+    /// A [`TechnischeRessource`].
     TechnischeRessource(Box<TechnischeRessource>),
-    /// A [`Vertrag`] Geschäftsobjekt.
+    /// A [`Vertrag`].
     Vertrag(Box<Vertrag>),
-    /// A [`Zaehler`] Geschäftsobjekt.
+    /// A [`Zaehler`].
     Zaehler(Box<Zaehler>),
-    /// A [`Zaehlzeitdefinition`] Geschäftsobjekt.
+    /// A [`Zaehlzeitdefinition`].
     Zaehlzeitdefinition(Box<Zaehlzeitdefinition>),
-    /// A [`Zeitreihe`] Geschäftsobjekt.
+    /// A [`Zeitreihe`].
     Zeitreihe(Box<Zeitreihe>),
-    /// Unrecognized `_typ` value — raw JSON preserved for forward-compatibility.
-    ///
-    /// Produced when the `_typ` string is not matched by any known variant.
-    /// Allows graceful handling of new BO types without a library upgrade.
+    /// A document of a type this schema does not define.
     #[cfg(feature = "json")]
     Unknown {
-        /// The raw value of the `_typ` field.
+        /// What the document states as `_typ`.
         typ: String,
-        /// The full JSON object for inspection or re-serialization.
+        /// The whole document, `_typ` included.
         data: serde_json::Value,
     },
 }
 impl AnyBo {
-    /// Returns the [`BoTyp`] discriminant for this BO object.
-    ///
-    /// Delegates to the inner type's [`Bo4eTyped::TYP`] for all known
-    /// variants; returns [`BoTyp::Unknown`] for the `Unknown` catch-all.
+    /// The type of this object. `Unknown` carries the `_typ` it stated.
+    #[must_use]
     pub fn bo_type(&self) -> BoTyp {
-        match self {
-            AnyBo::Angebot(_) => <Angebot as Bo4eTyped>::TYP,
-            AnyBo::Ausschreibung(_) => <Ausschreibung as Bo4eTyped>::TYP,
-            AnyBo::Bilanzierung(_) => <Bilanzierung as Bo4eTyped>::TYP,
-            AnyBo::Buendelvertrag(_) => <Buendelvertrag as Bo4eTyped>::TYP,
-            AnyBo::Energiemenge(_) => <Energiemenge as Bo4eTyped>::TYP,
-            AnyBo::Fremdkosten(_) => <Fremdkosten as Bo4eTyped>::TYP,
-            AnyBo::Geraet(_) => <Geraet as Bo4eTyped>::TYP,
-            AnyBo::Geschaeftspartner(_) => <Geschaeftspartner as Bo4eTyped>::TYP,
-            AnyBo::Kosten(_) => <Kosten as Bo4eTyped>::TYP,
-            AnyBo::Lastgang(_) => <Lastgang as Bo4eTyped>::TYP,
-            AnyBo::Lokationszuordnung(_) => <Lokationszuordnung as Bo4eTyped>::TYP,
-            AnyBo::Marktlokation(_) => <Marktlokation as Bo4eTyped>::TYP,
-            AnyBo::Marktteilnehmer(_) => <Marktteilnehmer as Bo4eTyped>::TYP,
-            AnyBo::Messlokation(_) => <Messlokation as Bo4eTyped>::TYP,
-            AnyBo::Netzlokation(_) => <Netzlokation as Bo4eTyped>::TYP,
-            AnyBo::Person(_) => <Person as Bo4eTyped>::TYP,
-            AnyBo::Preisblatt(_) => <Preisblatt as Bo4eTyped>::TYP,
-            AnyBo::PreisblattDienstleistung(_) => <PreisblattDienstleistung as Bo4eTyped>::TYP,
-            AnyBo::PreisblattHardware(_) => <PreisblattHardware as Bo4eTyped>::TYP,
-            AnyBo::PreisblattKonzessionsabgabe(_) => {
-                <PreisblattKonzessionsabgabe as Bo4eTyped>::TYP
-            }
-            AnyBo::PreisblattMessung(_) => <PreisblattMessung as Bo4eTyped>::TYP,
-            AnyBo::PreisblattNetznutzung(_) => <PreisblattNetznutzung as Bo4eTyped>::TYP,
-            AnyBo::Rechnung(_) => <Rechnung as Bo4eTyped>::TYP,
-            AnyBo::Region(_) => <Region as Bo4eTyped>::TYP,
-            AnyBo::Standorteigenschaften(_) => <Standorteigenschaften as Bo4eTyped>::TYP,
-            AnyBo::SteuerbareRessource(_) => <SteuerbareRessource as Bo4eTyped>::TYP,
-            AnyBo::Tarif(_) => <Tarif as Bo4eTyped>::TYP,
-            AnyBo::Tarifinfo(_) => <Tarifinfo as Bo4eTyped>::TYP,
-            AnyBo::Tarifkosten(_) => <Tarifkosten as Bo4eTyped>::TYP,
-            AnyBo::Tarifpreisblatt(_) => <Tarifpreisblatt as Bo4eTyped>::TYP,
-            AnyBo::TechnischeRessource(_) => <TechnischeRessource as Bo4eTyped>::TYP,
-            AnyBo::Vertrag(_) => <Vertrag as Bo4eTyped>::TYP,
-            AnyBo::Zaehler(_) => <Zaehler as Bo4eTyped>::TYP,
-            AnyBo::Zaehlzeitdefinition(_) => <Zaehlzeitdefinition as Bo4eTyped>::TYP,
-            AnyBo::Zeitreihe(_) => <Zeitreihe as Bo4eTyped>::TYP,
-            #[cfg(feature = "json")]
-            AnyBo::Unknown { .. } => BoTyp::Unknown,
-        }
+        BoTyp::from_wire_lenient(self.typ_wire())
     }
-    /// Returns the `_typ` wire string for this BO object.
-    ///
-    /// Total: for the `Unknown` catch-all it is the value the payload
-    /// carried, which is the whole reason that variant keeps it.
+    /// The `_typ` of this object on the wire.
+    #[must_use]
     pub fn typ_wire(&self) -> &str {
         match self {
             AnyBo::Angebot(_) => <Angebot as Bo4eTyped>::TYP_WIRE,
@@ -584,124 +531,6 @@ impl AnyBo {
             AnyBo::Zeitreihe(_) => <Zeitreihe as Bo4eTyped>::TYP_WIRE,
             #[cfg(feature = "json")]
             AnyBo::Unknown { typ, .. } => typ,
-        }
-    }
-    /// Returns the exact BO4E release these types were generated from (e.g. `"202607.1.0"`).
-    ///
-    /// `None` for the `Unknown` catch-all: this crate generated no type for
-    /// it, so it has no release to report.
-    pub fn schema_version(&self) -> Option<&'static str> {
-        match self {
-            AnyBo::Angebot(_) => Some(<Angebot as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Ausschreibung(_) => Some(<Ausschreibung as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Bilanzierung(_) => Some(<Bilanzierung as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Buendelvertrag(_) => Some(<Buendelvertrag as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Energiemenge(_) => Some(<Energiemenge as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Fremdkosten(_) => Some(<Fremdkosten as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Geraet(_) => Some(<Geraet as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Geschaeftspartner(_) => Some(<Geschaeftspartner as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Kosten(_) => Some(<Kosten as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Lastgang(_) => Some(<Lastgang as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Lokationszuordnung(_) => Some(<Lokationszuordnung as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Marktlokation(_) => Some(<Marktlokation as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Marktteilnehmer(_) => Some(<Marktteilnehmer as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Messlokation(_) => Some(<Messlokation as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Netzlokation(_) => Some(<Netzlokation as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Person(_) => Some(<Person as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Preisblatt(_) => Some(<Preisblatt as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::PreisblattDienstleistung(_) => {
-                Some(<PreisblattDienstleistung as Bo4eTyped>::SCHEMA_VERSION)
-            }
-            AnyBo::PreisblattHardware(_) => Some(<PreisblattHardware as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::PreisblattKonzessionsabgabe(_) => {
-                Some(<PreisblattKonzessionsabgabe as Bo4eTyped>::SCHEMA_VERSION)
-            }
-            AnyBo::PreisblattMessung(_) => Some(<PreisblattMessung as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::PreisblattNetznutzung(_) => {
-                Some(<PreisblattNetznutzung as Bo4eTyped>::SCHEMA_VERSION)
-            }
-            AnyBo::Rechnung(_) => Some(<Rechnung as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Region(_) => Some(<Region as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Standorteigenschaften(_) => {
-                Some(<Standorteigenschaften as Bo4eTyped>::SCHEMA_VERSION)
-            }
-            AnyBo::SteuerbareRessource(_) => {
-                Some(<SteuerbareRessource as Bo4eTyped>::SCHEMA_VERSION)
-            }
-            AnyBo::Tarif(_) => Some(<Tarif as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Tarifinfo(_) => Some(<Tarifinfo as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Tarifkosten(_) => Some(<Tarifkosten as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Tarifpreisblatt(_) => Some(<Tarifpreisblatt as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::TechnischeRessource(_) => {
-                Some(<TechnischeRessource as Bo4eTyped>::SCHEMA_VERSION)
-            }
-            AnyBo::Vertrag(_) => Some(<Vertrag as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Zaehler(_) => Some(<Zaehler as Bo4eTyped>::SCHEMA_VERSION),
-            AnyBo::Zaehlzeitdefinition(_) => {
-                Some(<Zaehlzeitdefinition as Bo4eTyped>::SCHEMA_VERSION)
-            }
-            AnyBo::Zeitreihe(_) => Some(<Zeitreihe as Bo4eTyped>::SCHEMA_VERSION),
-            #[cfg(feature = "json")]
-            AnyBo::Unknown { .. } => None,
-        }
-    }
-    /// Returns the schema series (e.g. `"202607"`) — the right key for version dispatch.
-    ///
-    /// `None` for the `Unknown` catch-all: this crate generated no type for
-    /// it, so it has no release to report.
-    pub fn schema_series(&self) -> Option<&'static str> {
-        match self {
-            AnyBo::Angebot(_) => Some(<Angebot as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Ausschreibung(_) => Some(<Ausschreibung as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Bilanzierung(_) => Some(<Bilanzierung as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Buendelvertrag(_) => Some(<Buendelvertrag as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Energiemenge(_) => Some(<Energiemenge as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Fremdkosten(_) => Some(<Fremdkosten as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Geraet(_) => Some(<Geraet as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Geschaeftspartner(_) => Some(<Geschaeftspartner as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Kosten(_) => Some(<Kosten as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Lastgang(_) => Some(<Lastgang as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Lokationszuordnung(_) => Some(<Lokationszuordnung as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Marktlokation(_) => Some(<Marktlokation as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Marktteilnehmer(_) => Some(<Marktteilnehmer as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Messlokation(_) => Some(<Messlokation as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Netzlokation(_) => Some(<Netzlokation as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Person(_) => Some(<Person as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Preisblatt(_) => Some(<Preisblatt as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::PreisblattDienstleistung(_) => {
-                Some(<PreisblattDienstleistung as Bo4eTyped>::SCHEMA_SERIES)
-            }
-            AnyBo::PreisblattHardware(_) => Some(<PreisblattHardware as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::PreisblattKonzessionsabgabe(_) => {
-                Some(<PreisblattKonzessionsabgabe as Bo4eTyped>::SCHEMA_SERIES)
-            }
-            AnyBo::PreisblattMessung(_) => Some(<PreisblattMessung as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::PreisblattNetznutzung(_) => {
-                Some(<PreisblattNetznutzung as Bo4eTyped>::SCHEMA_SERIES)
-            }
-            AnyBo::Rechnung(_) => Some(<Rechnung as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Region(_) => Some(<Region as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Standorteigenschaften(_) => {
-                Some(<Standorteigenschaften as Bo4eTyped>::SCHEMA_SERIES)
-            }
-            AnyBo::SteuerbareRessource(_) => {
-                Some(<SteuerbareRessource as Bo4eTyped>::SCHEMA_SERIES)
-            }
-            AnyBo::Tarif(_) => Some(<Tarif as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Tarifinfo(_) => Some(<Tarifinfo as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Tarifkosten(_) => Some(<Tarifkosten as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Tarifpreisblatt(_) => Some(<Tarifpreisblatt as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::TechnischeRessource(_) => {
-                Some(<TechnischeRessource as Bo4eTyped>::SCHEMA_SERIES)
-            }
-            AnyBo::Vertrag(_) => Some(<Vertrag as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Zaehler(_) => Some(<Zaehler as Bo4eTyped>::SCHEMA_SERIES),
-            AnyBo::Zaehlzeitdefinition(_) => {
-                Some(<Zaehlzeitdefinition as Bo4eTyped>::SCHEMA_SERIES)
-            }
-            AnyBo::Zeitreihe(_) => Some(<Zeitreihe as Bo4eTyped>::SCHEMA_SERIES),
-            #[cfg(feature = "json")]
-            AnyBo::Unknown { .. } => None,
         }
     }
 }
@@ -1059,176 +888,226 @@ impl From<Box<Zeitreihe>> for AnyBo {
 impl serde::Serialize for AnyBo {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
-            AnyBo::Angebot(inner) => inner.serialize(s),
-            AnyBo::Ausschreibung(inner) => inner.serialize(s),
-            AnyBo::Bilanzierung(inner) => inner.serialize(s),
-            AnyBo::Buendelvertrag(inner) => inner.serialize(s),
-            AnyBo::Energiemenge(inner) => inner.serialize(s),
-            AnyBo::Fremdkosten(inner) => inner.serialize(s),
-            AnyBo::Geraet(inner) => inner.serialize(s),
-            AnyBo::Geschaeftspartner(inner) => inner.serialize(s),
-            AnyBo::Kosten(inner) => inner.serialize(s),
-            AnyBo::Lastgang(inner) => inner.serialize(s),
-            AnyBo::Lokationszuordnung(inner) => inner.serialize(s),
-            AnyBo::Marktlokation(inner) => inner.serialize(s),
-            AnyBo::Marktteilnehmer(inner) => inner.serialize(s),
-            AnyBo::Messlokation(inner) => inner.serialize(s),
-            AnyBo::Netzlokation(inner) => inner.serialize(s),
-            AnyBo::Person(inner) => inner.serialize(s),
-            AnyBo::Preisblatt(inner) => inner.serialize(s),
-            AnyBo::PreisblattDienstleistung(inner) => inner.serialize(s),
-            AnyBo::PreisblattHardware(inner) => inner.serialize(s),
-            AnyBo::PreisblattKonzessionsabgabe(inner) => inner.serialize(s),
-            AnyBo::PreisblattMessung(inner) => inner.serialize(s),
-            AnyBo::PreisblattNetznutzung(inner) => inner.serialize(s),
-            AnyBo::Rechnung(inner) => inner.serialize(s),
-            AnyBo::Region(inner) => inner.serialize(s),
-            AnyBo::Standorteigenschaften(inner) => inner.serialize(s),
-            AnyBo::SteuerbareRessource(inner) => inner.serialize(s),
-            AnyBo::Tarif(inner) => inner.serialize(s),
-            AnyBo::Tarifinfo(inner) => inner.serialize(s),
-            AnyBo::Tarifkosten(inner) => inner.serialize(s),
-            AnyBo::Tarifpreisblatt(inner) => inner.serialize(s),
-            AnyBo::TechnischeRessource(inner) => inner.serialize(s),
-            AnyBo::Vertrag(inner) => inner.serialize(s),
-            AnyBo::Zaehler(inner) => inner.serialize(s),
-            AnyBo::Zaehlzeitdefinition(inner) => inner.serialize(s),
-            AnyBo::Zeitreihe(inner) => inner.serialize(s),
+            AnyBo::Angebot(v) => v.serialize(s),
+            AnyBo::Ausschreibung(v) => v.serialize(s),
+            AnyBo::Bilanzierung(v) => v.serialize(s),
+            AnyBo::Buendelvertrag(v) => v.serialize(s),
+            AnyBo::Energiemenge(v) => v.serialize(s),
+            AnyBo::Fremdkosten(v) => v.serialize(s),
+            AnyBo::Geraet(v) => v.serialize(s),
+            AnyBo::Geschaeftspartner(v) => v.serialize(s),
+            AnyBo::Kosten(v) => v.serialize(s),
+            AnyBo::Lastgang(v) => v.serialize(s),
+            AnyBo::Lokationszuordnung(v) => v.serialize(s),
+            AnyBo::Marktlokation(v) => v.serialize(s),
+            AnyBo::Marktteilnehmer(v) => v.serialize(s),
+            AnyBo::Messlokation(v) => v.serialize(s),
+            AnyBo::Netzlokation(v) => v.serialize(s),
+            AnyBo::Person(v) => v.serialize(s),
+            AnyBo::Preisblatt(v) => v.serialize(s),
+            AnyBo::PreisblattDienstleistung(v) => v.serialize(s),
+            AnyBo::PreisblattHardware(v) => v.serialize(s),
+            AnyBo::PreisblattKonzessionsabgabe(v) => v.serialize(s),
+            AnyBo::PreisblattMessung(v) => v.serialize(s),
+            AnyBo::PreisblattNetznutzung(v) => v.serialize(s),
+            AnyBo::Rechnung(v) => v.serialize(s),
+            AnyBo::Region(v) => v.serialize(s),
+            AnyBo::Standorteigenschaften(v) => v.serialize(s),
+            AnyBo::SteuerbareRessource(v) => v.serialize(s),
+            AnyBo::Tarif(v) => v.serialize(s),
+            AnyBo::Tarifinfo(v) => v.serialize(s),
+            AnyBo::Tarifkosten(v) => v.serialize(s),
+            AnyBo::Tarifpreisblatt(v) => v.serialize(s),
+            AnyBo::TechnischeRessource(v) => v.serialize(s),
+            AnyBo::Vertrag(v) => v.serialize(s),
+            AnyBo::Zaehler(v) => v.serialize(s),
+            AnyBo::Zaehlzeitdefinition(v) => v.serialize(s),
+            AnyBo::Zeitreihe(v) => v.serialize(s),
             #[cfg(feature = "json")]
             AnyBo::Unknown { data, .. } => data.serialize(s),
         }
     }
 }
-#[cfg(all(feature = "serde", feature = "json"))]
+#[cfg(feature = "json")]
 impl<'de> serde::Deserialize<'de> for AnyBo {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let value = serde_json::Value::deserialize(d)?;
-        let typ_str = value
-            .get("_typ")
-            .and_then(serde_json::Value::as_str)
-            .unwrap_or("");
-        match typ_str {
-            "ANGEBOT" => serde_json::from_value::<Angebot>(value)
-                .map(|v| AnyBo::Angebot(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "AUSSCHREIBUNG" => serde_json::from_value::<Ausschreibung>(value)
-                .map(|v| AnyBo::Ausschreibung(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "BILANZIERUNG" => serde_json::from_value::<Bilanzierung>(value)
-                .map(|v| AnyBo::Bilanzierung(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "BUENDELVERTRAG" => serde_json::from_value::<Buendelvertrag>(value)
-                .map(|v| AnyBo::Buendelvertrag(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "ENERGIEMENGE" => serde_json::from_value::<Energiemenge>(value)
-                .map(|v| AnyBo::Energiemenge(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "FREMDKOSTEN" => serde_json::from_value::<Fremdkosten>(value)
-                .map(|v| AnyBo::Fremdkosten(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "GERAET" => serde_json::from_value::<Geraet>(value)
-                .map(|v| AnyBo::Geraet(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "GESCHAEFTSPARTNER" => serde_json::from_value::<Geschaeftspartner>(value)
-                .map(|v| AnyBo::Geschaeftspartner(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "KOSTEN" => serde_json::from_value::<Kosten>(value)
-                .map(|v| AnyBo::Kosten(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "LASTGANG" => serde_json::from_value::<Lastgang>(value)
-                .map(|v| AnyBo::Lastgang(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "LOKATIONSZUORDNUNG" => serde_json::from_value::<Lokationszuordnung>(value)
-                .map(|v| AnyBo::Lokationszuordnung(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "MARKTLOKATION" => serde_json::from_value::<Marktlokation>(value)
-                .map(|v| AnyBo::Marktlokation(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "MARKTTEILNEHMER" => serde_json::from_value::<Marktteilnehmer>(value)
-                .map(|v| AnyBo::Marktteilnehmer(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "MESSLOKATION" => serde_json::from_value::<Messlokation>(value)
-                .map(|v| AnyBo::Messlokation(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "NETZLOKATION" => serde_json::from_value::<Netzlokation>(value)
-                .map(|v| AnyBo::Netzlokation(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "PERSON" => serde_json::from_value::<Person>(value)
-                .map(|v| AnyBo::Person(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "PREISBLATT" => serde_json::from_value::<Preisblatt>(value)
-                .map(|v| AnyBo::Preisblatt(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "PREISBLATTDIENSTLEISTUNG" => serde_json::from_value::<PreisblattDienstleistung>(value)
-                .map(|v| AnyBo::PreisblattDienstleistung(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "PREISBLATTHARDWARE" => serde_json::from_value::<PreisblattHardware>(value)
-                .map(|v| AnyBo::PreisblattHardware(Box::new(v)))
-                .map_err(serde::de::Error::custom),
+        use serde::de::Error as _;
+        let data = crate::json::value::deserialize(d)?;
+        let typ = match &data {
+            serde_json::Value::Object(map) => map.get("_typ").and_then(|t| t.as_str()),
+            _ => return Err(D::Error::custom("expected a BO4E object")),
+        };
+        let Some(typ) = typ.map(str::to_owned) else {
+            return Err(D::Error::custom("the document states no `_typ`"));
+        };
+        match typ.as_str() {
+            "ANGEBOT" => Angebot::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "AUSSCHREIBUNG" => Ausschreibung::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "BILANZIERUNG" => Bilanzierung::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "BUENDELVERTRAG" => Buendelvertrag::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "ENERGIEMENGE" => Energiemenge::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "FREMDKOSTEN" => Fremdkosten::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "GERAET" => Geraet::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "GESCHAEFTSPARTNER" => Geschaeftspartner::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "KOSTEN" => Kosten::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "LASTGANG" => Lastgang::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "LOKATIONSZUORDNUNG" => Lokationszuordnung::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "MARKTLOKATION" => Marktlokation::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "MARKTTEILNEHMER" => Marktteilnehmer::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "MESSLOKATION" => Messlokation::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "NETZLOKATION" => Netzlokation::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "PERSON" => Person::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "PREISBLATT" => Preisblatt::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "PREISBLATTDIENSTLEISTUNG" => PreisblattDienstleistung::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "PREISBLATTHARDWARE" => PreisblattHardware::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "PREISBLATTKONZESSIONSABGABE" => PreisblattKonzessionsabgabe::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "PREISBLATTMESSUNG" => PreisblattMessung::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "PREISBLATTNETZNUTZUNG" => PreisblattNetznutzung::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "RECHNUNG" => Rechnung::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "REGION" => Region::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "STANDORTEIGENSCHAFTEN" => Standorteigenschaften::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "STEUERBARERESSOURCE" => SteuerbareRessource::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "TARIF" => Tarif::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "TARIFINFO" => Tarifinfo::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "TARIFKOSTEN" => Tarifkosten::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "TARIFPREISBLATT" => Tarifpreisblatt::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "TECHNISCHERESSOURCE" => TechnischeRessource::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "VERTRAG" => Vertrag::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "ZAEHLER" => Zaehler::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "ZAEHLZEITDEFINITION" => Zaehlzeitdefinition::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            "ZEITREIHE" => Zeitreihe::deserialize(data)
+                .map(Into::into)
+                .map_err(D::Error::custom),
+            _ => Ok(AnyBo::Unknown { typ, data }),
+        }
+    }
+}
+#[cfg(feature = "json")]
+impl crate::json::sealed::Sealed for AnyBo {
+    const EXPECTED_TYP: Option<&'static str> = None;
+    fn stated_typ(&self) -> Option<&str> {
+        Some(self.typ_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        let typ = source.typ()?;
+        match typ.as_str() {
+            "ANGEBOT" => source.read::<Angebot>().map(Into::into),
+            "AUSSCHREIBUNG" => source.read::<Ausschreibung>().map(Into::into),
+            "BILANZIERUNG" => source.read::<Bilanzierung>().map(Into::into),
+            "BUENDELVERTRAG" => source.read::<Buendelvertrag>().map(Into::into),
+            "ENERGIEMENGE" => source.read::<Energiemenge>().map(Into::into),
+            "FREMDKOSTEN" => source.read::<Fremdkosten>().map(Into::into),
+            "GERAET" => source.read::<Geraet>().map(Into::into),
+            "GESCHAEFTSPARTNER" => source.read::<Geschaeftspartner>().map(Into::into),
+            "KOSTEN" => source.read::<Kosten>().map(Into::into),
+            "LASTGANG" => source.read::<Lastgang>().map(Into::into),
+            "LOKATIONSZUORDNUNG" => source.read::<Lokationszuordnung>().map(Into::into),
+            "MARKTLOKATION" => source.read::<Marktlokation>().map(Into::into),
+            "MARKTTEILNEHMER" => source.read::<Marktteilnehmer>().map(Into::into),
+            "MESSLOKATION" => source.read::<Messlokation>().map(Into::into),
+            "NETZLOKATION" => source.read::<Netzlokation>().map(Into::into),
+            "PERSON" => source.read::<Person>().map(Into::into),
+            "PREISBLATT" => source.read::<Preisblatt>().map(Into::into),
+            "PREISBLATTDIENSTLEISTUNG" => source.read::<PreisblattDienstleistung>().map(Into::into),
+            "PREISBLATTHARDWARE" => source.read::<PreisblattHardware>().map(Into::into),
             "PREISBLATTKONZESSIONSABGABE" => {
-                serde_json::from_value::<PreisblattKonzessionsabgabe>(value)
-                    .map(|v| AnyBo::PreisblattKonzessionsabgabe(Box::new(v)))
-                    .map_err(serde::de::Error::custom)
+                source.read::<PreisblattKonzessionsabgabe>().map(Into::into)
             }
-            "PREISBLATTMESSUNG" => serde_json::from_value::<PreisblattMessung>(value)
-                .map(|v| AnyBo::PreisblattMessung(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "PREISBLATTNETZNUTZUNG" => serde_json::from_value::<PreisblattNetznutzung>(value)
-                .map(|v| AnyBo::PreisblattNetznutzung(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "RECHNUNG" => serde_json::from_value::<Rechnung>(value)
-                .map(|v| AnyBo::Rechnung(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "REGION" => serde_json::from_value::<Region>(value)
-                .map(|v| AnyBo::Region(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "STANDORTEIGENSCHAFTEN" => serde_json::from_value::<Standorteigenschaften>(value)
-                .map(|v| AnyBo::Standorteigenschaften(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "STEUERBARERESSOURCE" => serde_json::from_value::<SteuerbareRessource>(value)
-                .map(|v| AnyBo::SteuerbareRessource(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "TARIF" => serde_json::from_value::<Tarif>(value)
-                .map(|v| AnyBo::Tarif(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "TARIFINFO" => serde_json::from_value::<Tarifinfo>(value)
-                .map(|v| AnyBo::Tarifinfo(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "TARIFKOSTEN" => serde_json::from_value::<Tarifkosten>(value)
-                .map(|v| AnyBo::Tarifkosten(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "TARIFPREISBLATT" => serde_json::from_value::<Tarifpreisblatt>(value)
-                .map(|v| AnyBo::Tarifpreisblatt(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "TECHNISCHERESSOURCE" => serde_json::from_value::<TechnischeRessource>(value)
-                .map(|v| AnyBo::TechnischeRessource(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "VERTRAG" => serde_json::from_value::<Vertrag>(value)
-                .map(|v| AnyBo::Vertrag(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "ZAEHLER" => serde_json::from_value::<Zaehler>(value)
-                .map(|v| AnyBo::Zaehler(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "ZAEHLZEITDEFINITION" => serde_json::from_value::<Zaehlzeitdefinition>(value)
-                .map(|v| AnyBo::Zaehlzeitdefinition(Box::new(v)))
-                .map_err(serde::de::Error::custom),
-            "ZEITREIHE" => serde_json::from_value::<Zeitreihe>(value)
-                .map(|v| AnyBo::Zeitreihe(Box::new(v)))
-                .map_err(serde::de::Error::custom),
+            "PREISBLATTMESSUNG" => source.read::<PreisblattMessung>().map(Into::into),
+            "PREISBLATTNETZNUTZUNG" => source.read::<PreisblattNetznutzung>().map(Into::into),
+            "RECHNUNG" => source.read::<Rechnung>().map(Into::into),
+            "REGION" => source.read::<Region>().map(Into::into),
+            "STANDORTEIGENSCHAFTEN" => source.read::<Standorteigenschaften>().map(Into::into),
+            "STEUERBARERESSOURCE" => source.read::<SteuerbareRessource>().map(Into::into),
+            "TARIF" => source.read::<Tarif>().map(Into::into),
+            "TARIFINFO" => source.read::<Tarifinfo>().map(Into::into),
+            "TARIFKOSTEN" => source.read::<Tarifkosten>().map(Into::into),
+            "TARIFPREISBLATT" => source.read::<Tarifpreisblatt>().map(Into::into),
+            "TECHNISCHERESSOURCE" => source.read::<TechnischeRessource>().map(Into::into),
+            "VERTRAG" => source.read::<Vertrag>().map(Into::into),
+            "ZAEHLER" => source.read::<Zaehler>().map(Into::into),
+            "ZAEHLZEITDEFINITION" => source.read::<Zaehlzeitdefinition>().map(Into::into),
+            "ZEITREIHE" => source.read::<Zeitreihe>().map(Into::into),
             _ => Ok(AnyBo::Unknown {
-                typ: typ_str.to_owned(),
-                data: value,
+                typ,
+                data: source.read_any()?,
             }),
         }
     }
 }
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for AnyBo {}
-#[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for AnyBo {}
-#[cfg(feature = "versioned")]
+/// A type this schema does not define is reported as `_typ`.
 impl crate::Bo4eStrict for AnyBo {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
         match self {
             AnyBo::Angebot(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),
             AnyBo::Ausschreibung(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),
@@ -1288,11 +1167,89 @@ impl crate::Bo4eStrict for AnyBo {
             }
             AnyBo::Zeitreihe(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),
             #[cfg(feature = "json")]
-            AnyBo::Unknown { .. } => out.push(crate::strict::field_path(path, "_typ")),
+            AnyBo::Unknown { typ, .. } => out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ,
+            )),
         }
     }
 }
-#[cfg(all(feature = "json", feature = "versioned"))]
+/// A document of a type this schema does not define has no rules to break.
+#[cfg(feature = "validate")]
+impl garde::Validate for AnyBo {
+    type Context = ();
+    fn validate_into(
+        &self,
+        ctx: &(),
+        parent: &mut dyn FnMut() -> garde::Path,
+        report: &mut garde::Report,
+    ) {
+        match self {
+            AnyBo::Angebot(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Ausschreibung(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Bilanzierung(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Buendelvertrag(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Energiemenge(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Fremdkosten(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Geraet(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Geschaeftspartner(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::Kosten(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Lastgang(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Lokationszuordnung(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::Marktlokation(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Marktteilnehmer(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Messlokation(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Netzlokation(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Person(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Preisblatt(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::PreisblattDienstleistung(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::PreisblattHardware(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::PreisblattKonzessionsabgabe(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::PreisblattMessung(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::PreisblattNetznutzung(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::Rechnung(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Region(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Standorteigenschaften(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::SteuerbareRessource(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::Tarif(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Tarifinfo(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Tarifkosten(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Tarifpreisblatt(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::TechnischeRessource(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::Vertrag(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Zaehler(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            AnyBo::Zaehlzeitdefinition(v) => {
+                garde::Validate::validate_into(&**v, ctx, parent, report)
+            }
+            AnyBo::Zeitreihe(v) => garde::Validate::validate_into(&**v, ctx, parent, report),
+            #[cfg(feature = "json")]
+            AnyBo::Unknown { .. } => {}
+        }
+    }
+}
+/// A type this schema does not define has no fields to compare with, so it is
+/// reported as `_typ` instead of passing as clean.
+#[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for AnyBo {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
         match self {

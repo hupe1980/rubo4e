@@ -1,13 +1,7 @@
 //! What each identifier looks like on the wire, for the schema generators.
 //!
-//! One table, read by both the `schemars` helpers in
-//! [`schema_helpers`](crate::schema_helpers) and the `utoipa` attributes on each
-//! type, so a `pattern`, a `description` and an `example` are written once and
-//! appear identically in the JSON Schema and the OpenAPI document.
-//!
-//! Neither derive does that on its own — see
-//! [Ecosystem](https://hupe1980.github.io/rubo4e/docs/ecosystem/#identifier-schemas-come-from-one-table).
-//! `tests/identifier_schemas.rs` is the guard.
+//! One table, read by the `schemars` and the `utoipa` implementation of each
+//! type, so the JSON Schema and the OpenAPI document say the same.
 
 /// The wire-format facts about one identifier, as a schema describes them.
 ///
@@ -125,7 +119,7 @@ pub const ZAEHLPUNKTBEZEICHNUNG: IdentifierSchema = IdentifierSchema {
 /// `obis_code::OBIS_PATTERN`, so the grammar has one spelling.
 pub const OBIS_CODE: IdentifierSchema = IdentifierSchema {
     pattern: crate::identifiers::obis_code::OBIS_PATTERN,
-    description: "OBIS-Kennzahl nach IEC 62056-61: [A-B:]C.D[.E][*F]. Eingaben werden kanonisiert gespeichert (führende Nullen entfallen, '&' wird zu '*').",
+    description: "OBIS-Kennzahl nach IEC 62056-61: [A-B:]C.D[.E][*F]. Eingaben werden kanonisiert gespeichert (führende Nullen entfallen). '&' statt '*' vor F: Rückstellung von Hand.",
     example: "1-0:1.8.0*255",
 };
 
@@ -152,22 +146,6 @@ pub const BILANZIERUNGSGEBIET_ID: IdentifierSchema = IdentifierSchema {
     example: "11YN-0000-0001-Q",
 };
 
-// ─── Redispatch 2.0 and MaBiS ────────────────────────────────────────────────
-
-/// [`AkivId`](crate::identifiers::AkivId).
-pub const AKIV_ID: IdentifierSchema = IdentifierSchema {
-    pattern: "^[!-~]{1,36}$",
-    description: "Aktivierungsidentifikator für Redispatch 2.0 und §14a EnWG Modul 3 (BDEW WiM AHB BK6-24-174): 1–36 druckbare ASCII-Zeichen (UUID-kompatibel)",
-    example: "550e8400-e29b-41d4-a716-446655440000",
-};
-
-/// [`TranchennummerId`](crate::identifiers::TranchennummerId).
-pub const TRANCHENNUMMER_ID: IdentifierSchema = IdentifierSchema {
-    pattern: "^(0|[1-9][0-9]{0,5})$",
-    description: "Tranchennummer für MABIS Bilanzkreisabrechnung (PID 13003): 1–6-stellige Dezimalzahl ohne führende Nullen (Wertebereich 0–999 999)",
-    example: "42",
-};
-
 // ─── SEPA ────────────────────────────────────────────────────────────────────
 
 /// [`Iban`](crate::identifiers::Iban).
@@ -179,7 +157,7 @@ pub const IBAN: IdentifierSchema = IdentifierSchema {
 
 /// [`Bic`](crate::identifiers::Bic).
 pub const BIC: IdentifierSchema = IdentifierSchema {
-    pattern: "^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$",
-    description: "BIC nach ISO 9362: 8 oder 11 Zeichen (Institut, Land, Ort, optional Filiale). Kein Prüfzeichen definiert",
+    pattern: "^[A-Z0-9]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$",
+    description: "BIC nach ISO 9362: 8 oder 11 Zeichen (Institut, Land, Zusatz, optional Filiale). Kein Prüfzeichen definiert",
     example: "COBADEFFXXX",
 };

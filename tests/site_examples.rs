@@ -17,7 +17,7 @@
 ))]
 
 use rubo4e::current::{Marktlokation, Sparte, Vertrag};
-use rubo4e::json::{Bo4eJsonExt, JsonParseLimits};
+use rubo4e::json::{Bo4eJsonExt, JsonOptions};
 use rubo4e::prelude::*;
 use rubo4e::Bo4eStrict;
 
@@ -26,8 +26,7 @@ use rubo4e::Bo4eStrict;
 fn landing_page_round_trip() -> Result<(), Box<dyn std::error::Error>> {
     let body = r#"{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781","sparte":"STROM"}"#;
 
-    let malo =
-        Marktlokation::from_json_german_hardened(body, JsonParseLimits::untrusted_defaults())?;
+    let malo = Marktlokation::from_json(body)?;
 
     malo.ensure_known_enums()?;
 
@@ -42,13 +41,11 @@ fn landing_page_round_trip() -> Result<(), Box<dyn std::error::Error>> {
 #[test]
 fn landing_page_round_trip_rejects_unknown_enum() {
     let body = r#"{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781","sparte":"PLASMA"}"#;
-    let malo =
-        Marktlokation::from_json_german_hardened(body, JsonParseLimits::untrusted_defaults())
-            .expect("lenient decode succeeds");
+    let malo = Marktlokation::from_json(body).expect("lenient decode succeeds");
     let err = malo
         .ensure_known_enums()
         .expect_err("PLASMA is not a Sparte in this schema version");
-    assert_eq!(err.paths, ["sparte"]);
+    assert_eq!(err.paths(), ["sparte"]);
 }
 
 /// `README.md` § Quick Start
@@ -64,7 +61,7 @@ fn readme_quick_start() -> Result<(), Box<dyn std::error::Error>> {
     // is needed, so this import path is part of the contract.
     vertrag.validate()?;
 
-    let json = vertrag.to_json_german()?;
+    let json = vertrag.to_json()?;
     assert!(
         json.contains(r#""sparte":"STROM""#),
         "unexpected JSON: {json}"
@@ -88,27 +85,26 @@ fn docs_eic_object_types() -> Result<(), Box<dyn std::error::Error>> {
     use rubo4e::identifiers::{BilanzierungsgebietId, BilanzkreisId, EicCode, EicType};
 
     let area = EicCode::new("10YDE-EON------1")?; // TenneT control area
-    assert_eq!(area.type_char(), 'Y');
     assert_eq!(area.eic_type(), EicType::Area);
 
     let party = EicCode::new("11XSUEDWESTSTRO8")?; // a Bilanzkreis
     assert_eq!(party.eic_type(), EicType::Party);
 
-    assert_eq!(EicCode::compute_check_char("10XDE-EON-NETZ-"), Some('C'));
+    assert_eq!(EicCode::from_base("10XDE-EON-NETZ-")?, "10XDE-EON-NETZ-C");
     assert_eq!(
-        EicCode::new_from_prefix("10YDE-EON------")?.as_ref(),
+        EicCode::from_base("10YDE-EON------")?.as_ref(),
         "10YDE-EON------1"
     );
 
     // BilanzkreisId and BilanzierungsgebietId.
-    let bk = BilanzkreisId::from_prefix("11XSUEDWESTSTRO")?;
+    let bk = BilanzkreisId::from_base("11XSUEDWESTSTRO")?;
     assert_eq!(bk.as_ref(), "11XSUEDWESTSTRO8");
     assert_eq!(bk.eic_type(), EicType::Party);
 
     let since_2018 = BilanzkreisId::new("11YBK-BEISPIEL-1")?;
     assert_eq!(since_2018.eic_type(), EicType::Area);
 
-    let eic: EicCode = bk.clone().into();
+    let eic: EicCode = bk.into();
     assert_eq!(BilanzkreisId::try_from(eic)?, bk);
 
     let err = BilanzierungsgebietId::new("11XSUEDWESTSTRO8").unwrap_err();
@@ -133,7 +129,7 @@ fn docs_obis_canonical_form() -> Result<(), Box<dyn std::error::Error>> {
     assert!(ObisCode::new("not-an-obis").is_err());
 
     // Canonicalisation
-    assert_eq!(ObisCode::new("1.8.1&255")?, ObisCode::new("1.8.1*255")?);
+    assert_ne!(ObisCode::new("1.8.1&255")?, ObisCode::new("1.8.1*255")?); // reset by hand
     assert_eq!(
         ObisCode::new("01-00:01.08.00")?,
         ObisCode::new("1-0:1.8.0")?
@@ -224,31 +220,17 @@ fn docs_zeitraum_dates_are_both_inclusive() {
     assert_eq!(open.bounds(), (Some(date!(2026 - 01 - 01)), None));
 }
 
-/// The site's "Hardened Deserialization" section builds limits with `with_*`
-/// rather than a struct literal, because `JsonParseLimits` is `#[non_exhaustive]`.
+/// `serialization.md` § Limits.
 #[test]
-fn docs_json_parse_limits_are_built_not_declared() {
-    let strict = JsonParseLimits::untrusted_defaults()
-        .with_max_payload_bytes(Some(64 * 1024))
-        .with_max_extension_field_count(Some(0));
+fn docs_json_options() {
+    let options = JsonOptions::new()
+        .max_bytes(64 * 1024)
+        .deny_unknown_fields(true);
 
-    assert_eq!(strict.max_payload_bytes, Some(64 * 1024));
-    assert_eq!(strict.max_extension_field_count, Some(0));
-    assert_eq!(
-        strict.max_nesting_depth,
-        Some(64),
-        "the profile's rest is kept"
-    );
-
-    assert_eq!(JsonParseLimits::default(), JsonParseLimits::unlimited());
-
-    // `max_extension_field_count: Some(0)` really does reject any unknown field.
     let body = r#"{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781","vendor":1}"#;
-    assert!(Marktlokation::from_json_german_hardened(body, strict).is_err());
-
-    // …and accepts the same payload without the extension field.
+    assert!(Marktlokation::from_json_with(body, &options).is_err());
     let clean = r#"{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781"}"#;
-    assert!(Marktlokation::from_json_german_hardened(clean, strict).is_ok());
+    assert!(Marktlokation::from_json_with(clean, &options).is_ok());
 }
 
 /// `README.md` § JSON: decimals are written as strings, read from
@@ -259,16 +241,16 @@ fn docs_decimal_wire_spellings() {
     use rubo4e::current::Menge;
 
     // Written as a string, matching BO4E-python.
-    let m = Menge::from_json_german(r#"{"wert":"119.00"}"#).expect("string form");
+    let m = Menge::from_json(r#"{"wert":"119.00"}"#).expect("string form");
     assert!(
-        m.to_json_german()
+        m.to_json()
             .expect("serialize")
             .contains(r#""wert":"119.00""#),
         "decimals must serialize as JSON strings"
     );
 
     // Read from a number too, the way go-bo4e writes them.
-    let n = Menge::from_json_german(r#"{"wert":119.50}"#).expect("number form");
+    let n = Menge::from_json(r#"{"wert":119.50}"#).expect("number form");
     assert!(n.wert.is_some());
 }
 
@@ -296,8 +278,8 @@ fn docs_iban_and_bic() -> Result<(), Box<dyn std::error::Error>> {
     assert!(Iban::new("DE8937040044053201300").is_err());
 
     let bic = Bic::new("GENODEF1S04")?;
-    assert_eq!((bic.institution_code(), bic.country_code()), ("GENO", "DE"));
-    assert_eq!(bic.location_code(), "F1");
+    assert_eq!((bic.party_prefix(), bic.country_code()), ("GENO", "DE"));
+    assert_eq!(bic.party_suffix(), "F1");
     assert_eq!(bic.branch_code(), Some("S04"));
     assert!(bic.is_passive());
     assert!(!bic.is_head_office());
@@ -352,16 +334,12 @@ fn docs_price_tier_gap_rule() {
 }
 
 /// The site's ecosystem page: the `Rechnung`
-/// and `PreisblattNetznutzung` accessor walkthroughs.
-///
-/// `billing_period()` returns a `RangeInclusive<Date>` and `validity()` a pair;
-/// the snippets show both, and nothing else type-checks them.
+/// walkthrough.
 #[test]
 #[cfg(all(feature = "time", feature = "decimal"))]
-fn docs_rechnung_and_validity_accessors() {
-    use rubo4e::current::{
-        Betrag, PreisblattNetznutzung, Rechnung, Rechnungsposition, Waehrungscode, Zeitraum,
-    };
+fn docs_rechnung_accessors() {
+    use rubo4e::current::{Betrag, Rechnung, Rechnungsposition, Waehrungscode, Zeitraum};
+    use rubo4e::prelude::WertExt as _;
     use rust_decimal::Decimal;
     use time::macros::date;
 
@@ -399,52 +377,22 @@ fn docs_rechnung_and_validity_accessors() {
     );
     assert!(period.contains(&date!(2026 - 01 - 31)), "the end is inside");
 
-    assert_eq!(rechnung.period_start(), Some(date!(2026 - 01 - 01)));
-    assert_eq!(rechnung.period_end(), Some(date!(2026 - 01 - 31)));
     assert_eq!(
         rechnung.faelligkeitsdatum_date(),
         Some(date!(2026 - 02 - 15))
     );
 
-    assert_eq!(
-        rechnung.gesamtnetto_decimal(),
-        Some(Decimal::new(10_000, 2))
-    );
-    assert_eq!(
-        rechnung.gesamtsteuer_decimal(),
-        Some(Decimal::new(1_900, 2))
-    );
-    assert_eq!(
-        rechnung.gesamtbrutto_decimal(),
-        Some(Decimal::new(11_900, 2))
-    );
-    assert!(rechnung.zu_zahlen_decimal().is_none());
+    assert_eq!(rechnung.gesamtnetto.wert(), Some(Decimal::new(10_000, 2)));
+    assert_eq!(rechnung.gesamtsteuer.wert(), Some(Decimal::new(1_900, 2)));
+    assert_eq!(rechnung.gesamtbrutto.wert(), Some(Decimal::new(11_900, 2)));
+    assert!(rechnung.zu_zahlen.wert().is_none());
     assert!(rechnung.vorauszahlungen_summe().is_none(), "none stated");
-    assert!(rechnung.is_storno());
-    assert!(!rechnung.is_original());
 
     let pos = rechnung.positions().next().expect("one line item");
-    assert_eq!(pos.gesamtpreis_decimal(), Some(Decimal::new(11_900, 2)));
-    assert_eq!(pos.lieferung_von_date(), Some(date!(2026 - 01 - 01)));
-    assert_eq!(pos.lieferung_bis_date(), Some(date!(2026 - 01 - 31)));
-    assert!(pos.lieferungszeitraum_contains(date!(2026 - 01 - 31)));
-    assert!(!pos.lieferungszeitraum_contains(date!(2026 - 02 - 01)));
-
-    // `validity()` is the pair, and a missing `gueltigkeit` reads as (None, None).
-    let sheet = PreisblattNetznutzung {
-        gueltigkeit: Some(Zeitraum {
-            startdatum: Some(date!(2026 - 01 - 01)),
-            ..Default::default()
-        }),
-        ..Default::default()
-    };
-    assert_eq!(sheet.validity(), (Some(date!(2026 - 01 - 01)), None));
-    assert!(sheet.is_valid_at(date!(2026 - 10 - 01)));
-    assert_eq!(PreisblattNetznutzung::default().validity(), (None, None));
-    assert!(
-        !PreisblattNetznutzung::default().is_valid_at(date!(2026 - 10 - 01)),
-        "no validity stated must read as *not* valid"
-    );
+    assert_eq!(pos.gesamtpreis.wert(), Some(Decimal::new(11_900, 2)));
+    let lieferung = pos.lieferungszeitraum.as_ref().expect("stated");
+    assert!(lieferung.contains(date!(2026 - 01 - 31)));
+    assert!(!lieferung.contains(date!(2026 - 02 - 01)));
 }
 
 /// The site's ecosystem page: the three
@@ -464,7 +412,7 @@ fn docs_zeitraum_string_fields_parse_on_demand() {
     };
 
     assert_eq!(
-        z.duration(),
+        z.dauer_parsed(),
         Some(Ok(Duration::days(1)
             + Duration::hours(30)
             + Duration::seconds(4)))
@@ -479,13 +427,13 @@ fn docs_zeitraum_string_fields_parse_on_demand() {
     );
 
     // Absent stays distinguishable from unparsable.
-    assert!(Zeitraum::default().duration().is_none());
+    assert!(Zeitraum::default().dauer_parsed().is_none());
     // A calendar component has no fixed length and is refused, not guessed.
     let calendar = Zeitraum {
         dauer: Some("P1M".into()),
         ..Default::default()
     };
-    assert!(calendar.duration().expect("stated").is_err());
+    assert!(calendar.dauer_parsed().expect("stated").is_err());
 }
 
 /// `serialization.md` § A decode does **not** validate field names.
@@ -496,7 +444,7 @@ fn docs_zeitraum_string_fields_parse_on_demand() {
 #[test]
 fn readme_decode_does_not_validate_field_names() {
     use rubo4e::current::{Kosten, Kostenblock};
-    use rubo4e::json::{Bo4eExtensions, JsonParseLimits};
+    use rubo4e::json::Bo4eExtensions;
 
     let body = serde_json::json!({
         "_typ": "KOSTEN",
@@ -518,8 +466,8 @@ fn readme_decode_does_not_validate_field_names() {
     assert!(kosten.ensure_no_extension_data().is_err());
 
     // …or make the decode itself the check.
-    let closed = JsonParseLimits::unlimited().with_max_extension_field_count(Some(0));
-    assert!(Kosten::from_json_value_hardened(body, closed).is_err());
+    let closed = JsonOptions::new().deny_unknown_fields(true);
+    assert!(Kosten::from_json_with(body.to_string(), &closed).is_err());
 
     // Better still: construct it typed, where the rename is a compile error.
     let kosten = Kosten {
@@ -545,7 +493,7 @@ fn docs_lokationsbuendel_codelist() {
     use rubo4e::lokationsbuendel::{Lokationsbuendelstruktur, Objektfunktion};
 
     let code = Lokationsbuendelcode::new("9992000000026").unwrap();
-    assert_eq!(code.grouped(), "9992 00000 002 6");
+    assert_eq!(code.to_grouped_string(), "9992 00000 002 6");
     assert_eq!(code.as_str(), "9992000000026");
     assert!(Lokationsbuendelcode::new("9992000000062").is_err());
 
@@ -648,23 +596,22 @@ fn docs_namespaced_zusatz_attribute() {
 
     let ski = "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0";
     let mut sr = SteuerbareRessource::default();
-    sr.set_zusatz_attribut_in(&HEMS, "eebus-ski", ski);
-    sr.set_zusatz_attribut_in(&MAKO, "vorgangsnummer", "V-2026-0001");
+    sr.set_zusatz_attribut(HEMS.name("eebus-ski"), ski);
+    sr.set_zusatz_attribut(MAKO.name("vorgangsnummer"), "V-2026-0001");
 
-    assert_eq!(sr.zusatz_attribut_str_in(&HEMS, "eebus-ski"), Some(ski));
-    assert_eq!(sr.zusatz_attribut_namespaces(), ["hems", "mako"]);
+    assert_eq!(sr.zusatz_attribut_str(&HEMS.name("eebus-ski")), Some(ski));
 
     // The wire form is the flat BO4E name.
-    let json = sr.to_json_german().unwrap();
+    let json = sr.to_json().unwrap();
     assert!(json.contains(r#""name":"hems:eebus-ski""#), "{json}");
 
     assert_eq!(sr.remove_zusatz_attribute_in(&HEMS).len(), 1);
 
     let mut tr = TechnischeRessource::default();
-    tr.set_zusatz_attribut_as_in(&HEMS, "steuerungsvariante", &Steuerungsvariante::Ems)
+    tr.set_zusatz_attribut_as(HEMS.name("steuerungsvariante"), &Steuerungsvariante::Ems)
         .unwrap();
     let read: Steuerungsvariante = tr
-        .zusatz_attribut_as_in(&HEMS, "steuerungsvariante")
+        .zusatz_attribut_as(&HEMS.name("steuerungsvariante"))
         .unwrap()
         .unwrap();
     assert_eq!(read, Steuerungsvariante::Ems);
@@ -675,7 +622,7 @@ fn docs_namespaced_zusatz_attribute() {
 #[cfg(all(feature = "time", feature = "decimal"))]
 fn docs_one_reading_shape_for_all_three() {
     use rubo4e::current::{Energiemenge, Lastgang, Menge, Mengeneinheit, Zeitraum, Zeitreihe};
-    use rubo4e::timeseries::{Bo4eIntervals, Bo4eTimeSeries};
+    use rubo4e::timeseries::Bo4eTimeSeries;
     use rust_decimal::Decimal;
     use time::macros::datetime;
 
@@ -705,7 +652,8 @@ fn docs_one_reading_shape_for_all_three() {
     let lastgang = Lastgang {
         messgroesse: Some(Mengeneinheit::Kw),
         werte: entries([400, 400, 400, 400]),
-        ..Lastgang::new(quarter)
+        zeit_intervall_laenge: Some(quarter),
+        ..Default::default()
     };
     let zeitreihe = Zeitreihe {
         einheit: Some(Mengeneinheit::Kwh),
@@ -725,21 +673,21 @@ fn docs_one_reading_shape_for_all_three() {
         ..Default::default()
     };
 
-    let expected = Some((Decimal::from(400), Mengeneinheit::Kwh));
-    assert_eq!(lastgang.total_energy(), expected);
-    assert_eq!(zeitreihe.total_energy(), expected);
-    assert_eq!(energiemenge.total_energy(), expected);
+    let expected = (Decimal::from(400), Mengeneinheit::Kwh);
+    assert_eq!(lastgang.total(), Ok(expected.clone()));
+    assert_eq!(zeitreihe.total(), Ok(expected.clone()));
+    assert_eq!(energiemenge.interval().unwrap().quantity(), Some(expected));
 
     // 400 kW over a quarter-hour is 100 kWh — the per-reading step.
     let first = lastgang.intervals().next().unwrap();
     assert_eq!(
-        first.energy(),
+        first.quantity(),
         Some((Decimal::from(100), Mengeneinheit::Kwh))
     );
 
     // …and back out again, into a series that audits clean against its own
     // interval length.
-    let rebuilt = Zeitreihe::from_intervals(zeitreihe.intervals());
+    let rebuilt = Zeitreihe::from_intervals(zeitreihe.intervals()).unwrap();
     assert_eq!(rebuilt.einheit, Some(Mengeneinheit::Kwh));
     assert!(rebuilt.audit().is_complete());
 }
@@ -785,8 +733,8 @@ fn docs_zaehlpunkt_is_not_a_messlokation() {
 
     // Widening is a fact; narrowing is a claim, and is spelled out.
     let melo = MeloId::new("DE0000000000000000000000000000001").unwrap();
-    let widened = Zaehlpunktbezeichnung::from(melo.clone());
-    assert_eq!(widened.clone().into_melo_id(), melo);
+    let widened = Zaehlpunktbezeichnung::from(melo);
+    assert_eq!(widened.into_melo_id(), melo);
 
     #[cfg(feature = "versioned")]
     {

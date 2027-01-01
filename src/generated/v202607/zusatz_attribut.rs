@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 #[derive(Debug, Clone, PartialEq, Default)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -19,6 +21,10 @@ pub struct ZusatzAttribut {
     #[cfg_attr(feature = "serde", serde(rename = "wert"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(
+        feature = "json",
+        serde(default, deserialize_with = "crate::json::value::deserialize_opt")
+    )]
     #[cfg(feature = "json")]
     pub wert: Option<serde_json::Value>,
     #[cfg_attr(feature = "serde", serde(rename = "wert"))]
@@ -39,18 +45,25 @@ pub struct ZusatzAttribut {
     pub _additional: crate::LimitedExtensionMap,
 }
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for ZusatzAttribut {}
+impl crate::json::sealed::Sealed for ZusatzAttribut {
+    const EXPECTED_TYP: Option<&'static str> = None;
+    fn stated_typ(&self) -> Option<&str> {
+        None
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for ZusatzAttribut {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for ZusatzAttribut {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &["name", "wert"];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -64,15 +77,13 @@ impl std::fmt::Display for ZusatzAttribut {
 }
 impl crate::Bo4eStrict for ZusatzAttribut {
     #[allow(unused_variables)]
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {}
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {}
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for ZusatzAttribut {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
     }
 }

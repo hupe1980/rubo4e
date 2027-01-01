@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eObject, Bo4eTyped, BoTyp, Energiemix, Kundentyp, Marktteilnehmer, Registeranzahl, Sparte,
     Tarifmerkmal, Tariftyp, Vertragskonditionen, Zeitraum, ZusatzAttribut,
@@ -15,6 +17,28 @@ use super::{
 ///
 /// > **Note:** [Tarifinfo JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Tarifinfo.json)
 pub struct Tarifinfo {
+    /// BO4E type discriminant — always `BoTyp::Tarifinfo` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Tarifinfo), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Der Marktteilnehmer (Lieferant), der diesen Tarif anbietet
     #[cfg_attr(feature = "serde", serde(rename = "anbieter"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -34,7 +58,7 @@ pub struct Tarifinfo {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -50,7 +74,7 @@ pub struct Tarifinfo {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub anwendung_von: Option<String>,
@@ -70,12 +94,6 @@ pub struct Tarifinfo {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub energiemix: Option<Energiemix>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Kundentypen für den der Tarif gilt, z.B. Privatkunden
     #[cfg_attr(feature = "serde", serde(rename = "kundentypen"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -101,22 +119,6 @@ pub struct Tarifinfo {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub tariftyp: Option<Tariftyp>,
-    /// BO4E type discriminant — always `BoTyp::Tarifinfo` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Tarifinfo), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Mindestlaufzeiten und Kündigungsfristen zusammengefasst
     #[cfg_attr(feature = "serde", serde(rename = "vertragskonditionen"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -154,20 +156,20 @@ pub struct Tarifinfo {
 impl Default for Tarifinfo {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Tarifinfo),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             anbieter: Default::default(),
             anbietername: Default::default(),
             anwendung_von: Default::default(),
             bemerkung: Default::default(),
             bezeichnung: Default::default(),
             energiemix: Default::default(),
-            id: Default::default(),
             kundentypen: Default::default(),
             registeranzahl: Default::default(),
             sparte: Default::default(),
             tarifmerkmale: Default::default(),
             tariftyp: Default::default(),
-            typ: Some(BoTyp::Tarifinfo),
-            version: Some("202607.1.0".to_owned()),
             vertragskonditionen: Default::default(),
             website: Default::default(),
             zeitliche_gueltigkeit: Default::default(),
@@ -187,18 +189,44 @@ impl crate::bo4e_typed_sealed::Sealed for Tarifinfo {}
 impl Bo4eObject for Tarifinfo {}
 impl crate::bo4e_object_sealed::Sealed for Tarifinfo {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Tarifinfo {}
+impl crate::json::sealed::Sealed for Tarifinfo {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Tarifinfo {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Tarifinfo {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "anbieter",
+        "anbietername",
+        "anwendungVon",
+        "bemerkung",
+        "bezeichnung",
+        "energiemix",
+        "kundentypen",
+        "registeranzahl",
+        "sparte",
+        "tarifmerkmale",
+        "tariftyp",
+        "vertragskonditionen",
+        "website",
+        "zeitlicheGueltigkeit",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -211,7 +239,13 @@ impl std::fmt::Display for Tarifinfo {
     }
 }
 impl crate::Bo4eStrict for Tarifinfo {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.anbieter {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
@@ -296,10 +330,8 @@ impl crate::Bo4eStrict for Tarifinfo {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Tarifinfo {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.anbieter {
             crate::json::Bo4eExtensions::collect_extension_paths(

@@ -1,20 +1,11 @@
-//! Cross-implementation compatibility tests.
+//! Compatibility with the other BO4E implementations, in both directions.
 //!
-//! These tests verify that JSON payloads conforming to the BO4E standard can be
-//! deserialized by rubo4e regardless of which BO4E implementation produced them.
-//!
-//! The payloads in `tests/compat/python/` represent the JSON format emitted by
-//! the reference Python implementation (`bo4e/BO4E-python`).
-//!
-//! The payloads in `tests/compat/go/` represent the JSON format emitted by the
-//! Go implementation (`Hochfrequenz/go-bo4e`).
-//!
-//! See `tests/compat/README.md` for how to regenerate these vectors.
+//! `tests/compat/README.md` says how the documents are made.
 
 /// The committed schema snapshot for the `current` series, found rather than
 /// hard-coded so a BO4E patch release inside the series does not have to be
 /// chased through the test suite.
-#[cfg(all(feature = "json", feature = "versioned"))]
+#[cfg(feature = "json")]
 fn pinned_schema_dir() -> std::path::PathBuf {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("generator/schemas");
     let mut matches: Vec<std::path::PathBuf> = std::fs::read_dir(&root)
@@ -37,129 +28,137 @@ fn pinned_schema_dir() -> std::path::PathBuf {
     matches.pop().expect("checked len")
 }
 
-#[cfg(all(feature = "json", feature = "versioned"))]
+/// Documents written by the other implementations. Every file is the output of a
+/// program in `tests/compat/generate/`, so what is pinned here is what those
+/// libraries do, not what someone believed they do.
+#[cfg(feature = "json")]
 mod compat_tests {
-    use rubo4e::v202607::{Marktlokation, Messlokation, Rechnung, Vertrag};
+    use rubo4e::json::{Bo4eExtensionData as _, Bo4eJsonExt as _, JsonErrorKind, JsonOptions};
+    use rubo4e::v202607::{
+        Energierichtung, Landescode, Marktlokation, Messlokation, Netzebene, Rechnung, Sparte,
+        Vertrag, Vertragsart, Waehrungscode,
+    };
 
-    // ── Python vectors ────────────────────────────────────────────────────────
+    /// What `Display` writes, which is the same text whether decimals are
+    /// `Decimal` or `String`.
+    fn text<T: ToString>(value: &Option<T>) -> Option<String> {
+        value.as_ref().map(ToString::to_string)
+    }
+
+    // ── BO4E-python: the same envelope, decimals as strings, `null` written out ──
+
+    /// The reference implementation writes nothing this crate does not know.
+    #[test]
+    fn python_documents_hold_no_unknown_field_or_value() {
+        let strict = JsonOptions::new()
+            .deny_unknown_fields(true)
+            .deny_unknown_values(true);
+        Marktlokation::from_json_with(include_str!("compat/python/marktlokation.json"), &strict)
+            .expect("marktlokation");
+        Messlokation::from_json_with(include_str!("compat/python/messlokation.json"), &strict)
+            .expect("messlokation");
+        Vertrag::from_json_with(include_str!("compat/python/vertrag.json"), &strict)
+            .expect("vertrag");
+        Rechnung::from_json_with(include_str!("compat/python/rechnung.json"), &strict)
+            .expect("rechnung");
+    }
 
     #[test]
-    fn python_marktlokation_deserializes() {
-        let json = include_str!("compat/python/marktlokation.json");
-        let malo: Marktlokation =
-            serde_json::from_str(json).expect("python/marktlokation.json must deserialize");
+    fn python_marktlokation() {
+        let malo =
+            Marktlokation::from_json(include_str!("compat/python/marktlokation.json")).unwrap();
         assert_eq!(
-            malo.marktlokations_id.as_ref().map(|id| id.as_ref()),
+            text(&malo.marktlokations_id).as_deref(),
             Some("51238696781")
         );
-        assert!(malo.sparte.is_some(), "sparte must be present");
-        assert!(
-            malo.energierichtung.is_some(),
-            "energierichtung must be present"
-        );
+        assert_eq!(malo.sparte, Some(Sparte::Gas));
+        assert_eq!(malo.energierichtung, Some(Energierichtung::Einsp));
+        let adresse = malo.lokationsadresse.expect("lokationsadresse");
+        assert_eq!(adresse.ort.as_deref(), Some("Berlin"));
+        assert_eq!(adresse.landescode, Some(Landescode::De));
     }
 
     #[test]
-    fn python_messlokation_deserializes() {
-        let json = include_str!("compat/python/messlokation.json");
-        let melo: Messlokation =
-            serde_json::from_str(json).expect("python/messlokation.json must deserialize");
+    fn python_vertrag() {
+        let vertrag = Vertrag::from_json(include_str!("compat/python/vertrag.json")).unwrap();
+        assert_eq!(vertrag.vertragsnummer.as_deref(), Some("V-2025-001"));
+        assert_eq!(vertrag.vertragsart, Some(Vertragsart::Energieliefervertrag));
+        assert!(vertrag.vertragsbeginn.is_some());
+    }
+
+    #[test]
+    fn python_rechnung() {
+        let rechnung = Rechnung::from_json(include_str!("compat/python/rechnung.json")).unwrap();
+        assert!(rechnung.rechnungsdatum.is_some());
+        assert!(rechnung.rechnungsperiode.is_some());
+        let brutto = rechnung.gesamtbrutto.expect("gesamtbrutto");
+        assert_eq!(text(&brutto.wert).as_deref(), Some("119.00"));
+        assert_eq!(brutto.waehrung, Some(Waehrungscode::Eur));
+    }
+
+    /// `Decimal("1E+2")` is written by Python as `"1E+2"`, and is a hundred.
+    #[cfg(feature = "decimal")]
+    #[test]
+    fn python_exponent_is_a_number() {
+        let rechnung = Rechnung::from_json(include_str!("compat/python/rechnung.json")).unwrap();
+        let menge = rechnung.rechnungspositionen.unwrap().remove(0);
         assert_eq!(
-            melo.messlokations_id.as_ref().map(|id| id.as_ref()),
-            Some("DE0000000000000000000000000000001")
-        );
-        assert!(melo.sparte.is_some(), "sparte must be present");
-    }
-
-    #[test]
-    fn python_vertrag_deserializes() {
-        let json = include_str!("compat/python/vertrag.json");
-        let v: Vertrag = serde_json::from_str(json).expect("python/vertrag.json must deserialize");
-        assert_eq!(v.vertragsnummer.as_deref(), Some("V-2025-001"));
-        assert!(v.sparte.is_some(), "sparte must be present");
-        assert!(v.vertragsart.is_some(), "vertragsart must be present");
-    }
-
-    /// The Python vector carries `rechnungsdatum` / `faelligkeitsdatum` in the
-    /// `format: date-time` spelling the schema declares, so a Rust type narrower
-    /// than that fails here rather than in production.
-    #[test]
-    fn python_rechnung_deserializes() {
-        let json = include_str!("compat/python/rechnung.json");
-        let r: Rechnung =
-            serde_json::from_str(json).expect("python/rechnung.json must deserialize");
-        assert_eq!(r.rechnungsnummer.as_deref(), Some("R-2025-0042"));
-        assert!(r.gesamtbrutto.is_some(), "gesamtbrutto must be present");
-        assert!(r.gesamtnetto.is_some(), "gesamtnetto must be present");
-        assert!(r.gesamtsteuer.is_some(), "gesamtsteuer must be present");
-        assert!(
-            r.rechnungsdatum.is_some(),
-            "rechnungsdatum must parse from its schema-declared date-time form"
-        );
-        assert!(
-            r.faelligkeitsdatum.is_some(),
-            "faelligkeitsdatum must parse"
-        );
-        assert!(
-            r.rechnungsperiode.is_some(),
-            "rechnungsperiode (date-only Zeitraum) must parse"
+            menge.positions_menge.unwrap().wert,
+            Some(rust_decimal::Decimal::ONE_HUNDRED)
         );
     }
 
-    // ── Go vectors ────────────────────────────────────────────────────────────
+    // ── go-bo4e and BO4E.NET: a model that predates `_typ` and `_version` ────────
 
+    /// Both name the envelope `boTyp` and `versionStruktur`. Nothing is lost:
+    /// the names arrive as extension fields, and the object carries no `_typ`.
     #[test]
-    fn go_marktlokation_deserializes() {
-        let json = include_str!("compat/go/marktlokation.json");
-        let malo: Marktlokation =
-            serde_json::from_str(json).expect("go/marktlokation.json must deserialize");
-        assert_eq!(
-            malo.marktlokations_id.as_ref().map(|id| id.as_ref()),
-            Some("51238696781")
-        );
-        assert!(malo.sparte.is_some(), "sparte must be present");
-        assert!(
-            malo.energierichtung.is_some(),
-            "energierichtung must be present"
-        );
+    fn the_older_envelope_is_kept_as_extension_fields() {
+        for json in [
+            include_str!("compat/go/marktlokation.json"),
+            include_str!("compat/dotnet/marktlokation.json"),
+        ] {
+            let malo = Marktlokation::from_json(json).expect("readable");
+            assert_eq!(
+                text(&malo.marktlokations_id).as_deref(),
+                Some("51238696781")
+            );
+            assert_eq!(malo.sparte, Some(Sparte::Strom));
+            assert_eq!(malo.netzebene, Some(Netzebene::Nsp));
+            assert_eq!(malo.typ, None);
+            assert_eq!(malo.extension_data().get("boTyp").unwrap(), "MARKTLOKATION");
+            assert_eq!(malo.extension_data().get("versionStruktur").unwrap(), "1");
+
+            let error =
+                Marktlokation::from_json_with(json, &JsonOptions::new().deny_unknown_fields(true))
+                    .expect_err("two fields are unknown");
+            assert!(matches!(error.kind(), JsonErrorKind::UnknownFields(_)));
+        }
     }
 
+    /// Go writes decimals as strings, .NET as numbers.
     #[test]
-    fn go_messlokation_deserializes() {
-        let json = include_str!("compat/go/messlokation.json");
-        let melo: Messlokation =
-            serde_json::from_str(json).expect("go/messlokation.json must deserialize");
-        assert_eq!(
-            melo.messlokations_id.as_ref().map(|id| id.as_ref()),
-            Some("DE0000000000000000000000000000002")
-        );
-        assert!(melo.sparte.is_some(), "sparte must be present");
+    fn amounts_survive_either_spelling() {
+        let go = Rechnung::from_json(include_str!("compat/go/rechnung.json")).unwrap();
+        let brutto = go.gesamtbrutto.expect("gesamtbrutto");
+        assert_eq!(text(&brutto.wert).as_deref(), Some("595"));
+        assert_eq!(brutto.waehrung, Some(Waehrungscode::Eur));
+
+        let net = Rechnung::from_json(include_str!("compat/dotnet/rechnung.json")).unwrap();
+        let wert = text(&net.gesamtbrutto.expect("gesamtbrutto").wert).expect("wert");
+        assert_eq!(wert.parse::<f64>().unwrap(), 595.0);
+        assert!(net.rechnungsdatum.is_some());
     }
 
+    /// Without the options its library supplies, .NET writes an enum as its
+    /// position in the C# declaration. That number means nothing here, and the
+    /// error says where it was.
     #[test]
-    fn go_vertrag_deserializes() {
-        let json = include_str!("compat/go/vertrag.json");
-        let v: Vertrag = serde_json::from_str(json).expect("go/vertrag.json must deserialize");
-        assert_eq!(v.vertragsnummer.as_deref(), Some("VT-2025-9999"));
-        assert!(v.sparte.is_some(), "sparte must be present");
-        assert!(v.vertragsart.is_some(), "vertragsart must be present");
-    }
-
-    /// The Go vector uses the `Z` offset spelling and encodes decimals as JSON
-    /// numbers rather than strings — both are valid BO4E, and both must parse.
-    #[test]
-    fn go_rechnung_deserializes() {
-        let json = include_str!("compat/go/rechnung.json");
-        let r: Rechnung = serde_json::from_str(json).expect("go/rechnung.json must deserialize");
-        assert_eq!(r.rechnungsnummer.as_deref(), Some("INV-2025-007"));
-        assert!(r.gesamtbrutto.is_some(), "gesamtbrutto must be present");
-        assert!(r.gesamtnetto.is_some(), "gesamtnetto must be present");
-        assert!(r.gesamtsteuer.is_some(), "gesamtsteuer must be present");
-        assert!(r.rechnungsdatum.is_some(), "rechnungsdatum must parse");
-        assert!(
-            r.faelligkeitsdatum.is_some(),
-            "faelligkeitsdatum must parse"
-        );
+    fn an_enum_written_as_a_number_is_refused() {
+        let error =
+            Marktlokation::from_json(include_str!("compat/dotnet/marktlokation_plain.json"))
+                .expect_err("`sparte` is a number");
+        assert_eq!(error.path(), Some("sparte"));
     }
 }
 
@@ -169,7 +168,7 @@ mod compat_tests {
 /// A wrong type here is never local to the field: a `Kontaktweg` whose
 /// `kontaktwert` will not parse takes the whole `Geschaeftspartner` with it —
 /// name, address, and VAT ID included.
-#[cfg(all(feature = "json", feature = "versioned"))]
+#[cfg(feature = "json")]
 mod schema_string_fields {
     use rubo4e::current::{
         Geschaeftspartner, Kontaktweg, MarktgebietInfo, StandorteigenschaftenStrom,
@@ -268,7 +267,7 @@ mod schema_string_fields {
 /// implementation wrote the payload. Both must parse in **every** feature
 /// configuration — with `decimal` the field is a `rust_decimal::Decimal`, without
 /// it a `String` that keeps the lexical form.
-#[cfg(all(feature = "json", feature = "versioned"))]
+#[cfg(feature = "json")]
 mod decimal_spelling_tests {
     use rubo4e::current::Betrag;
 
@@ -297,7 +296,7 @@ mod decimal_spelling_tests {
         use rubo4e::json::Bo4eJsonExt;
         for input in [r#"{"wert":"119.5"}"#, r#"{"wert":119.5}"#] {
             let b: Betrag = serde_json::from_str(input).expect("must deserialize");
-            let out = b.to_json_german().expect("serialize");
+            let out = b.to_json().expect("serialize");
             assert!(
                 out.contains(r#""wert":"119.5""#),
                 "unexpected output: {out}"
@@ -314,7 +313,7 @@ mod decimal_spelling_tests {
 /// be omitted from every freshly constructed value: the golden corpus round-trips
 /// existing payloads, so it carried `_version` in from the input and never
 /// exercised construction.
-#[cfg(all(feature = "json", feature = "versioned"))]
+#[cfg(feature = "json")]
 mod outbound_tests {
     use rubo4e::current::{Betrag, Marktlokation, Rechnung, Vertrag};
     use rubo4e::json::Bo4eJsonExt;
@@ -325,7 +324,7 @@ mod outbound_tests {
     #[test]
     fn constructed_bo_carries_typ_and_version() {
         let v = Vertrag::default();
-        let json = v.to_json_german().expect("serialize");
+        let json = v.to_json().expect("serialize");
         assert!(json.contains(r#""_typ":"VERTRAG""#), "missing _typ: {json}");
         assert!(
             json.contains(&format!(r#""_version":"{}""#, v.schema_version())),
@@ -347,7 +346,7 @@ mod outbound_tests {
     /// produced anywhere else.
     #[test]
     fn constructed_com_carries_typ_and_version() {
-        let json = Betrag::default().to_json_german().expect("serialize");
+        let json = Betrag::default().to_json().expect("serialize");
         assert!(json.contains(r#""_typ":"BETRAG""#), "missing _typ: {json}");
         assert!(
             json.contains(&format!(
@@ -387,19 +386,13 @@ mod outbound_tests {
         use rubo4e::current::{Adresse, Menge, Vorauszahlung, Zeitraum};
 
         for (json, want) in [
-            (
-                Marktlokation::default().to_json_german().unwrap(),
-                "MARKTLOKATION",
-            ),
-            (Rechnung::default().to_json_german().unwrap(), "RECHNUNG"),
-            (Vertrag::default().to_json_german().unwrap(), "VERTRAG"),
-            (Adresse::default().to_json_german().unwrap(), "ADRESSE"),
-            (Menge::default().to_json_german().unwrap(), "MENGE"),
-            (Zeitraum::default().to_json_german().unwrap(), "ZEITRAUM"),
-            (
-                Vorauszahlung::default().to_json_german().unwrap(),
-                "VORAUSZAHLUNG",
-            ),
+            (Marktlokation::default().to_json().unwrap(), "MARKTLOKATION"),
+            (Rechnung::default().to_json().unwrap(), "RECHNUNG"),
+            (Vertrag::default().to_json().unwrap(), "VERTRAG"),
+            (Adresse::default().to_json().unwrap(), "ADRESSE"),
+            (Menge::default().to_json().unwrap(), "MENGE"),
+            (Zeitraum::default().to_json().unwrap(), "ZEITRAUM"),
+            (Vorauszahlung::default().to_json().unwrap(), "VORAUSZAHLUNG"),
         ] {
             assert!(
                 json.contains(&format!(r#""_typ":"{want}""#)),
@@ -416,7 +409,7 @@ mod outbound_tests {
             ..Default::default()
         };
         let value: serde_json::Value =
-            serde_json::from_str(&r.to_json_german().expect("serialize")).expect("valid json");
+            serde_json::from_str(&r.to_json().expect("serialize")).expect("valid json");
         assert!(
             value["gesamtnetto"]["_version"].is_string(),
             "nested COM lost _version: {value}"
@@ -433,7 +426,7 @@ mod outbound_tests {
         let malo: Marktlokation = serde_json::from_str(body).expect("deserialize");
         assert_eq!(malo.version.as_deref(), Some("202501.0.0"));
         assert!(malo
-            .to_json_german()
+            .to_json()
             .expect("serialize")
             .contains(r#""_version":"202501.0.0""#));
     }
@@ -445,9 +438,6 @@ mod outbound_tests {
         let malo: Marktlokation =
             serde_json::from_str(r#"{"_typ":"MARKTLOKATION"}"#).expect("deserialize");
         assert_eq!(malo.version, None);
-        assert!(!malo
-            .to_json_german()
-            .expect("serialize")
-            .contains("_version"));
+        assert!(!malo.to_json().expect("serialize").contains("_version"));
     }
 }

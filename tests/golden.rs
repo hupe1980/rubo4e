@@ -124,15 +124,15 @@ mod golden_tests {
 
         #[cfg(feature = "decimal")]
         {
-            assert_eq!(lg.expected_interval(), Some(time::Duration::minutes(15)));
             // 400 + 480 + 512 + 408 kW, each held a quarter-hour → 450 kWh.
-            assert_eq!(lg.integrate(), Some(rust_decimal::Decimal::from(450)));
-            assert_eq!(lg.sum(), None, "KW is not an extensive quantity");
+            assert_eq!(
+                lg.total(),
+                Ok((450.into(), rubo4e::v202607::Mengeneinheit::Kwh))
+            );
         }
     }
 
-    /// The golden `Zeitreihe` states KWH, so the aggregate flips: those values
-    /// are additive and `sum()` is the meaningful one.
+    /// The golden `Zeitreihe` holds the same hour in KWH.
     #[cfg(all(feature = "time", feature = "decimal"))]
     #[test]
     fn zeitreihe_typical_sums_its_energies() {
@@ -142,8 +142,10 @@ mod golden_tests {
         let zr: Zeitreihe = serde_json::from_str(json).unwrap();
 
         assert!(zr.audit().is_usable());
-        assert_eq!(zr.sum(), Some(rust_decimal::Decimal::from(450)));
-        assert_eq!(zr.expected_interval(), None, "a Zeitreihe declares none");
+        assert_eq!(
+            zr.total(),
+            Ok((450.into(), rubo4e::v202607::Mengeneinheit::Kwh))
+        );
     }
 
     /// Verify specific field values survive deserialization for Marktlokation.

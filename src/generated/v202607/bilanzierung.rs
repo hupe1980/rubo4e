@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Abwicklungsmodell, Aggregationsverantwortung, Bo4eObject, Bo4eTyped, BoTyp,
     Fallgruppenzuordnung, Lastprofil, Menge, Profiltyp, Prognosegrundlage,
@@ -11,14 +13,32 @@ use super::{
 #[cfg_attr(feature = "validate", garde(allow_unvalidated))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-#[cfg_attr(
-    all(feature = "validate", feature = "versioned"),
-    garde(custom(crate::validation::v202607::validate_bilanzierung_dates))
-)]
 /// Das BO Bilanzierung erfasst alle relevanten Informationen zur Bilanzierung.
 ///
 /// > **Note:** [Lastprofil JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/Hochfrequenz/BO4E-Schemas/{__gh_version__}/src/bo4e_schemas/bo/Bilanzierung.json)
 pub struct Bilanzierung {
+    /// BO4E type discriminant — always `BoTyp::Bilanzierung` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Bilanzierung), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "abwicklungsmodell"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -33,7 +53,7 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -47,7 +67,7 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub bilanzierungsbeginn: Option<String>,
@@ -57,7 +77,7 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -71,7 +91,7 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub bilanzierungsende: Option<String>,
@@ -98,12 +118,6 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub grund_wahlrecht_prognosegrundlage: Option<WahlrechtPrognosegrundlage>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "jahresverbrauchsprognose"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -122,7 +136,6 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(rename = "marktlokationsId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub marktlokations_id: Option<crate::identifiers::MaloId>,
     #[cfg_attr(feature = "serde", serde(rename = "prioritaet"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -137,14 +150,6 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub temperatur_arbeit: Option<Menge>,
-    /// BO4E type discriminant — always `BoTyp::Bilanzierung` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Bilanzierung), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
     /// Verbrauchsaufteilung in % zwischen SLP und TLP-Profil.
     ///
     /// 1. [Gemessene Energiemenge der OBIS "nicht Schwachlast"] * [Verbrauchsaufteilung in % / 100%]
@@ -159,7 +164,7 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(feature = "decimal")]
     pub verbrauchsaufteilung: Option<rust_decimal::Decimal>,
@@ -177,18 +182,10 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize_opt")
+        serde(deserialize_with = "crate::decimal_serde::deserialize")
     )]
     #[cfg(not(feature = "decimal"))]
     pub verbrauchsaufteilung: Option<String>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Wahlrecht der Prognosegrundlage.
     #[cfg_attr(feature = "serde", serde(rename = "wahlrechtPrognosegrundlage"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -218,6 +215,9 @@ pub struct Bilanzierung {
 impl Default for Bilanzierung {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Bilanzierung),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             abwicklungsmodell: Default::default(),
             aggregationsverantwortung: Default::default(),
             bilanzierungsbeginn: Default::default(),
@@ -226,7 +226,6 @@ impl Default for Bilanzierung {
             details_prognosegrundlage: Default::default(),
             fallgruppenzuordnung: Default::default(),
             grund_wahlrecht_prognosegrundlage: Default::default(),
-            id: Default::default(),
             jahresverbrauchsprognose: Default::default(),
             kundenwert: Default::default(),
             lastprofil: Default::default(),
@@ -234,9 +233,7 @@ impl Default for Bilanzierung {
             prioritaet: Default::default(),
             prognosegrundlage: Default::default(),
             temperatur_arbeit: Default::default(),
-            typ: Some(BoTyp::Bilanzierung),
             verbrauchsaufteilung: Default::default(),
-            version: Some("202607.1.0".to_owned()),
             wahlrecht_prognosegrundlage: Default::default(),
             zeitreihentyp: Default::default(),
             zusatz_attribute: Default::default(),
@@ -255,18 +252,48 @@ impl crate::bo4e_typed_sealed::Sealed for Bilanzierung {}
 impl Bo4eObject for Bilanzierung {}
 impl crate::bo4e_object_sealed::Sealed for Bilanzierung {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Bilanzierung {}
+impl crate::json::sealed::Sealed for Bilanzierung {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Bilanzierung {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Bilanzierung {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "abwicklungsmodell",
+        "aggregationsverantwortung",
+        "bilanzierungsbeginn",
+        "bilanzierungsende",
+        "bilanzkreis",
+        "detailsPrognosegrundlage",
+        "fallgruppenzuordnung",
+        "grundWahlrechtPrognosegrundlage",
+        "jahresverbrauchsprognose",
+        "kundenwert",
+        "lastprofil",
+        "marktlokationsId",
+        "prioritaet",
+        "prognosegrundlage",
+        "temperaturArbeit",
+        "verbrauchsaufteilung",
+        "wahlrechtPrognosegrundlage",
+        "zeitreihentyp",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -279,7 +306,13 @@ impl std::fmt::Display for Bilanzierung {
     }
 }
 impl crate::Bo4eStrict for Bilanzierung {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.abwicklungsmodell {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -385,10 +418,8 @@ impl crate::Bo4eStrict for Bilanzierung {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Bilanzierung {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.jahresverbrauchsprognose {
             crate::json::Bo4eExtensions::collect_extension_paths(

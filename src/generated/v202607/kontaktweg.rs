@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, Kontaktart, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -11,32 +13,6 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, Kontaktart, ZusatzAttribut};
 ///
 /// > **Note:** [Kontakt JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Kontakt.json)
 pub struct Kontaktweg {
-    /// Spezifikation, beispielsweise "Durchwahl", "Sammelnummer" etc.
-    #[cfg_attr(feature = "serde", serde(rename = "beschreibung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub beschreibung: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Gibt an, ob es sich um den bevorzugten Kontaktweg handelt.
-    #[cfg_attr(feature = "serde", serde(rename = "istBevorzugterKontaktweg"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub ist_bevorzugter_kontaktweg: Option<bool>,
-    /// Gibt die Kontaktart des Kontaktes an.
-    #[cfg_attr(feature = "serde", serde(rename = "kontaktart"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub kontaktart: Option<Kontaktart>,
-    /// Die Nummer oder E-Mail-Adresse.
-    #[cfg_attr(feature = "serde", serde(rename = "kontaktwert"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub kontaktwert: Option<String>,
     /// BO4E type discriminant — always `ComTyp::Kontaktweg` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -53,6 +29,32 @@ pub struct Kontaktweg {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Spezifikation, beispielsweise "Durchwahl", "Sammelnummer" etc.
+    #[cfg_attr(feature = "serde", serde(rename = "beschreibung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub beschreibung: Option<String>,
+    /// Gibt an, ob es sich um den bevorzugten Kontaktweg handelt.
+    #[cfg_attr(feature = "serde", serde(rename = "istBevorzugterKontaktweg"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub ist_bevorzugter_kontaktweg: Option<bool>,
+    /// Gibt die Kontaktart des Kontaktes an.
+    #[cfg_attr(feature = "serde", serde(rename = "kontaktart"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub kontaktart: Option<Kontaktart>,
+    /// Die Nummer oder E-Mail-Adresse.
+    #[cfg_attr(feature = "serde", serde(rename = "kontaktwert"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub kontaktwert: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -73,13 +75,13 @@ pub struct Kontaktweg {
 impl Default for Kontaktweg {
     fn default() -> Self {
         Self {
-            beschreibung: Default::default(),
+            typ: Some(ComTyp::Kontaktweg),
+            version: Some("202607.1.0".to_owned()),
             id: Default::default(),
+            beschreibung: Default::default(),
             ist_bevorzugter_kontaktweg: Default::default(),
             kontaktart: Default::default(),
             kontaktwert: Default::default(),
-            typ: Some(ComTyp::Kontaktweg),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -96,18 +98,34 @@ impl crate::bo4e_typed_sealed::Sealed for Kontaktweg {}
 impl Bo4eComponent for Kontaktweg {}
 impl crate::bo4e_component_sealed::Sealed for Kontaktweg {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Kontaktweg {}
+impl crate::json::sealed::Sealed for Kontaktweg {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Kontaktweg {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Kontaktweg {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "beschreibung",
+        "istBevorzugterKontaktweg",
+        "kontaktart",
+        "kontaktwert",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -120,7 +138,13 @@ impl std::fmt::Display for Kontaktweg {
     }
 }
 impl crate::Bo4eStrict for Kontaktweg {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.kontaktart {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -143,10 +167,8 @@ impl crate::Bo4eStrict for Kontaktweg {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Kontaktweg {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");

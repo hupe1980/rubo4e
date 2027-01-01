@@ -1,27 +1,63 @@
 {
-  "_typ": "RECHNUNG",
-  "_version": "202607.0.0",
+  "ExtensionData": null,
+  "boTyp": "RECHNUNG",
+  "versionStruktur": "1",
+  "storno": false,
   "rechnungsnummer": "INV-2025-007",
-  "rechnungstitel": "Quartalabrechnung Q1/2025",
-  "sparte": "GAS",
   "rechnungsdatum": "2025-04-02T00:00:00Z",
-  "faelligkeitsdatum": "2025-04-16T00:00:00Z",
+  "faelligkeitsdatum": "0001-01-01T00:00:00Z",
+  "rechnungstyp": "ABSCHLUSSRECHNUNG",
+  "rechnungsperiode": {
+    "dauer": null
+  },
+  "rechnungsersteller": {
+    "ExtensionData": null,
+    "boTyp": "BOTyp(0)",
+    "versionStruktur": "",
+    "gewerbekennzeichnung": false
+  },
+  "rechnungsempfaenger": {
+    "ExtensionData": null,
+    "boTyp": "BOTyp(0)",
+    "versionStruktur": "",
+    "gewerbekennzeichnung": false
+  },
   "gesamtnetto": {
-    "_typ": "BETRAG",
-    "_version": "202607.0.0",
-    "wert": 500.00,
+    "wert": "500",
     "waehrung": "EUR"
   },
   "gesamtsteuer": {
-    "_typ": "BETRAG",
-    "_version": "202607.0.0",
-    "wert": 95.00,
+    "wert": "95",
     "waehrung": "EUR"
   },
   "gesamtbrutto": {
-    "_typ": "BETRAG",
-    "_version": "202607.0.0",
-    "wert": 595.00,
+    "wert": "595",
     "waehrung": "EUR"
-  }
+  },
+  "zuzahlen": {
+    "wert": "0"
+  },
+  "rechnungspositionen": [
+    {
+      "positionsnummer": 1,
+      "lieferungVon": "0001-01-01T00:00:00Z",
+      "lieferungBis": "0001-01-01T00:00:00Z",
+      "positionsMenge": {
+        "wert": "1000",
+        "einheit": "KWH"
+      },
+      "einzelpreis": {
+        "wert": "0"
+      },
+      "teilsummeNetto": {
+        "wert": "0"
+      },
+      "teilsummeSteuer": {
+        "basiswert": "0",
+        "steuerwert": "0"
+      },
+      "ausfuehrungsdatum": "0001-01-01T00:00:00Z"
+    }
+  ],
+  "buchungsdatum": "0001-01-01T00:00:00Z"
 }

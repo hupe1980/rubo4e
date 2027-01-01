@@ -1,9 +1,19 @@
 {
+  "_version": "202607.1.0",
+  "zusatzAttribute": null,
+  "_id": null,
   "_typ": "VERTRAG",
-  "_version": "202607.0.0",
   "vertragsnummer": "V-2025-001",
-  "beschreibung": "Gasliefervertrag Gewerbe",
-  "sparte": "GAS",
-  "vertragsart": "STROMLIEFERVERTRAG",
-  "vertragsstatus": "AKTIV"
+  "vertragsart": "ENERGIELIEFERVERTRAG",
+  "vertragsstatus": null,
+  "sparte": "STROM",
+  "vertragsbeginn": "2025-01-01T00:00:00Z",
+  "vertragsende": null,
+  "vertragspartner1": null,
+  "vertragspartner2": null,
+  "vertragsteile": null,
+  "beschreibung": null,
+  "vertragskonditionen": null,
+  "unterzeichnervp1": null,
+  "unterzeichnervp2": null
 }

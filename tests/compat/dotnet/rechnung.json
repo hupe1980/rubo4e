@@ -1,0 +1,48 @@
+{
+  "boTyp": "RECHNUNG",
+  "versionStruktur": "1",
+  "timestamp": null,
+  "externeReferenzen": null,
+  "guid": null,
+  "rechnungstitel": null,
+  "rechnungsstatus": null,
+  "storno": false,
+  "rechnungsnummer": "RE-2025-3",
+  "rechnungsdatum": "2025-04-02T00:00:00+00:00",
+  "faelligkeitsdatum": "2025-04-16T00:00:00+00:00",
+  "rechnungstyp": "ABSCHLAGSRECHNUNG",
+  "originalRechnungsnummer": null,
+  "rechnungsperiode": null,
+  "rechnungsersteller": null,
+  "rechnungsempfaenger": null,
+  "gesamtnetto": {
+    "wert": 500.00,
+    "waehrung": "EUR",
+    "timestamp": null,
+    "guid": null
+  },
+  "gesamtsteuer": {
+    "wert": 95.00,
+    "waehrung": "EUR",
+    "timestamp": null,
+    "guid": null
+  },
+  "gesamtbrutto": {
+    "wert": 595.00,
+    "waehrung": "EUR",
+    "timestamp": null,
+    "guid": null
+  },
+  "vorausgezahlt": null,
+  "rabattBrutto": null,
+  "zuzahlen": null,
+  "steuerbetraege": null,
+  "rechnungspositionen": null,
+  "istSelbstausgestellt": null,
+  "istReverseCharge": null,
+  "vorauszahlungen": null,
+  "sonderrechnungsart": null,
+  "buchungsdatum": null,
+  "gueltigkeitszeitraum": null,
+  "qualitaet": null
+}

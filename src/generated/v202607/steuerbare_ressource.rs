@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eObject, Bo4eTyped, BoTyp, Konfigurationsprodukt, Lokationszuordnung, Marktrolle,
     SteuerkanalLeistungsbeschreibung, ZusatzAttribut,
@@ -14,17 +16,33 @@ use super::{
 ///
 /// > **Note:** [SteuerbareRessource JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/SteuerbareRessource.json)
 pub struct SteuerbareRessource {
-    /// Eigenschaft des Messstellenbetreibers an der Lokation
-    #[cfg_attr(feature = "serde", serde(rename = "eigenschaftMsbLokation"))]
+    /// BO4E type discriminant — always `BoTyp::SteuerbareRessource` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub eigenschaft_msb_lokation: Option<Marktrolle>,
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::SteuerbareRessource), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
     /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
     /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
     #[cfg_attr(feature = "serde", serde(rename = "_id"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub id: Option<String>,
+    /// Eigenschaft des Messstellenbetreibers an der Lokation
+    #[cfg_attr(feature = "serde", serde(rename = "eigenschaftMsbLokation"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub eigenschaft_msb_lokation: Option<Marktrolle>,
     /// Produkt-Daten der Steuerbaren Ressource
     #[cfg_attr(feature = "serde", serde(rename = "konfigurationsprodukte"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -46,34 +64,16 @@ pub struct SteuerbareRessource {
     #[cfg_attr(feature = "serde", serde(rename = "steuerbareRessourceId"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub steuerbare_ressource_id: Option<crate::identifiers::SrId>,
     /// Leistungsbeschreibung des Steuerkanals
     #[cfg_attr(feature = "serde", serde(rename = "steuerkanalLeistungsbeschreibung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub steuerkanal_leistungsbeschreibung: Option<SteuerkanalLeistungsbeschreibung>,
-    /// BO4E type discriminant — always `BoTyp::SteuerbareRessource` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::SteuerbareRessource), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Angabe des Messstellenbetreibers, der der Steuerbaren Ressource zugeordnet ist.
     #[cfg_attr(feature = "serde", serde(rename = "zugeordneteMsbCodenummer"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
     pub zugeordnete_msb_codenummer: Option<crate::identifiers::MarktpartnerId>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -95,15 +95,15 @@ pub struct SteuerbareRessource {
 impl Default for SteuerbareRessource {
     fn default() -> Self {
         Self {
-            eigenschaft_msb_lokation: Default::default(),
+            typ: Some(BoTyp::SteuerbareRessource),
+            version: Some("202607.1.0".to_owned()),
             id: Default::default(),
+            eigenschaft_msb_lokation: Default::default(),
             konfigurationsprodukte: Default::default(),
             lokationsbuendel_objektcode: Default::default(),
             lokationszuordnungen: Default::default(),
             steuerbare_ressource_id: Default::default(),
             steuerkanal_leistungsbeschreibung: Default::default(),
-            typ: Some(BoTyp::SteuerbareRessource),
-            version: Some("202607.1.0".to_owned()),
             zugeordnete_msb_codenummer: Default::default(),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
@@ -121,18 +121,37 @@ impl crate::bo4e_typed_sealed::Sealed for SteuerbareRessource {}
 impl Bo4eObject for SteuerbareRessource {}
 impl crate::bo4e_object_sealed::Sealed for SteuerbareRessource {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for SteuerbareRessource {}
+impl crate::json::sealed::Sealed for SteuerbareRessource {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for SteuerbareRessource {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for SteuerbareRessource {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "eigenschaftMsbLokation",
+        "konfigurationsprodukte",
+        "lokationsbuendelObjektcode",
+        "lokationszuordnungen",
+        "steuerbareRessourceId",
+        "steuerkanalLeistungsbeschreibung",
+        "zugeordneteMsbCodenummer",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -145,7 +164,13 @@ impl std::fmt::Display for SteuerbareRessource {
     }
 }
 impl crate::Bo4eStrict for SteuerbareRessource {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.eigenschaft_msb_lokation {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -195,10 +220,8 @@ impl crate::Bo4eStrict for SteuerbareRessource {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for SteuerbareRessource {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.konfigurationsprodukte {
             let child = crate::strict::field_path(path, "konfigurationsprodukte");

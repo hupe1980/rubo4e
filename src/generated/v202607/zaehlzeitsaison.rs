@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, Zaehlzeittagtyp, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -16,26 +18,6 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, Zaehlzeittagtyp, ZusatzAttribut};
 ///
 /// > **Note:** [Zaehlzeitsaison JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Zaehlzeitsaison.json)
 pub struct Zaehlzeitsaison {
-    /// Bezeichnung der Saison (z.B. "Sommer", "Winter"). Muss zu einem Saisonabschnitt des in der
-    /// übergeordneten `Zaehlzeitdefinition` referenzierten `saisonprofil` passen. Leer, wenn keine
-    /// Saisonunterscheidung getroffen wird.
-    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub bezeichnung: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Die Schaltschemata für die unterschiedlichen Tagtypen (z.B. Werktag, Wochenende, Feiertag)
-    /// innerhalb dieser Saison.
-    #[cfg_attr(feature = "serde", serde(rename = "tagtypen"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub tagtypen: Option<Vec<Zaehlzeittagtyp>>,
     /// BO4E type discriminant — always `ComTyp::Zaehlzeitsaison` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -52,6 +34,26 @@ pub struct Zaehlzeitsaison {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Bezeichnung der Saison (z.B. "Sommer", "Winter"). Muss zu einem Saisonabschnitt des in der
+    /// übergeordneten `Zaehlzeitdefinition` referenzierten `saisonprofil` passen. Leer, wenn keine
+    /// Saisonunterscheidung getroffen wird.
+    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub bezeichnung: Option<String>,
+    /// Die Schaltschemata für die unterschiedlichen Tagtypen (z.B. Werktag, Wochenende, Feiertag)
+    /// innerhalb dieser Saison.
+    #[cfg_attr(feature = "serde", serde(rename = "tagtypen"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub tagtypen: Option<Vec<Zaehlzeittagtyp>>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -72,11 +74,11 @@ pub struct Zaehlzeitsaison {
 impl Default for Zaehlzeitsaison {
     fn default() -> Self {
         Self {
-            bezeichnung: Default::default(),
-            id: Default::default(),
-            tagtypen: Default::default(),
             typ: Some(ComTyp::Zaehlzeitsaison),
             version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
+            bezeichnung: Default::default(),
+            tagtypen: Default::default(),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -93,18 +95,32 @@ impl crate::bo4e_typed_sealed::Sealed for Zaehlzeitsaison {}
 impl Bo4eComponent for Zaehlzeitsaison {}
 impl crate::bo4e_component_sealed::Sealed for Zaehlzeitsaison {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Zaehlzeitsaison {}
+impl crate::json::sealed::Sealed for Zaehlzeitsaison {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Zaehlzeitsaison {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Zaehlzeitsaison {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "bezeichnung",
+        "tagtypen",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -117,7 +133,13 @@ impl std::fmt::Display for Zaehlzeitsaison {
     }
 }
 impl crate::Bo4eStrict for Zaehlzeitsaison {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(items) = &self.tagtypen {
             let child = crate::strict::field_path(path, "tagtypen");
             for (i, item) in items.iter().enumerate() {
@@ -143,10 +165,8 @@ impl crate::Bo4eStrict for Zaehlzeitsaison {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Zaehlzeitsaison {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.tagtypen {
             let child = crate::strict::field_path(path, "tagtypen");

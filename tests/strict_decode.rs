@@ -1,10 +1,5 @@
 //! Integration tests for the recursive strict-decode walker (`Bo4eStrict`):
-//! `collect_unknown_enums`, `unknown_enum_paths`, and `ensure_known_enums`.
-//!
-//! This is the real answer to feedback BUG-3: the lenient `serde` path maps any
-//! unrecognized enum wire value to `Unknown`, so a single `ensure_known_enums()`
-//! call at the ingest boundary replaces per-field `== T::Unknown` checks — and
-//! finds them anywhere in a nested payload, with JSON-paths.
+//! every unknown value is found wherever it sits, with its path and its text.
 //!
 //! Run with:
 //! ```text
@@ -26,46 +21,29 @@ fn clean_value_has_no_unknown_enums() {
         }]),
         ..Default::default()
     };
-    assert_eq!(z.unknown_enum_paths(), Vec::<String>::new());
     assert!(z.ensure_known_enums().is_ok());
 }
 
 #[test]
 fn finds_top_level_and_nested_unknown_enums_with_paths() {
     let z = Zaehler {
-        zaehlertyp: Some(Zaehlertyp::Unknown),
+        zaehlertyp: Some(Zaehlertyp::from_wire_lenient("NEU")),
         zaehlwerke: Some(vec![
             Zaehlwerk {
                 einheit: Some(Mengeneinheit::Kwh), // known
                 ..Default::default()
             },
             Zaehlwerk {
-                einheit: Some(Mengeneinheit::Unknown), // out-of-schema, at index 1
+                einheit: Some(Mengeneinheit::from_wire_lenient("NEU")), // out-of-schema, at index 1
                 ..Default::default()
             },
         ]),
         ..Default::default()
     };
 
-    let paths = z.unknown_enum_paths();
-    assert!(
-        paths.contains(&"zaehlertyp".to_string()),
-        "expected top-level path, got {paths:?}"
-    );
-    assert!(
-        paths.contains(&"zaehlwerke[1].einheit".to_string()),
-        "expected nested array path with correct index, got {paths:?}"
-    );
-    // Index 0 was in-schema and must NOT be reported.
-    assert!(!paths.iter().any(|p| p.contains("[0]")), "got {paths:?}");
-    assert_eq!(
-        paths.len(),
-        2,
-        "exactly two unknowns expected, got {paths:?}"
-    );
-
     let err = z.ensure_known_enums().unwrap_err();
-    assert_eq!(err.paths.len(), 2);
+    assert_eq!(err.paths(), ["zaehlertyp", "zaehlwerke[1].einheit"]);
+    assert_eq!(err.found[1].value, "NEU");
     // Error message is human-readable and lists the paths.
     let msg = err.to_string();
     assert!(msg.contains("zaehlertyp"), "{msg}");
@@ -100,7 +78,7 @@ fn lenient_json_decode_then_strict_reject() {
 
     // ...and the strict check rejects it, pinpointing the offending path.
     let err = z.ensure_known_enums().unwrap_err();
-    assert_eq!(err.paths, vec!["zaehlwerke[1].einheit".to_string()]);
+    assert_eq!(err.paths(), ["zaehlwerke[1].einheit"]);
 }
 
 // ─── AnyBo delegates into the inner BO, and flags an unknown discriminant ──
@@ -112,11 +90,14 @@ fn any_bo_strict_delegates_and_flags_unknown_typ() {
 
     // Known BO with a nested unknown enum → path reported without a wrapper prefix.
     let z = Zaehler {
-        zaehlertyp: Some(Zaehlertyp::Unknown),
+        zaehlertyp: Some(Zaehlertyp::from_wire_lenient("NEU")),
         ..Default::default()
     };
     let any: AnyBo = z.into();
-    assert_eq!(any.unknown_enum_paths(), vec!["zaehlertyp".to_string()]);
+    assert_eq!(
+        any.ensure_known_enums().unwrap_err().paths(),
+        ["zaehlertyp"]
+    );
 
     // Unknown `_typ` discriminant is itself out-of-schema.
     let unknown: AnyBo = serde_json::from_value(serde_json::json!({
@@ -124,5 +105,5 @@ fn any_bo_strict_delegates_and_flags_unknown_typ() {
         "foo": 1
     }))
     .unwrap();
-    assert_eq!(unknown.unknown_enum_paths(), vec!["_typ".to_string()]);
+    assert_eq!(unknown.ensure_known_enums().unwrap_err().paths(), ["_typ"]);
 }

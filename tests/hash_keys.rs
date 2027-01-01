@@ -73,7 +73,7 @@ fn an_enum_keys_both_map_kinds() {
     by_order.insert(Sparte::Strom, "electricity");
     // Declaration order: STROM is listed before GAS in the schema.
     assert_eq!(
-        by_order.keys().copied().collect::<Vec<_>>(),
+        by_order.keys().cloned().collect::<Vec<_>>(),
         [Sparte::Strom, Sparte::Gas]
     );
 }
@@ -85,7 +85,8 @@ fn the_unknown_catch_all_sorts_last() {
     use rubo4e::current::Sparte;
 
     let mut all: Vec<Sparte> = Sparte::VARIANTS.to_vec();
-    all.push(Sparte::Unknown);
+    let newer = Sparte::from_wire_lenient("A");
+    all.insert(0, newer.clone());
     all.sort();
-    assert_eq!(all.last(), Some(&Sparte::Unknown));
+    assert_eq!(all.last(), Some(&newer));
 }

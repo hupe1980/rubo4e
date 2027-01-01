@@ -1,24 +1,8 @@
 //! Every identifier must describe itself the same way in both schema outputs.
 //!
-//! Neither derive gives that by default: `schemars` substitutes the type's
-//! **rustdoc** for the description, overriding whatever a `schema_with` function
-//! sets, and `utoipa` falls back to the rustdoc when its own attribute says
-//! nothing. Left alone, both publish Rust prose — intra-doc links, `assert!`
-//! examples, and for a fully `#`-hidden doctest, an empty code fence.
-//!
-//! `crate::identifiers::schema` is the one table both read. This guard keeps them
-//! reading it:
-//!
-//! 1. Both outputs carry a pattern, a description and an example.
-//! 2. The two agree, field for field. `utoipa` needs the pattern and example as
-//!    literals — it compiles the regex — so those are written twice, and this is
-//!    what makes that safe.
-//! 3. The description is the table's, not the rustdoc's. Checked structurally:
-//!    rustdoc leaks are recognisable, and no real description contains them.
-//! 4. The example matches its own pattern.
-//! 5. The example survives the type's own constructor — the check that stops an
-//!    example drifting into something that merely looks right, like an ID with
-//!    a wrong check digit.
+//! `crate::identifiers::schema` is the one table both read. The tests check that
+//! both outputs say what the table says, and that each example is a valid
+//! identifier that matches its pattern.
 
 #![cfg(all(feature = "schemars", feature = "utoipa"))]
 
@@ -64,8 +48,6 @@ fn cases() -> Vec<Case> {
         case!(EicCode, EIC_CODE),
         case!(BilanzkreisId, BILANZKREIS_ID),
         case!(BilanzierungsgebietId, BILANZIERUNGSGEBIET_ID),
-        case!(AkivId, AKIV_ID),
-        case!(TranchennummerId, TRANCHENNUMMER_ID),
         case!(Iban, IBAN),
         case!(Bic, BIC),
         case!(Zaehlpunktbezeichnung, ZAEHLPUNKTBEZEICHNUNG),
@@ -81,7 +63,6 @@ fn every_exported_identifier_is_covered() {
     // `Zaehlpunktart` and `Zaehlpunkt` are helper types beside the identifiers they
     // classify, not identifiers themselves, so they are not here.
     let expected = [
-        "AkivId",
         "Bic",
         "BilanzierungsgebietId",
         "BilanzkreisId",
@@ -100,7 +81,6 @@ fn every_exported_identifier_is_covered() {
         "SgId",
         "SrId",
         "TrId",
-        "TranchennummerId",
         "Zaehlpunktbezeichnung",
     ];
     let mut actual: Vec<&str> = cases().iter().map(|c| c.name).collect();
@@ -135,9 +115,7 @@ fn both_outputs_carry_a_pattern_a_description_and_an_example() {
     }
 }
 
-/// The two outputs must say the same thing. `utoipa` compiles its regex, so the
-/// pattern and example are literals in the attribute *and* values in the table;
-/// this is what keeps the copies honest.
+/// The two outputs must say the same thing.
 #[test]
 fn the_two_outputs_agree_with_the_table() {
     for case in cases() {
@@ -159,12 +137,7 @@ fn the_two_outputs_agree_with_the_table() {
             );
         }
 
-        // `schemars` writes `examples: [..]`, `utoipa` writes `example: ..` for a
-        // derived newtype and `examples: [..]` for a hand-written schema.
         let example_of = |schema: &serde_json::Value| -> Option<String> {
-            if let Some(one) = field(schema, "example").and_then(|v| v.as_str()) {
-                return Some(one.to_owned());
-            }
             field(schema, "examples")?
                 .as_array()?
                 .first()?
@@ -248,6 +221,38 @@ fn every_example_survives_its_own_constructor() {
             case.meta.example
         );
     }
+}
+
+/// What a type accepts must match its pattern in written form, and the pattern
+/// must not promise values the type refuses for their form.
+#[test]
+fn patterns_and_constructors_agree() {
+    let obis = SCHEMA::OBIS_CODE.pattern;
+    for (code, valid) in [
+        ("255-255:255.255.255*255", true),
+        ("01-00:001.08&3", true),
+        ("1:1.8", true),
+        ("256.8", false),
+        ("1-0:1.8.0*256", false),
+        ("1.8.0#1", false),
+        ("1", false),
+    ] {
+        assert_eq!(ObisCode::new(code).is_ok(), valid, "{code}");
+        assert_eq!(matches_anchored(obis, code), valid, "{code}");
+    }
+
+    let bic = SCHEMA::BIC.pattern;
+    for (code, valid) in [
+        ("E1NEDEFF", true),
+        ("COBA1EFF", false),
+        ("COBADEFFXX", false),
+    ] {
+        assert_eq!(Bic::new(code).is_ok(), valid, "{code}");
+        assert_eq!(matches_anchored(bic, code), valid, "{code}");
+    }
+
+    let eic = SCHEMA::EIC_CODE.pattern;
+    assert!(!matches_anchored(eic, "1-XTEST--------A"));
 }
 
 /// A pattern that matched everything would make the two tests above vacuous, so

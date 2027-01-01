@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Betrag, Bo4eObject, Bo4eTyped, BoTyp, Kostenblock, Kostenklasse, Zeitraum, ZusatzAttribut,
 };
@@ -14,18 +16,34 @@ use super::{
 ///
 /// > **Note:** [Kosten JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Kosten.json)
 pub struct Kosten {
-    /// Für diesen Zeitraum wurden die Kosten ermittelt
-    #[cfg_attr(feature = "serde", serde(rename = "gueltigkeit"))]
+    /// BO4E type discriminant — always `BoTyp::Kosten` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub gueltigkeit: Option<Zeitraum>,
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Kosten), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
     /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
     /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
     #[cfg_attr(feature = "serde", serde(rename = "_id"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub id: Option<String>,
+    /// Für diesen Zeitraum wurden die Kosten ermittelt
+    #[cfg_attr(feature = "serde", serde(rename = "gueltigkeit"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub gueltigkeit: Option<Zeitraum>,
     /// In Kostenblöcken werden Kostenpositionen zusammengefasst. Beispiele: Netzkosten, Umlagen, Steuern etc
     #[cfg_attr(feature = "serde", serde(rename = "kostenbloecke"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -43,22 +61,6 @@ pub struct Kosten {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub summe_kosten: Option<Vec<Betrag>>,
-    /// BO4E type discriminant — always `BoTyp::Kosten` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Kosten), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -79,13 +81,13 @@ pub struct Kosten {
 impl Default for Kosten {
     fn default() -> Self {
         Self {
-            gueltigkeit: Default::default(),
+            typ: Some(BoTyp::Kosten),
+            version: Some("202607.1.0".to_owned()),
             id: Default::default(),
+            gueltigkeit: Default::default(),
             kostenbloecke: Default::default(),
             kostenklasse: Default::default(),
             summe_kosten: Default::default(),
-            typ: Some(BoTyp::Kosten),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -102,18 +104,34 @@ impl crate::bo4e_typed_sealed::Sealed for Kosten {}
 impl Bo4eObject for Kosten {}
 impl crate::bo4e_object_sealed::Sealed for Kosten {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Kosten {}
+impl crate::json::sealed::Sealed for Kosten {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Kosten {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Kosten {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "gueltigkeit",
+        "kostenbloecke",
+        "kostenklasse",
+        "summeKosten",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -126,7 +144,13 @@ impl std::fmt::Display for Kosten {
     }
 }
 impl crate::Bo4eStrict for Kosten {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.gueltigkeit {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -176,10 +200,8 @@ impl crate::Bo4eStrict for Kosten {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Kosten {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.gueltigkeit {
             crate::json::Bo4eExtensions::collect_extension_paths(

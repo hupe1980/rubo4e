@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eObject, Bo4eTyped, BoTyp, Geschaeftspartner, Sparte, Unterschrift, Vertrag, Vertragsart,
     Vertragskonditionen, Vertragsstatus, ZusatzAttribut,
@@ -10,11 +12,37 @@ use super::{
 #[cfg_attr(feature = "validate", garde(allow_unvalidated))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(
+    all(feature = "validate", feature = "versioned", feature = "time"),
+    garde(custom(crate::validation::v202607::validate_buendelvertrag_dates))
+)]
 /// Abbildung eines Bündelvertrags.
 /// Es handelt sich hierbei um eine Liste von Einzelverträgen, die in einem Vertragsobjekt gebündelt sind.
 ///
 /// > **Note:** [Buendelvertrag JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Buendelvertrag.json)
 pub struct Buendelvertrag {
+    /// BO4E type discriminant — always `BoTyp::Buendelvertrag` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Buendelvertrag), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Beschreibung zum Vertrag
     #[cfg_attr(feature = "serde", serde(rename = "beschreibung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -26,25 +54,11 @@ pub struct Buendelvertrag {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub einzelvertraege: Option<Vec<Box<Vertrag>>>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Unterscheidungsmöglichkeiten für die Sparte
     #[cfg_attr(feature = "serde", serde(rename = "sparte"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub sparte: Option<Sparte>,
-    /// BO4E type discriminant — always `BoTyp::Buendelvertrag` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Buendelvertrag), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
     /// Unterzeichner des Vertragspartners1
     #[cfg_attr(feature = "serde", serde(rename = "unterzeichnervp1"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -57,14 +71,6 @@ pub struct Buendelvertrag {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub unterzeichnervp2: Option<Vec<Unterschrift>>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// Hier ist festgelegt, um welche Art von Vertrag es sich handelt. Z.B. Netznutzungvertrag
     #[cfg_attr(feature = "serde", serde(rename = "vertragsart"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -77,7 +83,7 @@ pub struct Buendelvertrag {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -92,7 +98,7 @@ pub struct Buendelvertrag {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub vertragsbeginn: Option<String>,
@@ -103,7 +109,7 @@ pub struct Buendelvertrag {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -118,7 +124,7 @@ pub struct Buendelvertrag {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub vertragsende: Option<String>,
@@ -172,14 +178,14 @@ pub struct Buendelvertrag {
 impl Default for Buendelvertrag {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Buendelvertrag),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             beschreibung: Default::default(),
             einzelvertraege: Default::default(),
-            id: Default::default(),
             sparte: Default::default(),
-            typ: Some(BoTyp::Buendelvertrag),
             unterzeichnervp1: Default::default(),
             unterzeichnervp2: Default::default(),
-            version: Some("202607.1.0".to_owned()),
             vertragsart: Default::default(),
             vertragsbeginn: Default::default(),
             vertragsende: Default::default(),
@@ -204,18 +210,43 @@ impl crate::bo4e_typed_sealed::Sealed for Buendelvertrag {}
 impl Bo4eObject for Buendelvertrag {}
 impl crate::bo4e_object_sealed::Sealed for Buendelvertrag {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Buendelvertrag {}
+impl crate::json::sealed::Sealed for Buendelvertrag {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Buendelvertrag {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Buendelvertrag {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "beschreibung",
+        "einzelvertraege",
+        "sparte",
+        "unterzeichnervp1",
+        "unterzeichnervp2",
+        "vertragsart",
+        "vertragsbeginn",
+        "vertragsende",
+        "vertragskonditionen",
+        "vertragsnummer",
+        "vertragspartner1",
+        "vertragspartner2",
+        "vertragsstatus",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -228,7 +259,13 @@ impl std::fmt::Display for Buendelvertrag {
     }
 }
 impl crate::Bo4eStrict for Buendelvertrag {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(items) = &self.einzelvertraege {
             let child = crate::strict::field_path(path, "einzelvertraege");
             for (i, item) in items.iter().enumerate() {
@@ -319,10 +356,8 @@ impl crate::Bo4eStrict for Buendelvertrag {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Buendelvertrag {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.einzelvertraege {
             let child = crate::strict::field_path(path, "einzelvertraege");

@@ -1,13 +1,12 @@
 # rubo4e
 
-Rust implementation of [BO4E](https://www.bo4e.de/) — *Geschäftsobjekte für die
-Energiewirtschaft*, the object model the German energy industry uses to exchange
-contracts, metering points, invoices, and the parties involved.
+[BO4E](https://www.bo4e.de/) for Rust: the data model the German energy industry uses
+to exchange contracts, market and metering locations, invoices and time series.
 
-`rubo4e` generates the full object model from the official JSON Schema, then adds
-what the schema cannot express: market identifiers that verify their own BDEW
-check digits, enums you can parse strictly at an ingest boundary, and JSON that
-reads what BO4E-python and go-bo4e write and writes what BO4E-python does.
+The types are generated from the official JSON Schema. rubo4e adds what the schema
+cannot express: market identifiers that verify their own check digits, the rules
+BO4E states in prose, and time-series totals. It reads what BO4E-python, go-bo4e and
+BO4E-dotnet write.
 
 [![Crates.io](https://img.shields.io/crates/v/rubo4e.svg)](https://crates.io/crates/rubo4e)
 [![Docs](https://img.shields.io/badge/docs-hupe1980.github.io%2Frubo4e-blue.svg)](https://hupe1980.github.io/rubo4e)
@@ -21,14 +20,14 @@ reads what BO4E-python and go-bo4e write and writes what BO4E-python does.
 
 ## Features
 
-- **Generated types** for every BO, COM and enum, from a committed schema snapshot (`v202607.1.0`)
-- **Validated identifiers** — `MaloId`, `MeloId`, `NeloId`, `EicCode`, `ObisCode`, `MarktpartnerId`, the Redispatch 2.0 IDs, `Iban` / `Bic`, … with spec-accurate check digits
-- **Strict where it matters** — lenient decoding by default; `from_wire` / `FromStr`, `ensure_known_enums()` and `ensure_no_extension_data()` reject out-of-schema values and fields, with JSON paths
-- **German / canonical JSON** — BO4E wire format, unknown fields preserved, hardened parsing for untrusted input
-- **Validation** — constructor checks, plus recursive `garde` rules that trace to the BO4E schema
-- **Time series and units** — coverage audit for `Lastgang` / `Zeitreihe`, kW → kWh integration, register consumption, unit dimensions
-- **Domain helpers** — the Lokationsbündel codelist, namespaced `ZusatzAttribut`s, billing-period and invoice accessors
-- **Typed builders, JSON Schema (`schemars`), OpenAPI (`utoipa`)** — all optional
+- **Generated types** for every BO, COM and enum of BO4E v202607.1.0
+- **Checked identifiers**: MaLo-ID, MeLo-ID, NeLo-ID, EIC, OBIS, Marktpartner-ID, IBAN and more
+- **JSON** with limits for untrusted input, errors that name the field, and canonical output
+- **Strict checks** for values and fields BO4E does not define
+- **Validation** of the rules the BO4E schema states
+- **Time series**: audit and totals, kW to kWh, days of 23 and 25 hours, meter registers
+- **Lokationsbündel** codelist, and namespaced `ZusatzAttribut`s
+- Optional **builders**, **JSON Schema** (`schemars`) and **OpenAPI** (`utoipa`)
 
 ## Installation
 
@@ -42,7 +41,7 @@ cargo add rubo4e --features versioned,json,time,decimal        # the usual appli
 | `identifiers` | ✓       | Identifier types (`MaloId`, `EicCode`, `ObisCode`, …), implies `serde` |
 | `serde`       | ✓       | Serde derives |
 | `versioned`   |         | Generated schema modules (`v202607`, `current`) and the helpers on them |
-| `json`        |         | `serde_json` helpers (`to_json_german()`, hardened readers, …) and the extension-data map |
+| `json`        |         | `Bo4eJsonExt` (`from_json`, `to_json`, `to_json_canonical`) and the extension-data map, implies `versioned` |
 | `time`        |         | `time::Date` / `OffsetDateTime` instead of strings |
 | `decimal`     |         | `rust_decimal::Decimal` instead of strings for amounts and quantities, implies `serde` |
 | `builder`     |         | `typed-builder` derives on all BO/COM structs, implies `versioned` |
@@ -70,8 +69,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Recursive struct validation (`validate`); no direct garde dependency needed.
     vertrag.validate()?;
 
-    // German camelCase JSON — the BO4E wire format (`json`).
-    let json = vertrag.to_json_german()?;
+    // The BO4E wire format (`json`).
+    let json = vertrag.to_json()?;
     println!("{json}");
 
     Ok(())
@@ -80,7 +79,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Identifiers
 
-Every identifier validates at construction; there are no panicking constructors.
+An identifier that exists is valid.
 
 ```rust
 use rubo4e::prelude::*;
@@ -97,7 +96,7 @@ assert!(BilanzierungsgebietId::new("11XSUEDWESTSTRO8").is_err());   // needs Y (
 assert_eq!(ObisCode::new("01-00:01.08.00")?.as_str(), "1-0:1.8.0"); // canonical form
 
 let mp = MarktpartnerId::new("9900357000003")?;
-assert_eq!(mp.nad_agency_code(), "293");               // EDIFACT NAD DE3055
+assert_eq!(mp.authority().nad_agency_code(), "293");   // EDIFACT NAD DE3055
 ```
 
 All types, formats and check-digit procedures:
@@ -105,30 +104,13 @@ All types, formats and check-digit procedures:
 
 ## Strict decoding
 
-Every generated enum has an `Unknown` catch-all, so a lenient decode never fails
-on a value from a newer schema. Where that is wrong, ask:
+A value or field from a newer schema is kept and written back. Where that is wrong, ask:
 
 ```rust
-use rubo4e::{Bo4eEnum, Bo4eStrict, current::{Netzlokation, Zaehlertyp}};
+use rubo4e::{json::Bo4eExtensions, Bo4eStrict};
 
-assert!(Zaehlertyp::from_wire("LFG").is_err());           // strict, also via `str::parse`
-let nelo: Netzlokation = serde_json::from_value(body)?;   // lenient
-nelo.ensure_known_enums()?;                               // Err lists e.g. ["zaehler[1].zaehlertyp"]
-```
-
-A decode does **not** validate field names either: a misspelled key lands in
-`_additional` and the field reads back as `None`.
-
-```rust
-use rubo4e::json::Bo4eExtensions;
-
-let body = serde_json::json!({
-    "_typ": "KOSTEN",
-    "kostenbloecke": [{ "kostenblockBEZEICHNUNG": "x" }]   // misspelled
-});
-let kosten: Kosten = serde_json::from_value(body.clone())?;   // cannot fail
-assert_eq!(kosten.extension_paths(), ["kostenbloecke[0].kostenblockBEZEICHNUNG"]);
-kosten.ensure_no_extension_data()?;                           // Err(UnknownFieldError { paths })
+nelo.ensure_known_enums()?;           // unknown values, e.g. `zaehler[1].zaehlertyp`
+kosten.ensure_no_extension_data()?;   // unknown or misspelled fields, with their paths
 ```
 
 Details: [Serialization](https://hupe1980.github.io/rubo4e/docs/serialization/#a-decode-does-not-validate-field-names).
@@ -136,17 +118,21 @@ Details: [Serialization](https://hupe1980.github.io/rubo4e/docs/serialization/#a
 ## JSON
 
 ```rust
-use rubo4e::json::{Bo4eJsonExt, JsonParseLimits};
+use rubo4e::json::{Bo4eJsonExt, JsonOptions};
 
-let german    = malo.to_json_german()?;      // BO4E wire format
+// Limits on size, depth and number of containers apply while reading.
+let malo = Marktlokation::from_json(&body)?;
+
+// An error names the field: `netzebene: …`, with line and column.
+let options = JsonOptions::new().max_bytes(64 * 1024).deny_unknown_fields(true);
+let malo = Marktlokation::from_json_with(&body, &options)?;
+
+let json      = malo.to_json()?;
 let canonical = malo.to_json_canonical()?;   // recursively sorted keys, for hashing/signing
-
-// Untrusted input: payload size, depth and extension-data budgets enforced while parsing.
-let malo = Marktlokation::from_json_german_hardened(&body, JsonParseLimits::untrusted_defaults())?;
 ```
 
-Unknown fields survive a round trip. Decimal amounts are written as JSON strings
-(`"119.00"`) like BO4E-python; JSON numbers are read too. See
+Amounts are written as JSON strings (`"119.00"`), like BO4E-python; JSON numbers are
+read too. See
 [Serialization](https://hupe1980.github.io/rubo4e/docs/serialization/).
 
 ## Validation
@@ -158,10 +144,28 @@ malo.validate()?;                                           // recursive, report
 let valid: Validated<Marktlokation> = serde_json::from_str(&body)?;   // validates on decode
 ```
 
-`.validate()` runs only rules stated in the BO4E schema (Ortsangabe exclusivity,
-date ordering, invoice totals, line totals). BO4E marks almost every field
-optional, so presence is not checked. See
+`.validate()` checks what the BO4E schema states: order of dates, line totals, sums.
+BO4E marks almost every field optional, so a missing one is not a failure. See
 [Validation](https://hupe1980.github.io/rubo4e/docs/validation/).
+
+## Status
+
+Released and in use, and before 1.0: a minor release may change the API, as the
+[changelog](CHANGELOG.md) states.
+
+**Proven**, by tests that run on every change:
+
+- Output of BO4E-python, go-bo4e and BO4E-dotnet is read, with a pinned result for
+  each document.
+- Unknown fields and enum values are written back unchanged.
+- Every rule of `.validate()` quotes a sentence that is in the schema.
+- Every accepted identifier matches the pattern published for it.
+
+**Not proven:**
+
+- That BO4E-python, go-bo4e or BO4E-dotnet read what rubo4e writes. The tests check
+  the format, and do not run those libraries.
+- A second schema series next to `v202607`. BO4E has not published one.
 
 ## Schema versions
 
@@ -174,24 +178,19 @@ use rubo4e::v202607::Marktlokation;  // a fixed series
 use rubo4e::current::Marktlokation;  // the newest series — moves with crate updates
 ```
 
-Dispatch on the series (`"202607"`), not the full `_version` (`"202607.1.0"`):
-BO4E ships patch releases inside a series. The module path pins the series, not
-enum membership — pin the crate version for that. See
-[Schema Versioning](https://hupe1980.github.io/rubo4e/docs/versioning/) and the
-[CHANGELOG](CHANGELOG.md) for upgrade notes.
+See [Schema Versioning](https://hupe1980.github.io/rubo4e/docs/versioning/) for what
+each of them guarantees.
 
 ## Documentation
 
-- **[hupe1980.github.io/rubo4e](https://hupe1980.github.io/rubo4e)** — guides
-- **[docs.rs/rubo4e](https://docs.rs/rubo4e)** — API reference
-- **[CHANGELOG](CHANGELOG.md)** — release history and upgrade notes
+[API reference](https://docs.rs/rubo4e) · [Changelog](CHANGELOG.md) · Guides:
 
 | Guide | Covers |
 |---|---|
 | [Architecture](https://hupe1980.github.io/rubo4e/docs/architecture/) | Layout, generated-type traits, feature gates |
 | [Identifiers](https://hupe1980.github.io/rubo4e/docs/identifiers/) | Every identifier type and its check-digit procedure |
 | [Lokationsbündel](https://hupe1980.github.io/rubo4e/docs/lokationsbuendel/) | The EDI@Energy codelist and `audit_buendel()` |
-| [Serialization](https://hupe1980.github.io/rubo4e/docs/serialization/) | JSON modes, strict decoding, extension data, hardened parsing, `ZusatzAttribut` namespaces |
+| [Serialization](https://hupe1980.github.io/rubo4e/docs/serialization/) | Reading and writing JSON, limits, strict decoding, extension data, `ZusatzAttribut` namespaces |
 | [Validation](https://hupe1980.github.io/rubo4e/docs/validation/) | Constructor checks, `garde` rules, `Validated<T>` |
 | [Time Series & Units](https://hupe1980.github.io/rubo4e/docs/timeseries/) | Interval and register series, `Zeitraum` modes, unit dimensions |
 | [Beyond the Schema](https://hupe1980.github.io/rubo4e/docs/beyond-the-schema/) | Market rules BO4E does not model, BK6-20-160 Modell 2 |
@@ -202,10 +201,7 @@ enum membership — pin the crate version for that. See
 
 ## MSRV
 
-The minimum supported Rust version is **1.88** (set by `time`), declared as
-`rust-version` and checked in CI. Raising it is a minor version bump. Below the
-floor, Cargo fails at dependency resolution; pin the offending crates with
-`cargo update <crate> --precise <version>` or use the MSRV-aware resolver.
+The minimum supported Rust version is **1.88**. Raising it is a minor version bump.
 
 ## License
 

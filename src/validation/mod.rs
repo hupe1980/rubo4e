@@ -1,15 +1,15 @@
 //! Cross-field business-rule validators for BO4E types, plus the
-//! [`Validated`](crate::validation::Validated) wrapper.
+//! [`Validated`] wrapper.
 //!
 //! ## Validation is recursive
 //!
 //! `.validate()` on a BO checks its own cross-field rules **and descends into
-//! every nested BO, COM and identifier**, reporting each failure at its path —
+//! every nested BO and COM**, reporting each failure at its path —
 //! `rechnungsperiode`, `kostenbloecke[0].kostenpositionen[0]`.
 //!
-//! It does not check **presence**: BO4E declares almost every field optional, so
-//! the rules here are the invariants BO4E states in prose and they fire only on
-//! values that are there.
+//! BO4E declares almost every field optional, so the rules are the invariants it
+//! states in prose, and they fire on values that are there. The one that asks for
+//! a field is the Stornorechnung, which must name the invoice it cancels.
 //!
 //! ## Cross-field validators
 //!
@@ -20,16 +20,14 @@
 //! fn validate_xxx(value: &T, context: &()) -> Result<(), garde::Error>
 //! ```
 //!
-//! They exist only with both `validate` and `versioned`. Every message that names
-//! offending values allocates once, on the failure path; the happy path allocates
-//! nothing.
+//! They exist only with both `validate` and `versioned`.
 
 /// A zero-cost wrapper around a value that has been checked against all garde validation
 /// rules.
 ///
 /// `Validated<T>` is the only way to get a value that is guaranteed to satisfy
 /// every business-rule invariant declared on `T` — and, because validation
-/// descends into nested BOs, COMs, and identifiers, on everything `T` contains.
+/// descends into nested BOs and COMs, on everything `T` contains.
 ///
 /// It is a proof about the *rules*, not about completeness: BO4E declares almost
 /// every field optional, so a `Validated<Rechnung>` may still be missing fields
@@ -146,389 +144,387 @@ where
     }
 }
 
+#[cfg(feature = "versioned")]
+mod rules;
+
 /// Stamps out a validation sub-module for a given schema version (e.g. `v202607`).
 ///
-/// Each version gets its own `pub mod $ver { … }` so that future schema changes
-/// (renamed fields, new rules) can diverge independently per version without
-/// silently applying stale logic from an earlier release.
+/// The functions only name fields; the arithmetic is in `rules`. Each series
+/// gets its own module, so a renamed field or a new rule can diverge. Which
+/// struct runs which rule is in the generator (`cross_field_validators`).
 #[cfg(feature = "versioned")]
 macro_rules! impl_validators {
     ($ver:ident) => {
-        #[allow(missing_docs)]
         pub mod $ver {
+            //! The cross-field rules of one schema series. `.validate()` runs them.
             use crate::generated::$ver::*;
+            #[cfg(feature = "time")]
+            use crate::validation::rules::check_order;
+            #[cfg(feature = "decimal")]
+            use crate::validation::rules::{check_product, check_sum, Amount, Product};
 
-            /// Reports the Ortsangabe fields that are set, when more than one is.
-            ///
-            /// `None` when the value conforms — nought or one of them present.
-            fn conflicting_ortsangaben(present: [(&'static str, bool); 3]) -> Option<String> {
-                let set: Vec<&str> = present
-                    .iter()
-                    .filter(|(_, is_set)| *is_set)
-                    .map(|(name, _)| *name)
-                    .collect();
-                (set.len() > 1).then(|| set.join(", "))
+            type Outcome = Result<(), garde::Error>;
+
+            fn at_most_one_ortsangabe(present: [(&'static str, bool); 3]) -> Outcome {
+                let set = || present.iter().filter(|(_, is_set)| *is_set);
+                if set().count() <= 1 {
+                    return Ok(());
+                }
+                let names: Vec<&str> = set().map(|(name, _)| *name).collect();
+                Err(garde::Error::new(format!(
+                    "at most one Ortsangabe may be set, but {} are",
+                    names.join(", ")
+                )))
             }
 
-            /// **At most one** of `lokationsadresse`, `geoadresse`, or
-            /// `katasterinformation` may be `Some`.
+            /// **At most one** of `lokationsadresse`, `geoadresse` and
+            /// `katasterinformation`.
             ///
-            /// BO4E states mutual exclusivity, not presence: *"Es darf immer nur
-            /// eine Art der Ortsangabe vorhanden sein."* The schema declares no
-            /// `required` array and no `oneOf`, and all three properties default
-            /// to `null`.
-            ///
-            /// **No** Ortsangabe therefore conforms, and is common: BO4E has no
-            /// reference type, so a location referenced from a `Rechnung`, a
-            /// `Vertrag`, or an `Angebot` is a full `Marktlokation` carrying
-            /// little more than its ID.
-            ///
-            /// Checked only when you call `.validate()`; a violating payload
-            /// still deserializes.
-            pub fn validate_marktlokation(v: &Marktlokation, _: &()) -> Result<(), garde::Error> {
-                match conflicting_ortsangaben([
+            /// The schema calls them alternatives: *"Alternativ zu einer
+            /// postalischen Adresse kann hier ein Ort mittels Geokoordinaten
+            /// angegeben werden"*. None at all conforms: a location referenced
+            /// from another document often carries little more than its ID.
+            pub fn validate_marktlokation(v: &Marktlokation, _: &()) -> Outcome {
+                at_most_one_ortsangabe([
                     ("lokationsadresse", v.lokationsadresse.is_some()),
                     ("geoadresse", v.geoadresse.is_some()),
                     ("katasterinformation", v.katasterinformation.is_some()),
-                ]) {
-                    None => Ok(()),
-                    Some(set) => Err(garde::Error::new(format!(
-                        "at most one Ortsangabe may be set, but {set} are — BO4E allows \
-                         either an Adresse, a Geokoordinate, or a Katasteradresse"
-                    ))),
-                }
+                ])
             }
 
-            /// **At most one** of `messadresse`, `geoadresse`, or
-            /// `katasterinformation` may be `Some`.
-            ///
-            /// Same provenance as [`validate_marktlokation`]. The empty case is
-            /// explicit here: `messadresse` is documented *"Nur angeben, wenn
-            /// diese von der Adresse der Marktlokation abweicht"*, so a
-            /// Messlokation matching its Marktlokation carries none by design.
-            pub fn validate_messlokation(v: &Messlokation, _: &()) -> Result<(), garde::Error> {
-                match conflicting_ortsangaben([
+            /// **At most one** of `messadresse`, `geoadresse` and
+            /// `katasterinformation`; see [`validate_marktlokation`].
+            pub fn validate_messlokation(v: &Messlokation, _: &()) -> Outcome {
+                at_most_one_ortsangabe([
                     ("messadresse", v.messadresse.is_some()),
                     ("geoadresse", v.geoadresse.is_some()),
                     ("katasterinformation", v.katasterinformation.is_some()),
-                ]) {
-                    None => Ok(()),
-                    Some(set) => Err(garde::Error::new(format!(
-                        "at most one Ortsangabe may be set, but {set} are — BO4E allows \
-                         either an Adresse, a Geokoordinate, or a Katasteradresse"
-                    ))),
-                }
+                ])
             }
 
-            /// `vertragsbeginn` must be strictly before `vertragsende` when both
-            /// are present.
-            ///
-            /// The ordering check is only performed when the `time` feature is active
-            /// (fields are `time::OffsetDateTime`).  Without `time`, fields are `String`
-            /// and lexicographic comparison is unsafe for partial ISO-8601 forms.
-            // Without `time` the body compiles away and `v` goes unread.
-            #[cfg_attr(not(feature = "time"), allow(unused_variables))]
-            pub fn validate_vertrag_dates(v: &Vertrag, _: &()) -> Result<(), garde::Error> {
-                #[cfg(feature = "time")]
-                if let (Some(start), Some(end)) = (v.vertragsbeginn, v.vertragsende) {
-                    if start >= end {
-                        return Err(garde::Error::new(format!(
-                            "vertragsbeginn ({start}) must be before vertragsende ({end})"
-                        )));
-                    }
-                }
-                Ok(())
+            /// `vertragsbeginn` *"(inklusiv)"* not after `vertragsende` *"(exklusiv)"*.
+            #[cfg(feature = "time")]
+            pub fn validate_vertrag_dates(v: &Vertrag, _: &()) -> Outcome {
+                check_order(
+                    ("vertragsbeginn", v.vertragsbeginn),
+                    ("vertragsende", v.vertragsende),
+                )
             }
 
-            /// `bilanzierungsbeginn` must be ≤ `bilanzierungsende` when both are
-            /// present.
-            ///
-            /// The ordering check is only performed when the `time` feature is active.
-            // Without `time` the body compiles away and `v` goes unread.
-            #[cfg_attr(not(feature = "time"), allow(unused_variables))]
-            pub fn validate_bilanzierung_dates(
-                v: &Bilanzierung,
-                _: &(),
-            ) -> Result<(), garde::Error> {
-                #[cfg(feature = "time")]
-                if let (Some(start), Some(end)) = (v.bilanzierungsbeginn, v.bilanzierungsende) {
-                    if start > end {
-                        return Err(garde::Error::new(format!(
-                            "bilanzierungsbeginn ({start}) must be ≤ bilanzierungsende ({end})"
-                        )));
-                    }
-                }
-                Ok(())
+            /// `vertragsbeginn` *"(inklusiv)"* not after `vertragsende` *"(exklusiv)"*.
+            #[cfg(feature = "time")]
+            pub fn validate_buendelvertrag_dates(v: &Buendelvertrag, _: &()) -> Outcome {
+                check_order(
+                    ("vertragsbeginn", v.vertragsbeginn),
+                    ("vertragsende", v.vertragsende),
+                )
             }
 
-            /// Invoice consistency checks, each traceable to a sentence in the
-            /// BO4E schema:
+            /// `vertragsteilbeginn` *"(inklusiv)"* not after `vertragsteilende`
+            /// *"(exklusiv)"*.
+            #[cfg(feature = "time")]
+            pub fn validate_vertragsteil_dates(v: &Vertragsteil, _: &()) -> Outcome {
+                check_order(
+                    ("vertragsteilbeginn", v.vertragsteilbeginn),
+                    ("vertragsteilende", v.vertragsteilende),
+                )
+            }
+
+            /// `von`, *"inklusiver von-Zeitpunkt"*, not after `bis`, *"exklusiver
+            /// bis-Zeitpunkt"*.
+            #[cfg(feature = "time")]
+            pub fn validate_kostenposition_dates(v: &Kostenposition, _: &()) -> Outcome {
+                check_order(("von", v.von), ("bis", v.bis))
+            }
+
+            /// `von`, *"inklusiver von-Zeitpunkt"*, not after `bis`, *"exklusiver
+            /// bis-Zeitpunkt"*.
+            #[cfg(feature = "time")]
+            pub fn validate_fremdkostenposition_dates(v: &Fremdkostenposition, _: &()) -> Outcome {
+                check_order(("von", v.von), ("bis", v.bis))
+            }
+
+            /// A `Zeitraum` states something, and does not end before it starts.
             ///
-            /// 1. All monetary fields must agree on a currency. Two `Betrag`s in
-            ///    one invoice denominated differently cannot be summed, so any
-            ///    downstream total would be meaningless.
-            /// 2. `gesamtbrutto` is *"Die Summe aus Netto- und Steuerbetrag"* —
-            ///    so `gesamtnetto + gesamtsteuer == gesamtbrutto` when all three
-            ///    are present.
-            /// 3. `steuerbetraege` is *"eine Liste mit Steuerbeträgen … die Summe
-            ///    dieser Beträge ergibt den Wert für gesamtsteuer"* — so the
-            ///    line-level tax amounts must sum to `gesamtsteuer`.
+            /// With all four date and time fields it is a pair of points in time
+            /// and those are compared: two offsets can put the later instant on
+            /// the earlier calendar date. Otherwise the dates are, and since
+            /// both are *"inklusiv"*, `startdatum == enddatum` is one day.
             ///
-            /// "If two totals are stated the third must be too" is a house rule
-            /// BO4E does not state, so it lives in
-            /// [`quality::rechnung_totals_are_complete`] instead.
-            ///
-            /// # Not checked: `zuZahlen`
-            ///
-            /// Its schema description reads *"(gesamtbrutto - vorausbezahlt -
-            /// rabattBrutto)"*, but v202607 has no `rabattBrutto` — only
-            /// `rabattNetto`, a **net** discount, which cannot be subtracted from
-            /// a gross total. The equation is not reconstructible from the
-            /// payload, so nothing is asserted about it.
-            ///
-            /// The arithmetic is gated on the `decimal` feature; without it
-            /// `Betrag.wert` is `Option<String>` and numeric comparison is unsafe.
-            // Without `decimal` the body compiles away and `v` goes unread.
-            #[cfg_attr(not(feature = "decimal"), allow(unused_variables))]
-            pub fn validate_rechnung_arithmetic(v: &Rechnung, _: &()) -> Result<(), garde::Error> {
-                #[cfg(feature = "decimal")]
+            /// An unparsable Uhrzeit is not reported: the schema states no rule
+            /// about it. Read it with `startuhrzeit_parsed`.
+            pub fn validate_zeitraum(v: &Zeitraum, _: &()) -> Outcome {
+                if v.dauer.is_none()
+                    && v.startdatum.is_none()
+                    && v.enddatum.is_none()
+                    && v.startuhrzeit.is_none()
+                    && v.enduhrzeit.is_none()
                 {
-                    use rust_decimal::Decimal;
-
-                    let wert =
-                        |b: &Option<Betrag>| -> Option<Decimal> { b.as_ref().and_then(|b| b.wert) };
-
-                    // 1. Currency-mismatch guard.
-                    let waehrung = |b: &Option<Betrag>| b.as_ref().and_then(|b| b.waehrung);
-                    let currencies = [
-                        ("gesamtnetto", waehrung(&v.gesamtnetto)),
-                        ("gesamtsteuer", waehrung(&v.gesamtsteuer)),
-                        ("gesamtbrutto", waehrung(&v.gesamtbrutto)),
-                        ("rabatt_netto", waehrung(&v.rabatt_netto)),
-                        ("zu_zahlen", waehrung(&v.zu_zahlen)),
-                    ];
-                    let mut first_currency = None;
-                    let mut first_field = "";
-                    for (field, currency) in currencies {
-                        if let Some(c) = currency {
-                            match first_currency {
-                                None => {
-                                    first_currency = Some(c);
-                                    first_field = field;
-                                }
-                                Some(fc) if fc != c => {
-                                    return Err(garde::Error::new(format!(
-                                        "currency mismatch: {first_field} uses {fc:?} \
-                                         but {field} uses {c:?} — all Betrag fields in a \
-                                         Rechnung must use the same Waehrungscode"
-                                    )));
-                                }
-                                _ => {}
-                            }
-                        }
-                    }
-
-                    let netto = wert(&v.gesamtnetto);
-                    let steuer = wert(&v.gesamtsteuer);
-                    let brutto = wert(&v.gesamtbrutto);
-
-                    // 2. gesamtbrutto = gesamtnetto + gesamtsteuer.
-                    if let (Some(n), Some(s), Some(b)) = (netto, steuer, brutto) {
-                        if n + s != b {
-                            return Err(garde::Error::new(format!(
-                                "gesamtnetto ({n}) + gesamtsteuer ({s}) must equal \
-                                 gesamtbrutto ({b})"
-                            )));
-                        }
-                    }
-
-                    // 3. sum(steuerbetraege[*].steuerwert) = gesamtsteuer.
-                    //
-                    // Only checked when every entry states a `steuerwert`: a list
-                    // that omits one is incomplete rather than wrong, and summing
-                    // the rest would report a mismatch that is not there.
-                    if let (Some(entries), Some(total)) = (v.steuerbetraege.as_deref(), steuer) {
-                        let all_stated =
-                            !entries.is_empty() && entries.iter().all(|e| e.steuerwert.is_some());
-                        if all_stated {
-                            let summed = entries
-                                .iter()
-                                .filter_map(|e| e.steuerwert)
-                                .try_fold(Decimal::ZERO, |acc, v| acc.checked_add(v));
-                            match summed {
-                                Some(sum) if sum != total => {
-                                    return Err(garde::Error::new(format!(
-                                        "steuerbetraege sum to {sum}, but gesamtsteuer \
-                                         is {total}"
-                                    )));
-                                }
-                                None => {
-                                    return Err(garde::Error::new(
-                                        "steuerbetraege overflow the Decimal range when summed",
-                                    ));
-                                }
-                                _ => {}
-                            }
-                        }
-                    }
-                } // end #[cfg(feature = "decimal")]
-                Ok(())
-            }
-
-            /// `Zeitraum` must encode **at least one** of the three modes:
-            ///
-            /// 1. **Duration**: `dauer` is set (ISO 8601 duration string, e.g. `"P1DT"`)
-            /// 2. **Date range**: `startdatum` or `enddatum` is set
-            /// 3. **Time range**: `startuhrzeit` or `enduhrzeit` is set
-            ///
-            /// Combinations are *not* rejected — the BO4E schema permits them, and a
-            /// stricter "exactly one" rule would reject payloads that real senders
-            /// produce (e.g. a date range annotated with an explicit duration).
-            /// An entirely empty `Zeitraum` carries no information and is rejected.
-            ///
-            /// When both dates are present, `startdatum` must be **on or before**
-            /// `enddatum` (only checked when `time` is active).
-            ///
-            /// # …and where it *is* `<`
-            ///
-            /// When all four fields are present the value is the third mode — a
-            /// start Zeitpunkt and an end Zeitpunkt — and there the start must be
-            /// **strictly** before the end: `startuhrzeit` is *"inklusiv"* and
-            /// `enduhrzeit` *"exklusiv"*, so an end at or before the start
-            /// encloses no time at all. The date check cannot see it, because
-            /// both instants can fall on the same date.
-            ///
-            /// # Why `<=` and not `<`
-            ///
-            /// BO4E declares both dates **inclusive**, and gives `'2025-01-01'` as
-            /// the example for *both* of them: `startdatum == enddatum` is a
-            /// valid one-day period, not an empty one, and a strict `<` would
-            /// reject every single-day Zeitraum in circulation.
-            pub fn validate_zeitraum(v: &Zeitraum, _: &()) -> Result<(), garde::Error> {
-                let has_duration = v.dauer.is_some();
-                let has_date = v.startdatum.is_some() || v.enddatum.is_some();
-                let has_time = v.startuhrzeit.is_some() || v.enduhrzeit.is_some();
-
-                if !has_duration && !has_date && !has_time {
                     return Err(garde::Error::new(
                         "Zeitraum must have at least one of: dauer, startdatum/enddatum, \
                          or startuhrzeit/enduhrzeit",
                     ));
                 }
-
-                // Date ordering is only checked with `time`, where the fields are
-                // `time::Date` and compare chronologically.  Without it they are
-                // `String`, and a lexicographic comparison of partial ISO-8601
-                // forms is not the same order.
-                #[cfg(feature = "time")]
-                if let (Some(start), Some(end)) = (v.startdatum, v.enddatum) {
-                    if start > end {
-                        return Err(garde::Error::new(format!(
-                            "startdatum ({start}) must be on or before enddatum ({end}); \
-                             both bounds are inclusive, so a one-day period has start == end"
-                        )));
-                    }
-                }
-
-                // When all four fields are present the value is BO4E's third mode
-                // — a start *Zeitpunkt* and an end *Zeitpunkt* — and the two
-                // inclusivity statements pin its shape: `startuhrzeit` is
-                // "inklusiv" and `enduhrzeit` "exklusiv", so the period is
-                // [start, end) and an end at or before the start encloses
-                // nothing. That is a contradiction the date check alone cannot
-                // see: both instants can share a date.
-                //
-                // An unparsable Uhrzeit is *not* reported here. Rejecting it
-                // would make `.validate()` answer a question about string syntax
-                // that the schema states no rule for; read it through
-                // `startuhrzeit_parsed` and decide there.
                 #[cfg(feature = "time")]
                 if let (Some(Ok(start)), Some(Ok(end))) = (v.start_instant(), v.end_instant()) {
-                    if start >= end {
-                        return Err(garde::Error::new(format!(
-                            "start instant ({start}) must be strictly before end instant \
-                             ({end}); startuhrzeit is inclusive and enduhrzeit exclusive, \
-                             so the period would enclose no time at all"
-                        )));
-                    }
+                    return check_order(("start", Some(start)), ("end", Some(end)));
                 }
-
+                #[cfg(feature = "time")]
+                check_order(("startdatum", v.startdatum), ("enddatum", v.enddatum))?;
                 Ok(())
             }
 
-            /// Kostenposition arithmetic: the line total must be the product of
-            /// unit price and quantity.
-            ///
-            /// The schema describes `betragKostenposition` as the result of
-            /// *"<Menge * Einzelpreis>"* **or** *"<Einzelpreis / (Anzahl Tage
-            /// Jahr) * zeitmenge"*. Only the first form is checkable from the
-            /// fields alone — the second needs the day count of the billing
-            /// year, which the COM does not carry — so a position that states a
-            /// `zeitmenge` is skipped rather than measured against the wrong
-            /// formula.
-            ///
-            /// # Rounding
-            ///
-            /// The product is compared at the **scale of the stated amount**.
-            /// A unit price of `0.2843 €/kWh` over `3333 kWh` is `947.5719`,
-            /// which every invoice in circulation writes as `947.57`; demanding
-            /// exact equality (or equality at ten decimal places, as an earlier
-            /// revision did) rejects the entire real-world corpus.
-            ///
-            /// Gated on the `decimal` feature; without it the fields are
-            /// `Option<String>` and numeric arithmetic is not available.
-            // Without `decimal` the body compiles away and `v` goes unread.
-            #[cfg_attr(not(feature = "decimal"), allow(unused_variables))]
-            pub fn validate_kostenposition_arithmetic(
-                v: &Kostenposition,
-                _: &(),
-            ) -> Result<(), garde::Error> {
-                #[cfg(feature = "decimal")]
-                {
-                    use rust_decimal::Decimal;
-
-                    // A time-proportional position uses the other formula.
-                    if v.zeitmenge.is_some() {
-                        return Ok(());
-                    }
-                    let betrag = v.betrag_kostenposition.as_ref().and_then(|b| b.wert);
-                    let einzelpreis = v.einzelpreis.as_ref().and_then(|p| p.wert);
-                    let menge = v.menge.as_ref().and_then(|m| m.wert);
-
-                    if let (Some(ep), Some(m), Some(b)) = (einzelpreis, menge, betrag) {
-                        let Some(product) = ep.checked_mul(m) else {
-                            return Err(garde::Error::new(format!(
-                                "einzelpreis ({ep}) * menge ({m}) overflows the Decimal range"
-                            )));
-                        };
-                        // Accept the amount if it is *a* correct rounding of the
-                        // product to its own scale — i.e. within half a unit in
-                        // the last stated place.  Comparing against one rounding
-                        // mode would reject the other: invoices round halves up,
-                        // `Decimal::round_dp` rounds them to even.
-                        //
-                        // `try_new`, not `new`: an amount already at `Decimal`'s
-                        // maximum scale of 28 would ask for a scale of 29, and
-                        // `Decimal::new` *panics* on that.  A payload can carry
-                        // one, and a validator handed untrusted input must not be
-                        // a way to bring the process down.  At that scale there
-                        // is no room left for a tolerance anyway, so the
-                        // comparison falls back to exact equality.
-                        let scale = b.scale();
-                        let half_ulp = scale
-                            .checked_add(1)
-                            .and_then(|s| Decimal::try_new(5, s).ok())
-                            .unwrap_or(Decimal::ZERO);
-                        if (product - b).abs() > half_ulp {
-                            return Err(garde::Error::new(format!(
-                                "einzelpreis.wert ({ep}) * menge.wert ({m}) = {product}, \
-                                 which does not round to betrag_kostenposition.wert ({b}) \
-                                 at its own scale of {scale} decimal place(s)"
-                            )));
-                        }
-                    }
-                } // end #[cfg(feature = "decimal")]
+            /// A Stornorechnung names the invoice it cancels: *"im Falle "true"
+            /// findet sich im Attribut "originalrechnungsnummer" die Nummer der
+            /// Originalrechnung"*.
+            pub fn validate_rechnung_storno(v: &Rechnung, _: &()) -> Outcome {
+                let named = v
+                    .original_rechnungsnummer
+                    .as_deref()
+                    .is_some_and(|n| !n.trim().is_empty());
+                if v.ist_storno == Some(true) && !named {
+                    return Err(garde::Error::new(
+                        "istStorno is true, but originalRechnungsnummer is not stated",
+                    ));
+                }
                 Ok(())
+            }
+
+            #[cfg(feature = "decimal")]
+            fn amount(b: &Option<Betrag>) -> Amount<&Waehrungscode> {
+                b.as_ref()
+                    .map_or((None, None), |b| (b.wert, b.waehrung.as_ref()))
+            }
+
+            /// `gesamtbrutto` is *"Die Summe aus Netto- und Steuerbetrag"*.
+            ///
+            /// `zuZahlen` is not checked: its formula subtracts a
+            /// `rabattBrutto` the schema does not have.
+            #[cfg(feature = "decimal")]
+            pub fn validate_rechnung_brutto(v: &Rechnung, _: &()) -> Outcome {
+                check_sum(
+                    "gesamtbrutto",
+                    amount(&v.gesamtbrutto),
+                    "gesamtnetto and gesamtsteuer",
+                    [amount(&v.gesamtnetto), amount(&v.gesamtsteuer)],
+                )
+            }
+
+            /// `steuerbetraege`: *"die Summe dieser Beträge ergibt den Wert für
+            /// gesamtsteuer"*.
+            #[cfg(feature = "decimal")]
+            pub fn validate_rechnung_steuer(v: &Rechnung, _: &()) -> Outcome {
+                check_sum(
+                    "gesamtsteuer",
+                    amount(&v.gesamtsteuer),
+                    "steuerbetraege",
+                    v.steuerbetraege
+                        .iter()
+                        .flatten()
+                        .map(|s| (s.steuerwert, s.waehrungscode.as_ref())),
+                )
+            }
+
+            /// `summeKostenblock` is *"Die Summe aller Kostenpositionen dieses
+            /// Blocks"*.
+            #[cfg(feature = "decimal")]
+            pub fn validate_kostenblock_summe(v: &Kostenblock, _: &()) -> Outcome {
+                check_sum(
+                    "summeKostenblock",
+                    amount(&v.summe_kostenblock),
+                    "kostenpositionen",
+                    v.kostenpositionen
+                        .iter()
+                        .flatten()
+                        .map(|p| amount(&p.betrag_kostenposition)),
+                )
+            }
+
+            /// `summeKostenblock` is *"Die Summe aller Kostenpositionen dieses
+            /// Blocks"*.
+            #[cfg(feature = "decimal")]
+            pub fn validate_fremdkostenblock_summe(v: &Fremdkostenblock, _: &()) -> Outcome {
+                check_sum(
+                    "summeKostenblock",
+                    amount(&v.summe_kostenblock),
+                    "kostenpositionen",
+                    v.kostenpositionen
+                        .iter()
+                        .flatten()
+                        .map(|p| amount(&p.betrag_kostenposition)),
+                )
+            }
+
+            /// `summeKosten` is *"Die Gesamtsumme über alle Kostenblöcke und
+            /// -positionen"*. `Kosten.summeKosten` is a list whose entries the
+            /// schema does not explain, so it is not checked.
+            #[cfg(feature = "decimal")]
+            pub fn validate_fremdkosten_summe(v: &Fremdkosten, _: &()) -> Outcome {
+                check_sum(
+                    "summeKosten",
+                    amount(&v.summe_kosten),
+                    "kostenbloecke",
+                    v.kostenbloecke
+                        .iter()
+                        .flatten()
+                        .map(|b| amount(&b.summe_kostenblock)),
+                )
+            }
+
+            /// Price times quantity, in the units the document states.
+            ///
+            /// Skipped when the units leave the product open: no currency unit
+            /// on the price, an amount in another currency, or a reference unit
+            /// the quantity does not convert into.
+            #[cfg(feature = "decimal")]
+            fn price_times_quantity(
+                name: &str,
+                stated: &Option<Betrag>,
+                price: &Option<Preis>,
+                quantity: &Option<Menge>,
+            ) -> Outcome {
+                use rust_decimal::Decimal;
+
+                let (Some(stated), Some(price), Some(quantity)) = (stated, price, quantity) else {
+                    return Ok(());
+                };
+                let (Some(amount), Some(p), Some(q)) = (stated.wert, price.wert, quantity.wert)
+                else {
+                    return Ok(());
+                };
+                if !matches!(stated.waehrung, None | Some(Waehrungscode::Eur)) {
+                    return Ok(());
+                }
+                let per_euro = match price.einheit {
+                    Some(Waehrungseinheit::Eur) => Decimal::ONE,
+                    Some(Waehrungseinheit::Ct) => Decimal::ONE_HUNDRED,
+                    _ => return Ok(()),
+                };
+                let ratio = match (&quantity.einheit, &price.bezugswert) {
+                    (None, None) => Some((Decimal::ONE, Decimal::ONE)),
+                    (Some(from), Some(to)) => from.ratio_to(to),
+                    _ => None,
+                };
+                let Some((numerator, denominator)) = ratio else {
+                    return Ok(());
+                };
+                let Some(denominator) = denominator.checked_mul(per_euro) else {
+                    return Ok(());
+                };
+                check_product(
+                    name,
+                    amount,
+                    &Product {
+                        price: p,
+                        quantity: q,
+                        numerator,
+                        denominator,
+                    },
+                )
+            }
+
+            /// `betragKostenposition` is the result of *"<Menge * Einzelpreis>"*.
+            ///
+            /// The other formula in the schema, for a position with a
+            /// `zeitmenge`, needs the day count of the year, which the document
+            /// does not carry. Such a position is skipped.
+            #[cfg(feature = "decimal")]
+            pub fn validate_kostenposition_betrag(v: &Kostenposition, _: &()) -> Outcome {
+                if v.zeitmenge.is_some() {
+                    return Ok(());
+                }
+                price_times_quantity(
+                    "betragKostenposition",
+                    &v.betrag_kostenposition,
+                    &v.einzelpreis,
+                    &v.menge,
+                )
+            }
+
+            /// As [`validate_kostenposition_betrag`]; the schema text is the same.
+            #[cfg(feature = "decimal")]
+            pub fn validate_fremdkostenposition_betrag(v: &Fremdkostenposition, _: &()) -> Outcome {
+                if v.zeitmenge.is_some() {
+                    return Ok(());
+                }
+                price_times_quantity(
+                    "betragKostenposition",
+                    &v.betrag_kostenposition,
+                    &v.einzelpreis,
+                    &v.menge,
+                )
+            }
+
+            /// `positionskosten` are *"Kosten (positionspreis * positionsmenge)"*.
+            #[cfg(feature = "decimal")]
+            pub fn validate_angebotsposition_kosten(v: &Angebotsposition, _: &()) -> Outcome {
+                price_times_quantity(
+                    "positionskosten",
+                    &v.positionskosten,
+                    &v.positionspreis,
+                    &v.positionsmenge,
+                )
+            }
+
+            /// `gesamtpreis` is *"einzelpreis * positionsMenge * (Faktor aus
+            /// zeitbezogeneMenge)"*. A position with a time part is skipped: the
+            /// factor depends on how months and days are counted.
+            #[cfg(feature = "decimal")]
+            pub fn validate_rechnungsposition_gesamtpreis(
+                v: &Rechnungsposition,
+                _: &(),
+            ) -> Outcome {
+                if v.zeitbezogene_menge.is_some() || v.zeiteinheit.is_some() {
+                    return Ok(());
+                }
+                price_times_quantity(
+                    "gesamtpreis",
+                    &v.gesamtpreis,
+                    &v.einzelpreis,
+                    &v.positions_menge,
+                )
+            }
+
+            /// *"Das `_id` Feld der unterschiedlichen Preispositionen muss
+            /// innerhalb einer `Tarifpreiszeitscheibe` entsprechend unique
+            /// sein."*
+            pub fn validate_tarifpreiszeitscheibe_ids(
+                v: &Tarifpreiszeitscheibe,
+                _: &(),
+            ) -> Outcome {
+                let mut ids: Vec<&str> = Vec::new();
+                ids.extend(
+                    v.einheits_preispositionen
+                        .iter()
+                        .flatten()
+                        .filter_map(|p| p.id.as_deref()),
+                );
+                ids.extend(
+                    v.lastvariable_preispositionen
+                        .iter()
+                        .flatten()
+                        .filter_map(|p| p.id.as_deref()),
+                );
+                ids.extend(
+                    v.relative_preispositionen
+                        .iter()
+                        .flatten()
+                        .filter_map(|p| p.id.as_deref()),
+                );
+                ids.extend(
+                    v.zeitvariable_preispositionen
+                        .iter()
+                        .flatten()
+                        .filter_map(|p| p.id.as_deref()),
+                );
+                ids.sort_unstable();
+                match ids.windows(2).find(|w| w[0] == w[1]) {
+                    Some(w) => Err(garde::Error::new(format!(
+                        "two Preispositionen share the _id {:?}",
+                        w[0]
+                    ))),
+                    None => Ok(()),
+                }
             }
 
             /// Data-quality rules this crate considers sensible, which **BO4E
@@ -536,8 +532,8 @@ macro_rules! impl_validators {
             ///
             /// Nothing here is wired into `#[derive(garde::Validate)]`, so
             /// `.validate()` and [`Validated<T>`](crate::validation::Validated)
-            /// never run it. That keeps `.validate()` answering *"does this
-            /// conform to BO4E"* — a claim you can make about a document a
+            /// never run it. That keeps `.validate()` answering "does this
+            /// conform to BO4E" — a claim you can make about a document a
             /// counterparty sent.
             ///
             /// Call these by name: typically on documents you produce, or as a
@@ -564,7 +560,72 @@ macro_rules! impl_validators {
             /// # }
             /// ```
             pub mod quality {
-                use super::Rechnung;
+                use super::*;
+
+                /// `bilanzierungsbeginn` should not be after `bilanzierungsende`.
+                ///
+                /// The schema describes neither field, so this is no conformance
+                /// rule.
+                ///
+                /// # Errors
+                /// A [`garde::Error`] naming both dates.
+                #[cfg(feature = "time")]
+                pub fn bilanzierung_dates_are_ordered(v: &Bilanzierung) -> Outcome {
+                    check_order(
+                        ("bilanzierungsbeginn", v.bilanzierungsbeginn),
+                        ("bilanzierungsende", v.bilanzierungsende),
+                    )
+                }
+
+                /// `gesamtnetto` should be the sum of the positions' `gesamtpreis`.
+                ///
+                /// The schema says *"Die Summe der Nettobeträge der
+                /// Rechnungsteile"* but never calls `gesamtpreis` net, so reading
+                /// it that way is an inference. Skipped with `teilrechnungen` or a
+                /// `rabattNetto`, whose place in the sum the schema leaves open.
+                ///
+                /// # Errors
+                /// A [`garde::Error`] naming the sum and the stated total.
+                #[cfg(feature = "decimal")]
+                pub fn rechnung_netto_matches_positions(v: &Rechnung) -> Outcome {
+                    if v.teilrechnungen.is_some() || v.rabatt_netto.is_some() {
+                        return Ok(());
+                    }
+                    check_sum(
+                        "gesamtnetto",
+                        amount(&v.gesamtnetto),
+                        "rechnungspositionen",
+                        v.rechnungspositionen
+                            .iter()
+                            .flatten()
+                            .map(|p| amount(&p.gesamtpreis)),
+                    )
+                }
+
+                /// `gesamtsteuer` should be the sum of the positions' taxes.
+                ///
+                /// *"Die Summe der Steuerbeträge der Rechnungsteile"*, but tax is
+                /// commonly computed per rate over the whole invoice, which
+                /// differs from the per-line sum by rounding.
+                ///
+                /// # Errors
+                /// A [`garde::Error`] naming the sum and the stated total.
+                #[cfg(feature = "decimal")]
+                pub fn rechnung_steuer_matches_positions(v: &Rechnung) -> Outcome {
+                    if v.teilrechnungen.is_some() {
+                        return Ok(());
+                    }
+                    check_sum(
+                        "gesamtsteuer",
+                        amount(&v.gesamtsteuer),
+                        "rechnungspositionen",
+                        v.rechnungspositionen.iter().flatten().map(|p| {
+                            p.steuerbetrag
+                                .as_ref()
+                                .map_or((None, None), |s| (s.steuerwert, s.waehrungscode.as_ref()))
+                        }),
+                    )
+                }
 
                 /// All three invoice totals must be present, or none of them.
                 ///
@@ -640,7 +701,7 @@ pub mod current {
 
 /// A single structured validation failure, extracted from a [`garde::Report`].
 ///
-/// Use [`report_errors`] to convert a `garde::Report` into an iterator of these.
+/// Use [`report_errors`] to convert a `garde::Report` into a list of these.
 #[cfg(feature = "validate")]
 #[cfg_attr(docsrs, doc(cfg(feature = "validate")))]
 #[derive(Debug, Clone, PartialEq, Eq)]

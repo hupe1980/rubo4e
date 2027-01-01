@@ -1,12 +1,9 @@
 //! Namespaced `ZusatzAttribut`s: the supported way to carry what BO4E does not
 //! model.
 //!
-//! BO4E gives every Geschäftsobjekt and component a `zusatzAttribute` list —
-//! *"Beim Austausch von Datenobjekten zwischen verschiedenen Systemen ist es daher
-//! hilfreich, sich die eindeutigen IDs der anzubindenden Systeme zu merken"* — and
-//! then says nothing about how two systems writing into the same list stay out of
-//! each other's way. This module supplies the missing half: a `namespace:key`
-//! convention and typed accessors over it.
+//! BO4E gives every BO and COM a `zusatzAttribute` list, and does not say how two
+//! systems writing into it stay apart. This module adds a `namespace:key`
+//! convention and typed accessors.
 //!
 //! ```
 //! # #[cfg(all(feature = "versioned", feature = "json"))] {
@@ -19,14 +16,12 @@
 //! let mut sr = SteuerbareRessource::default();
 //!
 //! // BO4E has no slot for an EEBUS SKI, so it travels in a namespace.
-//! sr.set_zusatz_attribut_in(
-//!     &HEMS,
-//!     "eebus-ski",
+//! sr.set_zusatz_attribut(HEMS.name("eebus-ski"),
 //!     "d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0",
 //! );
 //!
 //! assert_eq!(
-//!     sr.zusatz_attribut_str_in(&HEMS, "eebus-ski"),
+//!     sr.zusatz_attribut_str(&HEMS.name("eebus-ski")),
 //!     Some("d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0"),
 //! );
 //!
@@ -36,28 +31,17 @@
 //! # }
 //! ```
 //!
-//! # Why a namespace and not a field
+//! # Limits
 //!
-//! Anything you put in `zusatzAttribute` is, by construction, outside the
-//! standard. Two facts follow, and both are the reason this module exists rather
-//! than a set of new struct fields:
+//! - A receiver may drop `zusatzAttribute`, so do not make it the only copy of a
+//!   value.
+//! - Without a namespace, `"id"` written by two systems is one entry, and the
+//!   second write wins.
+//! - Where BO4E has a field, use it: a control channel's characteristic is
+//!   [`SteuerkanalLeistungsbeschreibung`].
 //!
-//! 1. **A receiver may drop it.** BO4E states no obligation to round-trip
-//!    `zusatzAttribute`, so treat a namespaced value as a hint you re-derive, not
-//!    as the system of record.
-//! 2. **A collision is silent.** `"id"` written by two systems is one entry, and
-//!    the second write wins. `"mako:id"` and `"hems:id"` are two.
-//!
-//! Where BO4E *does* model something, use the field: a control channel's
-//! characteristic is [`SteuerkanalLeistungsbeschreibung`], not a namespaced
-//! string. Check first — the *Beyond the Schema* guide lists what looks missing
-//! and is not.
-//!
-//! Defining the **values** is the domain crate's job, not this one's; `rubo4e`
-//! would be inventing code lists the market has not published.
-//! [`set_zusatz_attribut_as`](ZusatzAttributeExt::set_zusatz_attribut_as) stores
-//! any `Serialize`, so an enum defined in *your* crate round-trips with no
-//! stringly-typed step.
+//! [`set_zusatz_attribut_as`](ZusatzAttributeExt::set_zusatz_attribut_as) stores any
+//! `Serialize`, such as a code list of your own.
 //!
 //! [`SteuerkanalLeistungsbeschreibung`]: crate::current::SteuerkanalLeistungsbeschreibung
 
@@ -72,14 +56,17 @@ pub const SEPARATOR: char = ':';
 // ─── Namespaces ──────────────────────────────────────────────────────────────
 
 /// Why a namespace prefix was rejected.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum NamespaceError {
     /// The prefix was empty.
+    #[error("a namespace prefix may not be empty")]
     Empty,
     /// The prefix contained the separator, which would make the split ambiguous.
+    #[error("a namespace prefix may not contain the separator ':'")]
     ContainsSeparator,
     /// The prefix contained a character outside `[A-Za-z0-9_-]`.
+    #[error("invalid character '{character}' at position {position}; a namespace prefix is [A-Za-z0-9_-]+")]
     InvalidCharacter {
         /// Byte offset of the offending character.
         position: usize,
@@ -87,28 +74,6 @@ pub enum NamespaceError {
         character: char,
     },
 }
-
-impl std::fmt::Display for NamespaceError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Empty => f.write_str("a namespace prefix may not be empty"),
-            Self::ContainsSeparator => write!(
-                f,
-                "a namespace prefix may not contain the separator '{SEPARATOR}'"
-            ),
-            Self::InvalidCharacter {
-                position,
-                character,
-            } => write!(
-                f,
-                "invalid character '{character}' at position {position}; \
-                 a namespace prefix is [A-Za-z0-9_-]+"
-            ),
-        }
-    }
-}
-
-impl std::error::Error for NamespaceError {}
 
 /// A reserved prefix for `ZusatzAttribut` names — the `mako` in `"mako:vorgangsnummer"`.
 ///
@@ -280,7 +245,6 @@ impl std::str::FromStr for Namespace {
 /// malo.set_zusatz_attribut_key(&LADEPUNKT, &Ladepunkt { evse_id: "DE*ABC*E123".into() }).unwrap();
 ///
 /// assert_eq!(LADEPUNKT.name(), "hems:ladepunkt");
-/// assert!(malo.has_zusatz_attribut_key(&LADEPUNKT));
 /// let read = malo.zusatz_attribut_key(&LADEPUNKT).unwrap().unwrap();
 /// assert_eq!(read.evse_id, "DE*ABC*E123");
 /// # }
@@ -297,10 +261,7 @@ pub struct AttributKey<T: ?Sized> {
 impl<T: ?Sized> AttributKey<T> {
     /// Declares a key. `const`, so a registry is a list of `const`s.
     ///
-    /// `key` is not validated here — a `const fn` cannot return an error — but it
-    /// must not contain the [`SEPARATOR`], or [`Namespace::split`] will read part
-    /// of it as the namespace. `tests` in this module pin that for the crate's
-    /// own keys; do the same for yours.
+    /// `key` may contain the [`SEPARATOR`]: a name is split at the first one.
     #[must_use]
     pub const fn new(namespace: Namespace, key: &'static str) -> Self {
         Self {
@@ -428,11 +389,6 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
             .find(|a| a.name.as_deref() == Some(name))
     }
 
-    /// The first attribute with `key` inside `namespace`.
-    fn zusatz_attribut_in(&self, namespace: &Namespace, key: &str) -> Option<&ZusatzAttribut> {
-        self.zusatz_attribut(&namespace.name(key))
-    }
-
     /// Every attribute inside `namespace`, as `(key, attribute)`.
     ///
     /// Attributes with no name, or a name in another namespace, are skipped.
@@ -442,28 +398,6 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
     ) -> impl Iterator<Item = (&'a str, &'a ZusatzAttribut)> {
         self.zusatz_attribute()
             .filter_map(move |a| Some((namespace.key_of(a.name.as_deref()?)?, a)))
-    }
-
-    /// `true` if any attribute carries a name in `namespace`.
-    fn has_zusatz_attribute_in(&self, namespace: &Namespace) -> bool {
-        self.zusatz_attribute_in(namespace).next().is_some()
-    }
-
-    /// Every namespace prefix that appears in the list, deduplicated, in first-use
-    /// order.
-    ///
-    /// Useful at an ingest boundary: a prefix you do not recognise is a system you
-    /// are not round-tripping for.
-    fn zusatz_attribut_namespaces(&self) -> Vec<&str> {
-        let mut out: Vec<&str> = Vec::new();
-        for a in self.zusatz_attribute() {
-            if let Some((ns, _)) = a.name.as_deref().and_then(Namespace::split) {
-                if !out.contains(&ns) {
-                    out.push(ns);
-                }
-            }
-        }
-        out
     }
 
     /// The value of the first attribute with this name, as a string.
@@ -481,11 +415,6 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
         {
             attribut.wert.as_deref()
         }
-    }
-
-    /// The value of `key` inside `namespace`, as a string.
-    fn zusatz_attribut_str_in(&self, namespace: &Namespace, key: &str) -> Option<&str> {
-        self.zusatz_attribut_str(&namespace.name(key))
     }
 
     /// Sets an attribute to a string value, replacing the first entry with that
@@ -507,16 +436,6 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
             wert: Some(wert),
             ..Default::default()
         })
-    }
-
-    /// Sets `key` inside `namespace` to a string value.
-    fn set_zusatz_attribut_in(
-        &mut self,
-        namespace: &Namespace,
-        key: &str,
-        wert: impl Into<String>,
-    ) -> Option<ZusatzAttribut> {
-        self.set_zusatz_attribut(namespace.name(key), wert)
     }
 
     /// Inserts `attribut`, replacing the first existing entry with the same name.
@@ -544,18 +463,9 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
     /// would make `remove` visible in the serialised output of a document that
     /// never had the attribute.
     fn remove_zusatz_attribut(&mut self, name: &str) -> Option<ZusatzAttribut> {
-        let slot = self.zusatz_attribute_field_mut().as_mut()?;
-        let at = slot.iter().position(|a| a.name.as_deref() == Some(name))?;
-        Some(slot.remove(at))
-    }
-
-    /// Removes `key` inside `namespace`.
-    fn remove_zusatz_attribut_in(
-        &mut self,
-        namespace: &Namespace,
-        key: &str,
-    ) -> Option<ZusatzAttribut> {
-        self.remove_zusatz_attribut(&namespace.name(key))
+        take(self.zusatz_attribute_field_mut(), |n| n == name)
+            .into_iter()
+            .next()
     }
 
     /// Removes every attribute in `namespace` and returns them, in order.
@@ -563,23 +473,9 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
     /// The call to make before handing a document to a partner who has no business
     /// seeing one system's internals.
     fn remove_zusatz_attribute_in(&mut self, namespace: &Namespace) -> Vec<ZusatzAttribut> {
-        let Some(slot) = self.zusatz_attribute_field_mut().as_mut() else {
-            return Vec::new();
-        };
-        let mut taken = Vec::new();
-        let mut i = 0;
-        while i < slot.len() {
-            let matches = slot[i]
-                .name
-                .as_deref()
-                .is_some_and(|n| namespace.key_of(n).is_some());
-            if matches {
-                taken.push(slot.remove(i));
-            } else {
-                i += 1;
-            }
-        }
-        taken
+        take(self.zusatz_attribute_field_mut(), |n| {
+            namespace.key_of(n).is_some()
+        })
     }
 
     /// Reads an attribute's value as `T`.
@@ -621,17 +517,6 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
         Some(T::deserialize(wert))
     }
 
-    /// Reads `key` inside `namespace` as `T`.
-    #[cfg(feature = "json")]
-    #[cfg_attr(docsrs, doc(cfg(feature = "json")))]
-    fn zusatz_attribut_as_in<T: serde::de::DeserializeOwned>(
-        &self,
-        namespace: &Namespace,
-        key: &str,
-    ) -> Option<Result<T, serde_json::Error>> {
-        self.zusatz_attribut_as(&namespace.name(key))
-    }
-
     /// Sets an attribute to the JSON encoding of `value`.
     ///
     /// # Errors
@@ -649,26 +534,6 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
             wert: Some(wert),
             ..Default::default()
         }))
-    }
-
-    /// Sets `key` inside `namespace` to the JSON encoding of `value`.
-    ///
-    /// # Errors
-    /// As [`set_zusatz_attribut_as`](Self::set_zusatz_attribut_as).
-    #[cfg(feature = "json")]
-    #[cfg_attr(docsrs, doc(cfg(feature = "json")))]
-    fn set_zusatz_attribut_as_in<T: serde::Serialize + ?Sized>(
-        &mut self,
-        namespace: &Namespace,
-        key: &str,
-        value: &T,
-    ) -> Result<Option<ZusatzAttribut>, serde_json::Error> {
-        self.set_zusatz_attribut_as(namespace.name(key), value)
-    }
-
-    /// `true` if this object carries `key`.
-    fn has_zusatz_attribut_key<T: ?Sized>(&self, key: &AttributKey<T>) -> bool {
-        self.zusatz_attribut(&key.name()).is_some()
     }
 
     /// Reads the value behind a typed key.
@@ -697,17 +562,22 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
     ) -> Result<Option<ZusatzAttribut>, serde_json::Error> {
         self.set_zusatz_attribut_as(key.name(), value)
     }
-
-    /// Removes the attribute behind a typed key and returns it.
-    fn remove_zusatz_attribut_key<T: ?Sized>(
-        &mut self,
-        key: &AttributKey<T>,
-    ) -> Option<ZusatzAttribut> {
-        self.remove_zusatz_attribut(&key.name())
-    }
 }
 
 impl<T: HasZusatzAttribute + ?Sized> ZusatzAttributeExt for T {}
+
+/// Moves out the attributes whose name matches, in order.
+fn take(
+    field: &mut Option<Vec<ZusatzAttribut>>,
+    matches: impl Fn(&str) -> bool,
+) -> Vec<ZusatzAttribut> {
+    let (taken, kept) = std::mem::take(field)
+        .unwrap_or_default()
+        .into_iter()
+        .partition(|a| a.name.as_deref().is_some_and(&matches));
+    *field = Some(kept).filter(|k: &Vec<_>| !k.is_empty());
+    taken
+}
 
 #[cfg(test)]
 mod tests {
@@ -792,42 +662,52 @@ mod tests {
     #[test]
     fn set_replaces_rather_than_appends() {
         let mut sr = SteuerbareRessource::default();
-        assert!(sr.set_zusatz_attribut_in(&HEMS, "ski", "aaa").is_none());
+        assert!(sr.set_zusatz_attribut(HEMS.name("ski"), "aaa").is_none());
         let old = sr
-            .set_zusatz_attribut_in(&HEMS, "ski", "bbb")
+            .set_zusatz_attribut(HEMS.name("ski"), "bbb")
             .expect("the first value comes back");
         assert_eq!(old.name.as_deref(), Some("hems:ski"));
         assert_eq!(sr.zusatz_attribute().count(), 1);
-        assert_eq!(sr.zusatz_attribut_str_in(&HEMS, "ski"), Some("bbb"));
+        assert_eq!(sr.zusatz_attribut_str(&HEMS.name("ski")), Some("bbb"));
     }
 
     #[test]
     fn namespaces_do_not_collide() {
         let mut malo = Marktlokation::default();
-        malo.set_zusatz_attribut_in(&MAKO, "id", "M-1");
-        malo.set_zusatz_attribut_in(&HEMS, "id", "H-1");
+        malo.set_zusatz_attribut(MAKO.name("id"), "M-1");
+        malo.set_zusatz_attribut(HEMS.name("id"), "H-1");
         assert_eq!(malo.zusatz_attribute().count(), 2);
-        assert_eq!(malo.zusatz_attribut_str_in(&MAKO, "id"), Some("M-1"));
-        assert_eq!(malo.zusatz_attribut_str_in(&HEMS, "id"), Some("H-1"));
-        assert_eq!(malo.zusatz_attribut_namespaces(), ["mako", "hems"]);
-
-        // A leading separator is not a namespace, so it does not appear.
-        malo.set_zusatz_attribut(":orphan", "x");
-        assert_eq!(malo.zusatz_attribut_namespaces(), ["mako", "hems"]);
+        assert_eq!(malo.zusatz_attribut_str(&MAKO.name("id")), Some("M-1"));
+        assert_eq!(malo.zusatz_attribut_str(&HEMS.name("id")), Some("H-1"));
     }
 
     #[test]
     fn removing_a_namespace_leaves_the_others() {
         let mut malo = Marktlokation::default();
-        malo.set_zusatz_attribut_in(&MAKO, "a", "1");
+        malo.set_zusatz_attribut(MAKO.name("a"), "1");
         malo.set_zusatz_attribut("kundennummer", "K-9");
-        malo.set_zusatz_attribut_in(&MAKO, "b", "2");
+        malo.set_zusatz_attribut(MAKO.name("b"), "2");
 
         let taken = malo.remove_zusatz_attribute_in(&MAKO);
         assert_eq!(taken.len(), 2);
         assert_eq!(malo.zusatz_attribute().count(), 1);
         assert_eq!(malo.zusatz_attribut_str("kundennummer"), Some("K-9"));
-        assert!(!malo.has_zusatz_attribute_in(&MAKO));
+    }
+
+    /// Otherwise an older value comes back from the dead.
+    #[test]
+    fn removing_a_name_removes_every_attribute_of_that_name() {
+        let named = |wert: &str| {
+            let mut one = Marktlokation::default();
+            one.set_zusatz_attribut("id", wert);
+            one.zusatz_attribute.unwrap().remove(0)
+        };
+        let mut malo = Marktlokation {
+            zusatz_attribute: Some(vec![named("new"), named("old")]),
+            ..Default::default()
+        };
+        assert_eq!(malo.remove_zusatz_attribut("id"), Some(named("new")));
+        assert_eq!(malo.zusatz_attribute, None);
     }
 
     #[test]
@@ -857,9 +737,8 @@ mod tests {
         }
 
         let mut sr = SteuerbareRessource::default();
-        sr.set_zusatz_attribut_as_in(
-            &HEMS,
-            "steuerung",
+        sr.set_zusatz_attribut_as(
+            HEMS.name("steuerung"),
             &Steuerung {
                 variante: "EMS".into(),
                 stufen: 4,
@@ -868,17 +747,17 @@ mod tests {
         .unwrap();
 
         let read: Steuerung = sr
-            .zusatz_attribut_as_in(&HEMS, "steuerung")
+            .zusatz_attribut_as(&HEMS.name("steuerung"))
             .unwrap()
             .unwrap();
         assert_eq!(read.stufen, 4);
 
         // A structured value is not a string, and does not pretend to be one.
-        assert_eq!(sr.zusatz_attribut_str_in(&HEMS, "steuerung"), None);
+        assert_eq!(sr.zusatz_attribut_str(&HEMS.name("steuerung")), None);
 
         // A type mismatch is an error, not a silent `None`.
         assert!(sr
-            .zusatz_attribut_as_in::<u8>(&HEMS, "steuerung")
+            .zusatz_attribut_as::<u8>(&HEMS.name("steuerung"))
             .unwrap()
             .is_err());
     }

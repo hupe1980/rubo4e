@@ -24,9 +24,9 @@ const EDMD: Namespace = Namespace::from_static("edmd");
 #[test]
 fn the_accessors_reach_bos_and_coms_alike() {
     fn tag<T: ZusatzAttributeExt>(mut value: T) -> T {
-        value.set_zusatz_attribut_in(&HEMS, "source", "household-model");
+        value.set_zusatz_attribut(HEMS.name("source"), "household-model");
         assert_eq!(
-            value.zusatz_attribut_str_in(&HEMS, "source"),
+            value.zusatz_attribut_str(&HEMS.name("source")),
             Some("household-model")
         );
         value
@@ -62,23 +62,22 @@ fn the_fourteen_a_payload_survives_the_wire() {
         steuerbare_ressource_id: Some(SrId::new("C0000000011").unwrap()),
         ..Default::default()
     };
-    sr.set_zusatz_attribut_in(&HEMS, "eebus-ski", SKI);
-    sr.set_zusatz_attribut_in(&HEMS, "steuerungsvariante", "EMS");
-    sr.set_zusatz_attribut_in(&MAKO, "vorgangsnummer", "V-2026-0001");
+    sr.set_zusatz_attribut(HEMS.name("eebus-ski"), SKI);
+    sr.set_zusatz_attribut(HEMS.name("steuerungsvariante"), "EMS");
+    sr.set_zusatz_attribut(MAKO.name("vorgangsnummer"), "V-2026-0001");
 
-    let json = sr.to_json_german().unwrap();
+    let json = sr.to_json().unwrap();
     assert!(json.contains(r#""name":"hems:eebus-ski""#), "{json}");
 
-    let decoded = SteuerbareRessource::from_json_german(&json).unwrap();
+    let decoded = SteuerbareRessource::from_json(&json).unwrap();
     assert_eq!(
-        decoded.zusatz_attribut_str_in(&HEMS, "eebus-ski"),
+        decoded.zusatz_attribut_str(&HEMS.name("eebus-ski")),
         Some(SKI)
     );
     assert_eq!(
-        decoded.zusatz_attribut_str_in(&MAKO, "vorgangsnummer"),
+        decoded.zusatz_attribut_str(&MAKO.name("vorgangsnummer")),
         Some("V-2026-0001")
     );
-    assert_eq!(decoded.zusatz_attribut_namespaces(), ["hems", "mako"]);
 
     // The values are ordinary BO4E — nothing lands in extension data.
     assert!(decoded.extension_paths().is_empty());
@@ -89,15 +88,15 @@ fn the_fourteen_a_payload_survives_the_wire() {
 #[test]
 fn one_namespace_can_be_stripped_before_handing_the_document_on() {
     let mut sr = SteuerbareRessource::default();
-    sr.set_zusatz_attribut_in(&HEMS, "eebus-ski", "aaa");
-    sr.set_zusatz_attribut_in(&MAKO, "vorgangsnummer", "V-1");
+    sr.set_zusatz_attribut(HEMS.name("eebus-ski"), "aaa");
+    sr.set_zusatz_attribut(MAKO.name("vorgangsnummer"), "V-1");
     sr.set_zusatz_attribut("kundennummer", "K-9");
 
     let stripped = sr.remove_zusatz_attribute_in(&HEMS);
     assert_eq!(stripped.len(), 1);
     assert_eq!(stripped[0].name.as_deref(), Some("hems:eebus-ski"));
 
-    let json = sr.to_json_german().unwrap();
+    let json = sr.to_json().unwrap();
     assert!(!json.contains("hems:"));
     assert!(json.contains("mako:vorgangsnummer"));
     assert!(json.contains("kundennummer"));
@@ -115,13 +114,17 @@ fn a_foreign_namespace_is_visible_and_preserved() {
             {"name": "hems:eebus-ski", "wert": "aaa"}
         ]
     }"#;
-    let malo = Marktlokation::from_json_german(json).unwrap();
+    let malo = Marktlokation::from_json(json).unwrap();
 
-    assert_eq!(malo.zusatz_attribut_namespaces(), ["sap", "hems"]);
+    let namespaces: Vec<_> = malo
+        .zusatz_attribute()
+        .filter_map(|a| Some(Namespace::split(a.name.as_deref()?)?.0))
+        .collect();
+    assert_eq!(namespaces, ["sap", "hems"]);
     assert_eq!(malo.zusatz_attribute_in(&HEMS).count(), 1);
 
     // Round-tripping keeps the foreign entry byte for byte.
-    let out = malo.to_json_german().unwrap();
+    let out = malo.to_json().unwrap();
     assert!(out.contains(r#""name":"sap:kunde""#));
 }
 
@@ -177,14 +180,14 @@ fn zusatz_attribut_itself_has_no_attributes() {
 #[test]
 fn any_bo_reaches_the_accessors_through_its_variant() {
     let mut vertrag = Vertrag::default();
-    vertrag.set_zusatz_attribut_in(&EDMD, "quelle", "sap-isu");
+    vertrag.set_zusatz_attribut(EDMD.name("quelle"), "sap-isu");
     let any: AnyBo = vertrag.into();
 
     let AnyBo::Vertrag(inner) = &any else {
         panic!("expected a Vertrag");
     };
     assert_eq!(
-        inner.zusatz_attribut_str_in(&EDMD, "quelle"),
+        inner.zusatz_attribut_str(&EDMD.name("quelle")),
         Some("sap-isu")
     );
 }

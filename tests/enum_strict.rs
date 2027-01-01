@@ -23,14 +23,13 @@ fn variants_and_count_are_consistent() {
     assert_eq!(Zaehlertyp::COUNT, Zaehlertyp::VARIANTS.len());
     // v202607 defines exactly 13 Zaehlertyp variants (the count the mako guard pins).
     assert_eq!(Zaehlertyp::COUNT, 13);
-    assert!(!Zaehlertyp::VARIANTS.contains(&Zaehlertyp::Unknown));
+    assert!(Zaehlertyp::VARIANTS.iter().all(Zaehlertyp::is_known));
 }
 
 #[test]
 fn iter_known_matches_variants_and_excludes_unknown() {
     let iterated: Vec<Zaehlertyp> = Zaehlertyp::iter_known().collect();
     assert_eq!(iterated.as_slice(), Zaehlertyp::VARIANTS);
-    assert!(!iterated.contains(&Zaehlertyp::Unknown));
 }
 
 #[test]
@@ -79,21 +78,22 @@ fn from_wire_rejects_unknown_and_literal_unknown() {
 
 #[test]
 fn round_trip_as_wire_from_wire() {
-    for &variant in Zaehlertyp::VARIANTS {
+    for variant in Zaehlertyp::VARIANTS {
         let wire = variant.as_wire();
-        assert_eq!(Zaehlertyp::from_wire(wire), Ok(variant));
+        assert_eq!(Zaehlertyp::from_wire(wire).as_ref(), Ok(variant));
+        assert_eq!(&Zaehlertyp::from_wire_lenient(wire), variant);
     }
-    // Unknown renders to "UNKNOWN" but does not strictly parse back.
-    assert_eq!(Zaehlertyp::Unknown.as_wire(), "UNKNOWN");
-    assert!(Zaehlertyp::from_wire(Zaehlertyp::Unknown.as_wire()).is_err());
+    let newer = Zaehlertyp::from_wire_lenient("FUTURE");
+    assert_eq!(newer.as_wire(), "FUTURE");
+    assert!(Zaehlertyp::from_wire(newer.as_wire()).is_err());
 }
 
 #[test]
 fn is_known_is_unknown() {
     assert!(Zaehlertyp::Wasserzaehler.is_known());
     assert!(!Zaehlertyp::Wasserzaehler.is_unknown());
-    assert!(Zaehlertyp::Unknown.is_unknown());
-    assert!(!Zaehlertyp::Unknown.is_known());
+    assert!(Zaehlertyp::from_wire_lenient("FUTURE").is_unknown());
+    assert!(!Zaehlertyp::from_wire_lenient("FUTURE").is_known());
 }
 
 // ─── BUG-3: detecting lenient-decode fall-through (serde path) ──────────────
@@ -103,7 +103,7 @@ fn is_known_is_unknown() {
 fn lenient_decode_falls_through_but_is_detectable() {
     // The serde path is intentionally lenient: an unknown value decodes to Unknown.
     let z: Zaehlertyp = serde_json::from_value(serde_json::json!("NOT_REAL")).unwrap();
-    assert_eq!(z, Zaehlertyp::Unknown);
+    assert_eq!(z.as_wire(), "NOT_REAL");
     // ...but is_unknown() lets the ingest boundary reject it in one call.
     assert!(z.is_unknown());
     // Whereas the strict parser rejects up front.

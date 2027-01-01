@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{Bo4eComponent, Bo4eTyped, ComTyp, ZusatzAttribut};
 #[derive(Debug, Clone, PartialEq)]
 #[cfg_attr(not(feature = "json"), derive(Eq, Hash))]
@@ -19,6 +21,28 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, ZusatzAttribut};
 ///
 /// > **Note:** [Zeitraum JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Zeitraum.json)
 pub struct Zeitraum {
+    /// BO4E type discriminant — always `ComTyp::Zeitraum` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(ComTyp::Zeitraum), setter(skip))
+    )]
+    pub typ: Option<ComTyp>,
+    /// Version der COM-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Dauer in ISO 8601 Format.
     ///
     /// Example:
@@ -39,11 +63,11 @@ pub struct Zeitraum {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_date_schema")
+        schemars(schema_with = "crate::schema_helpers::date_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
-        serde(with = "crate::time_serde::opt_date_serde")
+        serde(with = "crate::time_serde")
     )]
     #[cfg(feature = "time")]
     pub enddatum: Option<time::Date>,
@@ -57,7 +81,7 @@ pub struct Zeitraum {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_date_schema")
+        schemars(schema_with = "crate::schema_helpers::date_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub enddatum: Option<String>,
@@ -69,12 +93,6 @@ pub struct Zeitraum {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub enduhrzeit: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Startdatum des betrachteten Zeitraums ist **inklusiv**.
     ///
     /// Example:
@@ -85,11 +103,11 @@ pub struct Zeitraum {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_date_schema")
+        schemars(schema_with = "crate::schema_helpers::date_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
-        serde(with = "crate::time_serde::opt_date_serde")
+        serde(with = "crate::time_serde")
     )]
     #[cfg(feature = "time")]
     pub startdatum: Option<time::Date>,
@@ -103,7 +121,7 @@ pub struct Zeitraum {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_date_schema")
+        schemars(schema_with = "crate::schema_helpers::date_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub startdatum: Option<String>,
@@ -115,22 +133,6 @@ pub struct Zeitraum {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub startuhrzeit: Option<String>,
-    /// BO4E type discriminant — always `ComTyp::Zeitraum` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(ComTyp::Zeitraum), setter(skip))
-    )]
-    pub typ: Option<ComTyp>,
-    /// Version der COM-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -151,14 +153,14 @@ pub struct Zeitraum {
 impl Default for Zeitraum {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Zeitraum),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             dauer: Default::default(),
             enddatum: Default::default(),
             enduhrzeit: Default::default(),
-            id: Default::default(),
             startdatum: Default::default(),
             startuhrzeit: Default::default(),
-            typ: Some(ComTyp::Zeitraum),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -175,18 +177,35 @@ impl crate::bo4e_typed_sealed::Sealed for Zeitraum {}
 impl Bo4eComponent for Zeitraum {}
 impl crate::bo4e_component_sealed::Sealed for Zeitraum {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Zeitraum {}
+impl crate::json::sealed::Sealed for Zeitraum {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Zeitraum {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Zeitraum {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "dauer",
+        "enddatum",
+        "enduhrzeit",
+        "startdatum",
+        "startuhrzeit",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -199,7 +218,13 @@ impl std::fmt::Display for Zeitraum {
     }
 }
 impl crate::Bo4eStrict for Zeitraum {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
@@ -215,10 +240,8 @@ impl crate::Bo4eStrict for Zeitraum {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Zeitraum {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.zusatz_attribute {
             let child = crate::strict::field_path(path, "zusatzAttribute");

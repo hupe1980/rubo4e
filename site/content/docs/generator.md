@@ -1,229 +1,104 @@
 +++
 title = "Code Generator"
-description = "How the internal generator turns pinned BO4E JSON Schema releases into Rust source, including type inference, identifier naming, and the drift checks that keep output honest."
+description = "How rubo4e turns the official BO4E JSON Schema into Rust types: type inference, naming, and the checks that keep the code equal to the schema."
 weight = 70
 +++
 
-The generator (`generator/`) is a standalone Rust binary that reads pinned BO4E JSON Schema
-files and emits Rust source code into `src/generated/`. It is a workspace member but is
-never published to crates.io.
-
-Its output is **committed to the repository**, so nothing at build time forces it
-to match the schemas — the [drift guards](#drift-guards) do that instead.
+The generator (`generator/`) reads a pinned release of the BO4E JSON Schema and
+writes `src/generated/`. Its output is committed, and [checks](#drift-guards) keep it
+equal to the schema. The generator itself is not published.
 
 ## Running the Generator
 
 ```bash
-just generate                    # generator + cargo fmt, the supported entry point
+just generate
 ```
 
-or, directly:
+It reads `generator/schemas/<tag>/`, writes `src/generated/<series>/` and formats the
+result. It makes no network request and touches nothing outside `src/generated/`. To
+move to another BO4E release, see
+[Schema Versioning](@/docs/versioning.md#upgrading-within-a-series). When you review
+the diff:
 
-```bash
-cargo run -p bo4e-generator -- --schema-version v202607.1.0
-cargo fmt --all                  # the generator emits prettyplease output
-```
+- a removed field or type that hand-written code uses is a compile error;
+- a new field that holds an identifier needs an entry in
+  `generator/src/inference.rs`.
 
-The generator reads schema files from `generator/schemas/<TAG>/` relative to the workspace
-root and writes output to `src/generated/<series>/` where `<series>` is the `vYYYYMM`
-prefix (e.g. `v202607`).
+## How it works
 
-## Updating to a New Schema Version
+| Step | File |
+|---|---|
+| JSON Schema → syntax tree | `parser.rs` |
+| `(struct, field)` → identifier type | `inference.rs` |
+| wire value → Rust name | `naming.rs` |
+| syntax tree → Rust source | `emitter.rs` |
 
-Follow [Schema Versioning](@/docs/versioning.md#upgrading-within-a-series) —
-within a series it is `just download-schemas <tag>`, removing the old snapshot,
-`just generate`, and `just ci`. When reviewing the `src/generated/` diff:
+A `$ref` resolves within the same snapshot. A property without one concrete shape
+(an `anyOf` with several types, a bare `object`) becomes a `serde_json::Value`.
 
-- removed fields or types → check `src/convenience.rs` and `src/validation/`;
-  the generator deletes a retired type's module, so a stale reference is a
-  compile error
-- new identifier-bearing fields → add them to `generator/src/inference.rs`
-- enum membership changes → record additions **and** removals in the
-  CHANGELOG's **Schema deltas** section
+### Unknown constructs stop the run
 
-There is no version constant to hand-edit: `_typ` and `_version` come from the
-schema files (see [Metadata comes from the schema](#metadata-comes-from-the-schema)).
+The parser knows the JSON Schema keywords BO4E uses. A new one, such as `maxItems`
+or `additionalProperties: false`, fails generation with the name of the property,
+because ignoring it would generate a type that disagrees with the schema.
 
-## Schema Directory Layout
+### Required fields and defaults
 
-The generator expects schemas in the layout used by `bo4e/BO4E-Schemas`:
+Every field is an `Option`, because every property of the schema, `required` or
+not, may be `null`. A `required` one is written even when it is empty. Where the
+schema states a default other than `null`, as `Adresse.landescode` does with `DE`,
+a missing field reads as that default and an explicit `null` is kept.
 
-```
-generator/schemas/v202607.1.0/
-├── bo/
-│   ├── Vertrag.json
-│   ├── Marktlokation.json
-│   └── ...
-├── com/
-│   ├── Adresse.json
-│   └── ...
-├── enum/
-│   ├── Sparte.json
-│   └── ...
-└── ZusatzAttribut.json   ← root-level COM (no category subdirectory)
-```
+### Metadata comes from the schema
 
-## Internal Architecture
-
-### Pipeline
-
-```
-JSON Schema files
-      │
-      ▼
-  parser.rs          — serde_json → SchemaNode AST
-      │
-      ▼
-  inference.rs       — (struct, field) → domain identifier type
-      │
-      ▼
-  naming.rs          — BO4E wire values → Rust identifiers
-      │
-      ▼
-  emitter.rs         — SchemaNode AST → formatted Rust source
-      │
-      ▼
-src/generated/
-```
-
-### SchemaNode AST
-
-A BO and a COM are structurally identical — they differ only in which
-discriminant enum their `_typ` draws from and whether they implement
-`Bo4eObject` — so the parser produces one node type for both:
-
-```rust
-enum SchemaNode {
-    Struct(StructNode),
-    Enum(EnumNode),
-}
-
-struct StructNode {
-    name: String,
-    kind: StructKind,               // Bo | Com
-    fields: Vec<Field>,
-    description: Option<String>,
-    typ_const: Option<String>,      // the `_typ` wire value the schema pins
-    version_default: Option<String>,// the `_version` wire value the schema declares
-}
-
-struct Field {
-    name: String,                   // camelCase BO4E wire name
-    rust_name: String,              // snake_case Rust name
-    is_optional: bool,
-    field_type: FieldType,          // after semantic inference
-    description: Option<String>,
-}
-```
-
-### `$ref` Resolution
-
-All `$ref` references are resolved **within the same schema snapshot** — the
-generator never makes network requests. A `$ref` to `bo/` becomes `FieldType::Bo`,
-to `enum/` becomes `FieldType::BoEnum`, and anything else a `FieldType::Com`. A
-field the generator cannot resolve to a concrete shape (an `anyOf` with more than
-one non-null branch, a bare `object`) falls back to `serde_json::Value`.
-
-## Metadata comes from the schema
-
-`_typ` and `_version` are read out of each schema file rather than derived from
-the type name or the release tag:
+`_typ` and `_version` are read from each schema file, not derived from the type name
+or the release tag:
 
 | Field | Source | Example |
 |---|---|---|
 | `_typ` | the property's `const`, falling back to its `default` | `"MARKTLOKATION"` |
 | `_version` | the property's `default` | `"202607.1.0"` |
 
-Note that `_version` is **not** the release tag: the tag is `v202607.1.0`, the
-wire value `202607.1.0`.
+### Enum names
 
-The `BoTyp` / `ComTyp` variant a discriminant maps to is likewise looked up from
-the struct that discriminant names, so `"AUFABSCHLAG"` yields
-`ComTyp::AufAbschlag`, not the `Aufabschlag` a mechanical case conversion gives.
-
-## Identifier naming (`naming.rs`)
-
-BO4E enum values are SCREAMING_SNAKE_CASE. `screaming_to_camel` splits each value
-into runs of letters and runs of digits, title-cases the letter runs, and keeps
-the separator at a digit-to-digit boundary — the one place where dropping it
-merges two distinct values (`MESSPREIS_G2_5` is meter size G 2.5, `MESSPREIS_G25`
-is G 25):
+BO4E's `SCREAMING_SNAKE_CASE` becomes `CamelCase`. An underscore between two digits
+stays, because without it two values would become one:
 
 ```text
 LEISTUNG_PAUSCHAL   → LeistungPauschal
-G2KOMMA5            → G2Komma5
-MESSPREIS_G2_5      → MesspreisG2_5
-MESSPREIS_G25       → MesspreisG25
+MESSPREIS_G2_5      → MesspreisG2_5      (meter size G 2.5)
+MESSPREIS_G25       → MesspreisG25       (meter size G 25)
 ```
 
-Enums that keep an underscore carry `#[allow(non_camel_case_types)]`. Two values
-that would collapse onto one identifier fail generation, naming both.
+Two values that would still get one name fail generation.
 
 ## Semantic Field Typing
 
-BO4E declares every identifier as a bare string. `generator/src/inference.rs` is
-what turns `Marktlokation.marktlokationsId` into a `MaloId` that verifies its own
-BDEW check digit. Four rules govern the table:
+BO4E declares every identifier as a plain string. A table in
+`generator/src/inference.rs` turns `Marktlokation.marktlokationsId` into a `MaloId`
+that verifies its check digit. Four rules decide what goes in:
 
-1. **Keyed on `(struct, field)`** — never a bare name, never a suffix. BO4E
-   reuses names, and typing the wrong one makes the whole enclosing object fail
-   to decode.
-2. **The schema wins.** The table is consulted only for properties typed as a
-   plain, unannotated `"string"`. A `$ref`, a `"format"`, or `"type": "number"`
-   is authoritative — a Rust type narrower than the schema cannot read what the
-   rest of the ecosystem emits.
-3. **Type only what the schema names** — "EIC-Nummer", "OBIS-Kennzahl",
-   "Codenummer des Netzbetreibers" — not a field the schema calls merely *a
-   code*. A missing newtype costs the caller one `EicCode::try_from(&s)`.
-4. **Weigh the blast radius even when rule 3 is satisfied.** How much is lost
-   when the newtype rejects a value depends on what encloses the field, and on
-   how often a legitimate payload carries something the type will refuse.
+1. **The key is `(struct, field)`**, never the name alone, because BO4E reuses names:
+   `Marktlokation.marktgebiet` is *"Code vom EIC"*, while
+   `MarktgebietInfo.marktgebiet` is *"Der Name des Marktgebietes"*.
+2. **The schema wins.** Only a plain `"string"` can be typed. A `$ref`, a `"format"`
+   or a `"number"` decides the type itself.
+3. **The description must name the identifier**, such as "EIC-Nummer". A
+   *"Codenummer (z.B. BDEW-Codenummer)"* may be something else and stays a `String`.
+4. **A wrong value must not cost the whole document.** A type that refuses a value
+   makes the object around it unreadable.
 
-Under rule 1, these pairs share a name and differ in meaning:
+Rule 4 keeps two groups of fields as `String`, each with an accessor that checks on
+demand:
 
-| Typed | Left as `String` |
-|---|---|
-| `Marktlokation.marktgebiet` — *"Code vom EIC"* | `MarktgebietInfo.marktgebiet` — *"Der Name des Marktgebietes"* |
-| `Marktlokation.regelzone` — *"Code vom EIC"* | `StandorteigenschaftenStrom.regelzone` — *"Der Name der Regelzone"* |
+| Field | Why | Accessor |
+|---|---|---|
+| `Zahlungsinformation.iban`, `.bic` | invoices carry masked IBANs such as `DE89 **** **** 3000` | `iban_checked()`, `bic_checked()` |
+| `lokationsbuendelcode`, `lokationsbuendelObjektcode` | one mistyped code would lose the whole location | `lokationsbuendel_objektcode()`, `objektrolle()` |
 
-Where BO4E splits a thing into a name and a code they are separate properties, and
-only the code half is typed: `StandorteigenschaftenStrom.regelzoneEic` is an
-`EicCode`, `.regelzone` is not.
-
-A **reference** field is typed on the same rule, and only where the schema names
-which object it points at. `TechnischeRessource.zugeordneteSteuerbareRessourceId`
-is *"Referenz auf die der technischen Ressource zugeordneten Steuerbaren
-Ressource"* — one object, one format — so it is an `SrId`. `Vertragsteil.lokation`
-is *"Der Identifier für diejenigen Markt- **oder** Messlokation"* — two formats
-behind one field — so it is a `String`, and no newtype could read it.
-
-Under rule 2, `Rechnungsposition.einzelpreis` is `Preis` (`$ref`), `Betrag.wert` is
-`Decimal` (`"type": "number"`), and `Rechnung.rechnungsdatum` is `OffsetDateTime`
-(`"format": "date-time"`) — none need an entry.
-
-Under rule 3, `MarktgebietInfo.marktgebietcode` (*"Die standardisierte Codenummer"*
-— standardised by whom is not stated) and `Fremdkostenposition.marktpartnercode`
-(*"Die Codenummer (z.B. BDEW-Codenummer)"* — the "z.B." admits other families)
-stay `String`.
-
-Under rule 4, two fields the schema *does* name stay `String` anyway:
-
-- **`Zahlungsinformation.iban` / `.bic`** — named outright (*"Eine IBAN-Nummer"*),
-  and [`Iban`](@/docs/identifiers.md#iban-and-bic-sepa-bank-identifiers) exists
-  and verifies its MOD-97 check digits. But `Zahlungsinformation` hangs off
-  `Rechnung` and nothing else, so a **masked** IBAN — `DE89 **** **** 3000`,
-  routine on an invoice — would destroy the whole invoice. `iban_checked()` runs
-  the check on demand instead.
-- **`Lokationszuordnung.lokationsbuendelcode` and the five
-  `lokationsbuendelObjektcode` fields** — named outright (*"Code, der angibt wie
-  die Lokationsbündelstruktur zusammengesetzt ist"*), and
-  [`Lokationsbuendelcode`](@/docs/lokationsbuendel.md#the-two-codes) exists and
-  verifies its §8.1 check digit. But the object code sits on `Marktlokation`,
-  `Messlokation`, `Netzlokation`, `SteuerbareRessource` and `TechnischeRessource`
-  — five of the most-carried BOs in the model — so one mistyped code would fail
-  the deserialization of the whole location, id and Netzbetreiber and all.
-  `lokationsbuendel_objektcode()` and `objektrolle()` run the check on demand
-  instead, the same shape `iban_checked()` takes.
+`Bilanzierung.bilanzkreis` stays a `String` too: the schema does not describe it, and
+gas balance groups (`THE0BFH…`) are not EICs. `bilanzkreis_checked()` reads an
+electricity one.
 
 ### Typed fields
 
@@ -238,35 +113,16 @@ Under rule 4, two fields the schema *does* name stay `String` anyway:
 | `MarktpartnerId` | `Marktteilnehmer.rollencodenummer` and the six `*Codenr` / `*Codenummer` fields |
 | `ObisCode` | `Energiemenge`, `Lastgang`, `Zaehlwerk` — `obisKennzahl`; `Netzlokation.obiskennzahl` (upstream spells it with a lower-case `k`) |
 
-And what is deliberately not: under rule 3, `Bilanzierung.bilanzkreis` (undescribed, and gas balance groups such as `THE0BFH…` are not EICs; `bilanzkreis_checked()` narrows it); under rule 4, `Zahlungsinformation.iban` / `.bic` and the six Lokationsbündel code fields.
-
 ### Adding an entry
 
-Add the `(struct, field)` pair to `FIELD_TYPES` in `generator/src/inference.rs`,
-then implement the newtype in `src/identifiers/` and re-export it from
-`identifiers/mod.rs`. See [Identifiers](@/docs/identifiers.md).
-
-Two generator tests keep the table honest: every entry must name a property that
-exists and that the schema declares as a plain string, and the homonyms above
-must stay untyped.
-
-If rule 4 argues against an entry, ship the newtype and a `*_checked()` accessor
-instead.
-
-## Determinism Guarantee
-
-Running the generator twice on the same input produces **byte-identical output**:
-
-- Schema files are read in sorted path order
-- Struct fields are sorted by Rust name; enum variants keep schema declaration order
-- Every file is formatted through `prettyplease` before it is written
-- Files are written only when their content actually changed
-- Files this run did **not** emit are deleted, so the output directory mirrors the
-  schema snapshot exactly
+Add the pair to `FIELD_TYPES` in `generator/src/inference.rs`, and the type to
+`src/identifiers/` if it is new. Generator tests check that every entry names a
+property that exists and is a plain string. If rule 4 speaks against the entry, add a
+`*_checked()` accessor instead.
 
 ## Drift guards
 
-Because `src/generated/` is committed, it can go stale. What is checked:
+CI runs all of these:
 
 | Guard | Where | Catches |
 |---|---|---|
@@ -274,19 +130,8 @@ Because `src/generated/` is committed, it can go stale. What is checked:
 | Schema ↔ module coverage | `tests/generated_contract.rs` | a schema with no module, or a module with no schema |
 | `_typ` / `_version` stamping | `tests/generated_contract.rs` | metadata that disagrees with the schema |
 | Variant injectivity | `tests/generated_contract.rs` | two wire values collapsing onto one Rust variant |
-| Enum `FromStr` coverage | `tests/enum_from_str.rs` | an enum schema whose generated type has no `FromStr`, or one that accepts a value `from_wire` rejects |
+| Enum `FromStr` coverage | `tests/enum_from_str.rs` | an enum without `FromStr`, or one that accepts what `from_wire` rejects |
 | Prelude completeness | `tests/prelude_surface.rs` | an identifier type the prelude forgot to re-export |
-| `Borrow<str>` contract | `tests/prelude_surface.rs` | an identifier whose `Hash` / `Ord` disagrees with the string it borrows as, so a map lookup by `&str` silently misses |
+| `Borrow<str>` contract | `tests/prelude_surface.rs` | an identifier whose `Hash` or `Ord` differs from its text, so a lookup by `&str` misses |
 | Field-typing table | `generator/tests/round_trip.rs` | a dead entry, or one overriding a type the schema states |
 | Emitter snapshot | `generator/tests/round_trip.rs` | any change to emitted shape, as a reviewable diff |
-
-CI runs all of them.
-
-## What the Generator Does NOT Do
-
-- It does not generate identifier newtype implementations (those are hand-written
-  in `src/identifiers/`)
-- It does not generate validation logic (that lives in `src/validation/`)
-- It does not generate the convenience methods (those live in `src/convenience.rs`)
-- It does not make network requests
-- It does not modify any file outside `src/generated/`

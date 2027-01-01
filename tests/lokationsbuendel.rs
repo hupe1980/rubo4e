@@ -92,7 +92,7 @@ fn the_bundle_view_reaches_the_fourteen_a_resources() {
 
     let code = buendel.code().expect("declared").expect("valid");
     assert_eq!(code, Lokationsbuendelcode::new(STANDARD).unwrap());
-    assert_eq!(code.grouped(), "9992 00000 002 6");
+    assert_eq!(code.to_grouped_string(), "9992 00000 002 6");
 }
 
 #[test]
@@ -283,11 +283,11 @@ fn a_bundle_survives_the_wire() {
     use rubo4e::prelude::Bo4eJsonExt;
 
     let original = conformant_standard_bundle();
-    let json = original.to_json_german().unwrap();
+    let json = original.to_json().unwrap();
     assert!(json.contains("\"lokationsbuendelcode\":\"9992000000026\""));
     assert!(json.contains("\"lokationsbuendelObjektcode\":\"9992000001016\""));
 
-    let decoded = Lokationszuordnung::from_json_german(&json).unwrap();
+    let decoded = Lokationszuordnung::from_json(&json).unwrap();
     assert!(decoded.audit_buendel().is_conformant());
 }
 
@@ -332,4 +332,46 @@ fn every_published_structure_accepts_its_own_minimum() {
             struktur.code
         );
     }
+}
+
+/// Every footnote of the codelist that requires equal numbers: unequal counts are
+/// reported, equal ones are not.
+#[test]
+fn unequal_counts_are_reported_where_the_codelist_requires_equal_ones() {
+    use rubo4e::current::Messlokation;
+    use rubo4e::lokationsbuendel::STRUKTUREN;
+
+    let melos = |code: &str, n: usize| -> Vec<Box<Messlokation>> {
+        (0..n)
+            .map(|_| {
+                Box::new(Messlokation {
+                    lokationsbuendel_objektcode: Some(code.to_owned()),
+                    ..Default::default()
+                })
+            })
+            .collect()
+    };
+    let mut footnotes = 0;
+    for struktur in STRUKTUREN {
+        for &(melo, malo_code) in struktur.gleiche_anzahl {
+            footnotes += 1;
+            let bundle = |n_malo: usize| Lokationszuordnung {
+                lokationsbuendelcode: Some(struktur.code.to_owned()),
+                messlokationen: Some(melos(melo, 3)),
+                marktlokationen: Some((0..n_malo).map(|_| malo(malo_code)).collect()),
+                ..Default::default()
+            };
+            let befund = Befund::AnzahlUngleich {
+                codes: [melo, malo_code],
+                gefunden: [3, 1],
+            };
+            assert!(bundle(1).audit_buendel().befunde.contains(&befund));
+            assert!(!bundle(3)
+                .audit_buendel()
+                .befunde
+                .iter()
+                .any(|b| matches!(b, Befund::AnzahlUngleich { codes, .. } if codes[0] == melo)));
+        }
+    }
+    assert_eq!(footnotes, 5);
 }

@@ -1,24 +1,39 @@
 +++
 title = "Documentation"
-description = "How rubo4e is put together, what it guarantees, and where the domain rules behind the BO4E standard come from."
+description = "Guides to rubo4e, the BO4E library for Rust: identifiers, JSON, validation, time series, schema versions and integrations."
 sort_by = "weight"
 template = "section.html"
 page_template = "page.html"
 insert_anchor_links = "left"
 +++
 
-These pages cover the design and the domain, not the API surface — for signatures
-and per-item documentation, use the [API reference](https://docs.rs/rubo4e).
+These guides explain the concepts and the domain rules. For signatures, see the
+[API reference](https://docs.rs/rubo4e).
 
-BO4E (*Geschäftsobjekte für die Energiewirtschaft*) is the object model the German
-energy industry uses to exchange contracts, metering points, invoices, and the
-parties involved. The standard is published as JSON Schema; `rubo4e` generates
-Rust types from it and adds the rules the schema itself cannot express — check
-digits, cross-field invariants, and strict decoding boundaries.
+| You want to | Read |
+|---|---|
+| check a MaLo-ID, EIC or OBIS code | [Identifiers](@/docs/identifiers.md) |
+| read and write BO4E JSON | [Serialization](@/docs/serialization.md) |
+| check a document against BO4E's rules | [Validation](@/docs/validation.md) |
+| total a load profile or a meter register | [Time Series & Units](@/docs/timeseries.md) |
+| carry a fact BO4E has no field for | [Beyond the Schema](@/docs/beyond-the-schema.md) |
+| choose Cargo features | [Architecture](@/docs/architecture.md#feature-gate-reference) |
 
-If you are new to the crate, read **Architecture** first for the layout, then
-**Identifiers** for the part that carries the most domain weight.
+## Status
 
-If you are extending it — because a market rule needs a fact BO4E has no field
-for — read **Beyond the Schema**. It carries the one test every addition passes,
-and the reason a generated enum is never forked.
+Released and in use, and before 1.0: a minor release may change the API, as the
+[changelog](https://github.com/hupe1980/rubo4e/blob/main/CHANGELOG.md) states.
+
+**Proven**, by tests that run on every change:
+
+- Output of BO4E-python, go-bo4e and BO4E-dotnet is read, with a pinned result for
+  each document.
+- Unknown fields and enum values are written back unchanged.
+- Every rule of `.validate()` quotes a sentence that is in the schema.
+- Every accepted identifier matches the pattern published for it.
+
+**Not proven:**
+
+- That BO4E-python, go-bo4e or BO4E-dotnet read what rubo4e writes. The tests check
+  the format, and do not run those libraries.
+- A second schema series next to `v202607`. BO4E has not published one.

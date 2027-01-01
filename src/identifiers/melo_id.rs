@@ -1,100 +1,44 @@
+use super::zaehlpunkt;
 use crate::error::IdentifierError;
 
-use super::zaehlpunkt::validate_zaehlpunktbezeichnung as validate;
-
-/// Messlokations-ID (MeLo-ID): 33-character string.
-///
-/// Structure (per BDEW specification):
-/// - **Positions 1–2**: ISO 3166-1 alpha-2 country code, uppercase (e.g. `"DE"`, `"AT"`)
-/// - **Positions 3–33**: alphanumeric body `[A-Za-z0-9]` (31 characters)
-///
-/// No checksum is applied.
-///
-/// # Examples
-/// ```
-/// use rubo4e::identifiers::MeloId;
-///
-/// let id = MeloId::new("DE0000000000000000000000000000001").unwrap();
-/// assert_eq!(id.as_ref(), "DE0000000000000000000000000000001");
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "validate", derive(garde::Validate))]
-#[cfg_attr(feature = "validate", garde(allow_unvalidated))]
-#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(schema_with = "crate::schema_helpers::melo_id_schema")
-)]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(description = crate::identifiers::schema::MELO_ID.description)
-)]
-#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-#[cfg_attr(feature = "utoipa", schema(
-    value_type = String,
-    pattern = r"^[A-Z]{2}[A-Za-z0-9]{31}$",
-    example = "DE0000000000000000000000000000001",
-    description = crate::identifiers::schema::MELO_ID.description
-))]
-pub struct MeloId(#[cfg_attr(feature = "validate", garde(custom(check_melo_id)))] Box<str>);
-
-#[cfg(feature = "validate")]
-fn check_melo_id(value: &str, _: &()) -> Result<(), garde::Error> {
-    validate(value).map_err(garde::Error::from)
-}
-
-impl MeloId {
-    /// Creates a new `MeloId` after validating length and format.
+identifier! {
+    /// Messlokations-ID (MeLo-ID): 33-character string.
     ///
-    /// # Errors
-    /// - [`IdentifierError::InvalidLength`] if `s` is not exactly 33 characters.
-    /// - [`IdentifierError::InvalidFormat`] if the first two characters are not uppercase ASCII letters.
-    /// - [`IdentifierError::InvalidCharacter`] if any character beyond position 2 is not ASCII alphanumeric.
-    #[must_use = "the validated identifier is returned; ignoring it discards the result"]
-    pub fn new(s: &str) -> Result<Self, IdentifierError> {
-        validate(s)?;
-        Ok(Self(Box::from(s)))
-    }
-
-    /// Returns the ISO 3166-1 alpha-2 country code prefix (first two characters).
+    /// Structure (per BDEW specification):
+    /// - **Positions 1–2**: ISO 3166-1 alpha-2 country code, uppercase (e.g. `"DE"`, `"AT"`)
+    /// - **Positions 3–33**: alphanumeric body `[A-Za-z0-9]` (31 characters)
     ///
-    /// Guaranteed to be two uppercase ASCII letters for any successfully
-    /// constructed `MeloId`.
+    /// No checksum is applied.
     ///
     /// # Examples
     /// ```
     /// use rubo4e::identifiers::MeloId;
     ///
     /// let id = MeloId::new("DE0000000000000000000000000000001").unwrap();
-    /// assert_eq!(id.country_code(), "DE");
+    /// assert_eq!(id.as_ref(), "DE0000000000000000000000000000001");
     /// ```
-    #[must_use]
-    pub fn country_code(&self) -> &str {
-        // Safety: validated at construction — first 2 chars are always ASCII uppercase.
-        &self.0[..2]
-    }
-
-    /// Returns `true` if the country code is `"DE"` (Germany).
-    ///
-    /// Useful for EDIFACT NAD routing and MaStR query filtering.
-    ///
-    /// # Examples
-    /// ```
-    /// use rubo4e::identifiers::MeloId;
-    ///
-    /// let de = MeloId::new("DE0000000000000000000000000000001").unwrap();
-    /// assert!(de.is_german());
-    ///
-    /// let at = MeloId::new("AT0000000000000000000000000000001").unwrap();
-    /// assert!(!at.is_german());
-    /// ```
-    #[must_use]
-    pub fn is_german(&self) -> bool {
-        self.country_code() == "DE"
-    }
+    MeloId(33),
+    schema = MELO_ID,
+    expecting = "a 33-character Messlokations-ID",
 }
 
-impl_identifier_traits!(MeloId, "a 33-character Messlokations-ID");
+impl MeloId {
+    /// Reads a Messlokations-ID.
+    ///
+    /// # Errors
+    /// - [`IdentifierError::InvalidLength`] if `s` is not 33 characters long.
+    /// - [`IdentifierError::InvalidCharacter`] if the first two characters are not
+    ///   `A`–`Z`, or a later one is not alphanumeric.
+    pub fn new(s: &str) -> Result<Self, IdentifierError> {
+        Ok(Self(zaehlpunkt::parse(s)?))
+    }
+
+    /// The ISO 3166-1 alpha-2 country code: the first two characters.
+    #[must_use]
+    pub fn country_code(&self) -> &str {
+        &self[..2]
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -115,25 +59,17 @@ mod tests {
     }
 
     #[test]
-    fn lowercase_country_prefix_fails() {
-        // First char lowercase
-        let err = MeloId::new("de0000000000000000000000000000001").unwrap_err();
-        assert!(
-            matches!(err, IdentifierError::InvalidFormat { .. }),
-            "expected InvalidFormat, got {err:?}"
-        );
-        // Second char lowercase
-        let err2 = MeloId::new("De0000000000000000000000000000001").unwrap_err();
-        assert!(
-            matches!(err2, IdentifierError::InvalidFormat { .. }),
-            "expected InvalidFormat, got {err2:?}"
-        );
-        // Digit at position 1
-        let err3 = MeloId::new("1E0000000000000000000000000000001").unwrap_err();
-        assert!(
-            matches!(err3, IdentifierError::InvalidFormat { .. }),
-            "expected InvalidFormat, got {err3:?}"
-        );
+    fn a_country_code_is_two_capital_letters() {
+        for (prefix, position) in [("de", 0), ("De", 1), ("1E", 0), ("D1", 1)] {
+            let id = format!("{prefix}{}", &VALID_33[2..]);
+            assert!(
+                matches!(
+                    MeloId::new(&id),
+                    Err(IdentifierError::InvalidCharacter { position: p, .. }) if p == position
+                ),
+                "{id}"
+            );
+        }
     }
 
     #[test]

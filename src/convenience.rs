@@ -1,97 +1,40 @@
-//! Convenience methods and extension traits on generated BO4E types.
-//!
-//! These are hand-written extension `impl` blocks on generated structs.
-//! The generated files are annotated `// @generated — do not edit by hand`,
-//! so all ergonomic additions live here instead.
-//!
-//! All items are guarded by the feature flags that make their return types
-//! available:
-//!
-//! - `versioned` — the generated BO/COM structs
-//! - `time` — `time::Date` / `time::OffsetDateTime` return types
-//! - `decimal` — `rust_decimal::Decimal` return types
-//!
-//! ## Extension traits
-//!
-//! [`BetragExt`][be], [`MengeExt`][me], and [`PreisExt`][pe] are the primary ergonomic
-//! entry points for the common `Option<Com> → Option<Decimal>` pattern.  They
-//! eliminate the repetitive `.as_ref().and_then(|x| x.wert)` chain:
-//!
-//! ```
-//! # #[cfg(feature = "decimal")] {
-//! use rubo4e::prelude::*;  // re-exports BetragExt, MengeExt, PreisExt
-//! use rubo4e::current::{Betrag, Waehrungscode};
-//!
-//! let gesamtpreis = Some(Betrag {
-//!     wert: Some(rust_decimal::Decimal::new(1250, 2)),
-//!     waehrung: Some(Waehrungscode::Eur),
-//!     ..Default::default()
-//! });
-//!
-//! // Before: `gesamtpreis.as_ref().and_then(|b| b.wert)`
-//! assert_eq!(gesamtpreis.wert_decimal(), Some(rust_decimal::Decimal::new(1250, 2)));
-//! # }
-//! ```
-//!
-//! Import via `use rubo4e::prelude::*` or individually via
-//! `use rubo4e::convenience::{BetragExt, MengeExt, PreisExt}`.
-//!
-//! [be]: crate::convenience::BetragExt
-//! [me]: crate::convenience::MengeExt
-//! [pe]: crate::convenience::PreisExt
+//! Methods written by hand on the generated BO4E types.
 
-// ── Extension traits: Option<Com> → Option<Decimal> ─────────────────────────
-//
-// Flatten `Option<Betrag/Menge/Preis>` to `Option<Decimal>` in one method call.
-// Gated on both `versioned` (the struct) and `decimal` (the type).
-
-/// Flattens an [`Option<Betrag>`][crate::v202607::Betrag] to its `wert`, replacing
-/// the `.as_ref().and_then(|b| b.wert)` chain. In the prelude.
-#[cfg(all(feature = "versioned", feature = "decimal"))]
-#[cfg_attr(docsrs, doc(cfg(all(feature = "versioned", feature = "decimal"))))]
-pub trait BetragExt {
-    /// `None` when the outer `Option` is empty or `wert` is.
-    fn wert_decimal(&self) -> Option<rust_decimal::Decimal>;
+/// Reads the number out of an optional amount, quantity or price.
+///
+/// ```
+/// # #[cfg(feature = "decimal")] {
+/// use rubo4e::prelude::*;
+/// use rubo4e::current::{Betrag, Rechnung};
+/// use rust_decimal::Decimal;
+///
+/// let rechnung = Rechnung {
+///     gesamtnetto: Some(Betrag { wert: Some(Decimal::from(100)), ..Default::default() }),
+///     ..Default::default()
+/// };
+/// assert_eq!(rechnung.gesamtnetto.wert(), Some(Decimal::from(100)));
+/// assert_eq!(rechnung.gesamtbrutto.wert(), None);
+/// # }
+/// ```
+#[cfg(feature = "decimal")]
+#[cfg_attr(docsrs, doc(cfg(feature = "decimal")))]
+pub trait WertExt {
+    /// `None` when the field or its `wert` is absent.
+    fn wert(&self) -> Option<rust_decimal::Decimal>;
 }
 
-#[cfg(all(feature = "versioned", feature = "decimal"))]
-impl BetragExt for Option<crate::generated::v202607::Betrag> {
-    fn wert_decimal(&self) -> Option<rust_decimal::Decimal> {
-        self.as_ref().and_then(|b| b.wert)
-    }
+#[cfg(feature = "decimal")]
+macro_rules! wert_ext {
+    ($($name:ident),*) => {$(
+        impl WertExt for Option<crate::current::$name> {
+            fn wert(&self) -> Option<rust_decimal::Decimal> {
+                self.as_ref()?.wert
+            }
+        }
+    )*};
 }
-
-/// Flattens an [`Option<Menge>`][crate::v202607::Menge] to its `wert`, replacing
-/// the `.as_ref().and_then(|m| m.wert)` chain. In the prelude.
-#[cfg(all(feature = "versioned", feature = "decimal"))]
-#[cfg_attr(docsrs, doc(cfg(all(feature = "versioned", feature = "decimal"))))]
-pub trait MengeExt {
-    /// `None` when the outer `Option` is empty or `wert` is.
-    fn wert_decimal(&self) -> Option<rust_decimal::Decimal>;
-}
-
-#[cfg(all(feature = "versioned", feature = "decimal"))]
-impl MengeExt for Option<crate::generated::v202607::Menge> {
-    fn wert_decimal(&self) -> Option<rust_decimal::Decimal> {
-        self.as_ref().and_then(|m| m.wert)
-    }
-}
-
-/// Flattens an [`Option<Preis>`][crate::v202607::Preis] to its `wert`, replacing
-/// the `.as_ref().and_then(|p| p.wert)` chain. In the prelude.
-#[cfg(all(feature = "versioned", feature = "decimal"))]
-#[cfg_attr(docsrs, doc(cfg(all(feature = "versioned", feature = "decimal"))))]
-pub trait PreisExt {
-    /// `None` when the outer `Option` is empty or `wert` is.
-    fn wert_decimal(&self) -> Option<rust_decimal::Decimal>;
-}
-
-#[cfg(all(feature = "versioned", feature = "decimal"))]
-impl PreisExt for Option<crate::generated::v202607::Preis> {
-    fn wert_decimal(&self) -> Option<rust_decimal::Decimal> {
-        self.as_ref().and_then(|p| p.wert)
-    }
-}
+#[cfg(feature = "decimal")]
+wert_ext!(Betrag, Menge, Preis);
 
 /// What the `format: "time"` accessors return: a time of day plus the UTC offset
 /// it was written with, or the reason it did not parse.
@@ -108,7 +51,7 @@ pub type OffsetTimeResult =
 #[cfg(all(feature = "versioned", feature = "time"))]
 mod zeitraum_impl {
     use super::{OffsetTimeResult, ZeitpunktError};
-    use crate::generated::v202607::Zeitraum;
+    use crate::current::Zeitraum;
     use std::ops::{Range, RangeInclusive};
     use time::{Date, OffsetDateTime};
 
@@ -122,40 +65,24 @@ mod zeitraum_impl {
     /// | `startdatum` / `enddatum` | `time::Date` | `[start, end]` — **closed** | [`as_inclusive_range`](Zeitraum::as_inclusive_range) |
     /// | `startuhrzeit` / `enduhrzeit` | time of day + offset | `[start, end)` — **half-open** | [`startuhrzeit_parsed`](Zeitraum::startuhrzeit_parsed) |
     /// | all four together | `time::OffsetDateTime` | `[start, end)` — **half-open** | [`as_instant_range`](Zeitraum::as_instant_range) |
-    /// | `dauer` | ISO 8601 duration | — | [`duration`](Zeitraum::duration) |
+    /// | `dauer` | ISO 8601 duration | — | [`dauer_parsed`](Zeitraum::dauer_parsed) |
     ///
-    /// The date pair being **closed** means `2026-01-01 … 2026-01-31` is all 31
-    /// days of January and `startdatum == enddatum` is a valid one-day period —
-    /// the schema gives `'2025-01-01'` as the example for both fields. Reading
-    /// `enddatum` exclusively drops a day from every period.
+    /// So `2026-01-01 … 2026-01-31` is all 31 days of January, and
+    /// `startdatum == enddatum` is one day.
     ///
-    /// **The date accessors read the date pair, and only that.** A value stating
-    /// all four fields is a moment inside a day, but
-    /// [`whole_days`](Zeitraum::whole_days) still answers `Some(1)` and
-    /// [`contains`](Zeitraum::contains) still covers the whole date. Route on
+    /// The date accessors read the date pair only: for a quarter-hour,
+    /// [`whole_days`](Zeitraum::whole_days) is `Some(1)`. Tell the two apart with
     /// [`is_instant_range`](Zeitraum::is_instant_range).
-    ///
-    /// The time pair keeps its wire `String`: it carries a UTC offset
-    /// (`"18:00:00+01:00"`) and no `time` type holds both.
-    ///
     impl Zeitraum {
         /// Returns the period as an inclusive range, when **both** dates are present.
         ///
-        /// `start..=end`, matching BO4E's *"Enddatum … ist **inklusiv**"*. The
-        /// return type is a [`RangeInclusive`] so the convention travels with the
-        /// value: `range.contains(&d)` is correct by construction.
-        ///
-        /// Use this where an open-ended interval means "not yet determined" and
-        /// should be filtered out; [`bounds`](Self::bounds) keeps it instead.
-        ///
-        /// Reads the **date pair only**. A value that also states a time of day
-        /// on both ends names a moment inside a day, not the day —
-        /// [`as_instant_range`](Self::as_instant_range) is the accessor for that,
-        /// and [`is_instant_range`](Self::is_instant_range) tells them apart.
+        /// The end date belongs to the period. [`bounds`](Self::bounds) also
+        /// returns a period with an open end, and
+        /// [`as_instant_range`](Self::as_instant_range) reads one with times.
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::date;
         ///
         /// let january = Zeitraum {
@@ -180,7 +107,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::date;
         ///
         /// let ongoing = Zeitraum {
@@ -214,7 +141,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::date;
         ///
         /// let january = Zeitraum {
@@ -247,8 +174,7 @@ mod zeitraum_impl {
         /// Returns the number of days the period covers, when both dates are present.
         ///
         /// Both boundaries count, so January 2026 (`2026-01-01` … `2026-01-31`)
-        /// is 31 days and a one-day period is 1 — the count a day-proportional
-        /// network charge or an abrechnungsrelevante Zeitmenge is computed from.
+        /// is 31 days and a one-day period is 1.
         ///
         /// Returns `None` if either bound is absent, and `0` for a reversed pair
         /// (which [`validate_zeitraum`] rejects).
@@ -257,11 +183,11 @@ mod zeitraum_impl {
         /// inside one day is `Some(1)`, not a fraction.
         /// [`instant_duration`](Self::instant_duration) measures such a value.
         ///
-        /// [`validate_zeitraum`]: crate::validation::v202607::validate_zeitraum
+        /// [`validate_zeitraum`]: crate::validation::current::validate_zeitraum
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::date;
         ///
         /// let january = Zeitraum {
@@ -295,21 +221,21 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         ///
         /// use time::Duration;
         ///
         /// let z = Zeitraum { dauer: Some("P1DT30H4S".into()), ..Default::default() };
         /// assert_eq!(
-        ///     z.duration(),
+        ///     z.dauer_parsed(),
         ///     Some(Ok(Duration::days(1) + Duration::hours(30) + Duration::seconds(4))),
         /// );
         ///
-        /// assert_eq!(Zeitraum::default().duration(), None);
+        /// assert_eq!(Zeitraum::default().dauer_parsed(), None);
         /// # }
         /// ```
         #[must_use]
-        pub fn duration(
+        pub fn dauer_parsed(
             &self,
         ) -> Option<Result<time::Duration, crate::iso8601_duration::Iso8601DurationError>> {
             Some(crate::iso8601_duration::parse(self.dauer.as_deref()?))
@@ -323,7 +249,7 @@ mod zeitraum_impl {
         ///
         /// Unlike the date pair, `startuhrzeit` is inclusive and `enduhrzeit`
         /// **exclusive**: the window is `[start, end)`. See the
-        /// [boundary convention](#boundary-convention-the-date-pair-is-closed).
+        /// [boundary conventions](#boundary-conventions).
         ///
         /// # Errors
         ///
@@ -331,7 +257,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::{offset, time};
         ///
         /// let z = Zeitraum {
@@ -379,7 +305,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::{date, datetime};
         ///
         /// let slot = Zeitraum {
@@ -433,7 +359,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::datetime;
         ///
         /// let slot = Zeitraum::from_instants(
@@ -464,7 +390,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::{date, datetime};
         ///
         /// let slot = Zeitraum::from_instants(
@@ -494,7 +420,7 @@ mod zeitraum_impl {
 
         /// The exact length of the instant range, `end - start`.
         ///
-        /// Unlike [`duration`](Self::duration), which parses the `dauer` string a
+        /// Unlike [`dauer_parsed`](Self::dauer_parsed), which reads the `dauer` string a
         /// sender wrote, this measures what the boundaries actually say — the
         /// number an interval-length check is run against.
         ///
@@ -504,7 +430,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::{Duration, macros::datetime};
         ///
         /// let slot = Zeitraum::from_instants(
@@ -528,15 +454,13 @@ mod zeitraum_impl {
         /// [`is_instant_range`](Self::is_instant_range) where a period must
         /// actually be stated.
         ///
-        /// A **malformed** boundary is not open — it answers `false`. A bound you
-        /// cannot read is not one you can establish you are inside, and dropping
-        /// the record is the safe direction for the `.filter()` this predicate
-        /// exists for. Use [`as_instant_range`](Self::as_instant_range) to tell a
-        /// malformed value from an out-of-range one.
+        /// A **malformed** boundary answers `false`. Use
+        /// [`as_instant_range`](Self::as_instant_range) to tell it from a value
+        /// out of range.
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::datetime;
         ///
         /// let slot = Zeitraum::from_instants(
@@ -572,7 +496,7 @@ mod zeitraum_impl {
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// use rubo4e::v202607::Zeitraum;
+        /// use rubo4e::current::Zeitraum;
         /// use time::macros::datetime;
         ///
         /// let start = datetime!(2026-01-01 00:00 +01:00);
@@ -633,23 +557,13 @@ pub enum ZeitpunktError {
 
 #[cfg(feature = "versioned")]
 mod messwertstatus_impl {
-    use crate::generated::v202607::Messwertstatus;
+    use crate::current::Messwertstatus;
 
     impl Messwertstatus {
         /// Whether this status marks a value that carries usable data at all.
         ///
-        /// `false` for exactly two of the nine: `FEHLT` — the value is declared
-        /// absent — and `NICHT_VERWENDBAR` — it is present but the sender says
-        /// not to use it. A `Zeitreihenwert` in either state still occupies its
-        /// slot on the timeline, so a coverage check alone reports the series as
-        /// contiguous while every reading in it is unusable. That is the gap
-        /// [`CoverageReport::unusable`] closes.
-        ///
-        /// [`CoverageReport::unusable`]: crate::timeseries::CoverageReport::unusable
-        ///
-        /// The `Unknown` catch-all is **not** usable: an out-of-schema status is
-        /// a claim this crate cannot read, and treating it as a clean reading is
-        /// the dangerous default.
+        /// `false` for `FEHLT`, `NICHT_VERWENDBAR`, and a status the schema does
+        /// not define.
         ///
         /// ```
         /// # #[cfg(feature = "versioned")] {
@@ -659,27 +573,25 @@ mod messwertstatus_impl {
         /// assert!(Messwertstatus::Ersatzwert.is_usable());   // substituted, but a value
         /// assert!(!Messwertstatus::Fehlt.is_usable());
         /// assert!(!Messwertstatus::NichtVerwendbar.is_usable());
-        /// assert!(!Messwertstatus::Unknown.is_usable());
+        /// assert!(!Messwertstatus::from_wire_lenient("FUTURE").is_usable());
         /// # }
         /// ```
         #[must_use]
-        pub const fn is_usable(self) -> bool {
+        pub const fn is_usable(&self) -> bool {
             !matches!(
                 self,
-                Messwertstatus::Fehlt | Messwertstatus::NichtVerwendbar | Messwertstatus::Unknown
+                Messwertstatus::Fehlt
+                    | Messwertstatus::NichtVerwendbar
+                    | Messwertstatus::Unknown(_)
             )
         }
 
         /// Whether this status marks a value that was **measured** rather than
         /// derived.
         ///
-        /// `true` only for `ABGELESEN`. Everything else is a substitute, a
-        /// forecast, a provisional figure or an absence — all legitimate on the
-        /// wire, and none of them a meter reading. Settlement rules distinguish
-        /// them, so a pipeline that bills on `ERSATZWERT` as if it were
-        /// `ABGELESEN` is making a claim the sender did not.
+        /// `true` only for `ABGELESEN`.
         #[must_use]
-        pub const fn is_measured(self) -> bool {
+        pub const fn is_measured(&self) -> bool {
             matches!(self, Messwertstatus::Abgelesen)
         }
 
@@ -688,11 +600,9 @@ mod messwertstatus_impl {
         /// `VORLAEUFIGERWERT`, `ENERGIEMENGESUMMIERT`,
         /// `ANGABE_FUER_LIEFERSCHEIN`.
         ///
-        /// A value, and a usable one — but not a reading. The three predicates
-        /// partition the enum: every variant is measured, substituted, or
-        /// unusable.
+        /// Every status is exactly one of measured, substitute, or unusable.
         #[must_use]
-        pub const fn is_substitute(self) -> bool {
+        pub const fn is_substitute(&self) -> bool {
             matches!(
                 self,
                 Messwertstatus::Ersatzwert
@@ -732,9 +642,9 @@ mod messwertstatus_impl {
 
         #[test]
         fn the_catch_all_is_not_treated_as_a_clean_reading() {
-            assert!(!Messwertstatus::Unknown.is_usable());
-            assert!(!Messwertstatus::Unknown.is_measured());
-            assert!(!Messwertstatus::Unknown.is_substitute());
+            assert!(!Messwertstatus::from_wire_lenient("FUTURE").is_usable());
+            assert!(!Messwertstatus::from_wire_lenient("FUTURE").is_measured());
+            assert!(!Messwertstatus::from_wire_lenient("FUTURE").is_substitute());
         }
     }
 }
@@ -744,15 +654,10 @@ mod messwertstatus_impl {
 #[cfg(all(feature = "versioned", feature = "time"))]
 mod umschaltzeit_impl {
     use super::OffsetTimeResult;
-    use crate::generated::v202607::Umschaltzeit;
+    use crate::current::Umschaltzeit;
 
     impl Umschaltzeit {
         /// Parses `umschaltzeit` into a time of day and its UTC offset.
-        ///
-        /// This is the instant a Doppeltarifzähler switches between
-        /// Hoch- and Niedertarif, so the offset is load-bearing: `06:00:00+01:00`
-        /// is a different wall-clock moment in summer than in winter, and
-        /// dropping it moves the tariff boundary by an hour.
         ///
         /// Returns `None` when the field is absent.
         ///
@@ -770,7 +675,7 @@ mod umschaltzeit_impl {
 
 #[cfg(all(feature = "versioned", feature = "time"))]
 mod rechnung_impl {
-    use crate::generated::v202607::Rechnung;
+    use crate::current::Rechnung;
     use time::Date;
 
     impl Rechnung {
@@ -780,15 +685,14 @@ mod rechnung_impl {
         /// Returns `None` when `rechnungsperiode` is absent or either boundary
         /// date is missing.
         ///
-        /// Both boundaries are **inclusive** — see the [boundary convention] on
-        /// `Zeitraum`. The last day of the month a monthly invoice covers is
-        /// inside its own billing period.
+        /// Both boundaries are **inclusive**; see the [boundary conventions] on
+        /// `Zeitraum`.
         ///
-        /// [boundary convention]: crate::v202607::Zeitraum#boundary-convention-the-date-pair-is-closed
+        /// [boundary conventions]: crate::current::Zeitraum#boundary-conventions
         ///
         /// ```no_run
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// # use rubo4e::v202607::Rechnung;
+        /// # use rubo4e::current::Rechnung;
         /// # use time::macros::date;
         /// let r: Rechnung = todo!();
         /// if let Some(period) = r.billing_period() {
@@ -800,27 +704,6 @@ mod rechnung_impl {
         #[must_use]
         pub fn billing_period(&self) -> Option<std::ops::RangeInclusive<Date>> {
             self.rechnungsperiode.as_ref()?.as_inclusive_range()
-        }
-
-        /// Billing period start date — `rechnungsperiode.startdatum`.
-        ///
-        /// Returns `None` when `rechnungsperiode` is absent or `startdatum` is
-        /// missing. Unlike [`billing_period`](Self::billing_period) this does
-        /// **not** require the other bound: an invoice whose period is open at
-        /// the top still answers here, and `billing_period()` returns `None`.
-        #[must_use]
-        pub fn period_start(&self) -> Option<Date> {
-            self.rechnungsperiode.as_ref()?.startdatum
-        }
-
-        /// Billing period end date — `rechnungsperiode.enddatum`, **inclusive**.
-        ///
-        /// Returns `None` when `rechnungsperiode` is absent or `enddatum` is
-        /// missing. As with [`period_start`](Self::period_start), the other
-        /// bound need not be present.
-        #[must_use]
-        pub fn period_end(&self) -> Option<Date> {
-            self.rechnungsperiode.as_ref()?.enddatum
         }
 
         /// Invoice issue date — the calendar date of `rechnungsdatum`.
@@ -852,75 +735,24 @@ mod rechnung_impl {
 
 #[cfg(all(feature = "versioned", feature = "decimal"))]
 mod rechnung_decimal_impl {
-    use crate::generated::v202607::Rechnung;
+    use crate::current::Rechnung;
 
-    /// The invoice totals, flattened from `Option<Betrag>` to `Option<Decimal>`.
-    ///
-    /// Each returns `None` when its `Betrag` is absent or carries no `wert`, and
-    /// reads what the sender wrote — no total is re-derived from the others.
     impl Rechnung {
-        /// Net total (`gesamtnetto.wert`).
-        #[must_use]
-        pub fn gesamtnetto_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.gesamtnetto.as_ref()?.wert
-        }
-
-        /// Gross total (`gesamtbrutto.wert`).
-        #[must_use]
-        pub fn gesamtbrutto_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.gesamtbrutto.as_ref()?.wert
-        }
-
-        /// Total tax (`gesamtsteuer.wert`).
-        #[must_use]
-        pub fn gesamtsteuer_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.gesamtsteuer.as_ref()?.wert
-        }
-
-        /// Amount to pay (`zu_zahlen.wert`).
+        /// The sum of the advance payments.
         ///
-        /// BO4E describes it as `gesamtbrutto - vorausbezahlt - rabattBrutto`,
-        /// but v202607 ships no `rabattBrutto`, so the equation is not
-        /// reconstructible from the payload — see
-        /// [`vorauszahlungen_summe`](Self::vorauszahlungen_summe) for the
-        /// advance-payment total on its own.
-        #[must_use]
-        pub fn zu_zahlen_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.zu_zahlen.as_ref()?.wert
-        }
-
-        /// Net discount (`rabatt_netto.wert`).
-        #[must_use]
-        pub fn rabatt_netto_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.rabatt_netto.as_ref()?.wert
-        }
-
-        /// Estimated next instalment (`zukuenftiger_abschlag.wert`).
-        #[must_use]
-        pub fn zukuenftiger_abschlag_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.zukuenftiger_abschlag.as_ref()?.wert
-        }
-
-        /// Sum of all advance-payment amounts (`vorauszahlungen[*].betrag.wert`).
-        ///
-        /// Returns `None` when `vorauszahlungen` is absent, empty, or when the
-        /// amounts overflow `Decimal`'s range. Returns `Some(Decimal::ZERO)`
-        /// when payments are present but every `betrag` is `None`.
-        ///
-        /// Summed with [`checked_add`] rather than `+`, which would panic: the
-        /// values come straight off a deserialization boundary.
-        ///
-        /// [`checked_add`]: rust_decimal::Decimal::checked_add
+        /// `None` when there are none, when one has no amount or another
+        /// currency than the first, or when the sum is out of range: a partial
+        /// sum would look complete.
         #[must_use]
         pub fn vorauszahlungen_summe(&self) -> Option<rust_decimal::Decimal> {
             let payments = self.vorauszahlungen.as_deref()?;
-            if payments.is_empty() {
-                return None;
-            }
+            let currency = &payments.first()?.betrag.as_ref()?.waehrung;
             payments
                 .iter()
-                .filter_map(|p| p.betrag.as_ref().and_then(|b| b.wert))
-                .try_fold(rust_decimal::Decimal::ZERO, |acc, v| acc.checked_add(v))
+                .try_fold(rust_decimal::Decimal::ZERO, |sum, payment| {
+                    let betrag = payment.betrag.as_ref()?;
+                    sum.checked_add(betrag.wert.filter(|_| betrag.waehrung == *currency)?)
+                })
         }
     }
 }
@@ -929,17 +761,16 @@ mod rechnung_decimal_impl {
 
 #[cfg(feature = "versioned")]
 mod rechnung_versioned_impl {
-    use crate::generated::v202607::{Rechnung, Rechnungsposition};
+    use crate::current::{Rechnung, Rechnungsposition};
 
     impl Rechnung {
         /// Iterates over all invoice line items (`rechnungspositionen`).
         ///
         /// Yields nothing when `rechnungspositionen` is `None` or empty.
-        /// Eliminates the repetitive `.as_deref().into_iter().flatten()` pattern.
         ///
         /// ```no_run
         /// # #[cfg(feature = "versioned")] {
-        /// # use rubo4e::v202607::Rechnung;
+        /// # use rubo4e::current::Rechnung;
         /// let r: Rechnung = todo!();
         /// for pos in r.positions() {
         ///     println!("pos {}: {:?}", pos.positionsnummer.unwrap_or(0), pos.positionstext);
@@ -949,57 +780,6 @@ mod rechnung_versioned_impl {
         pub fn positions(&self) -> impl Iterator<Item = &Rechnungsposition> {
             self.rechnungspositionen.as_deref().into_iter().flatten()
         }
-
-        /// Returns `true` if this is a cancellation invoice (`ist_storno == Some(true)`).
-        #[must_use]
-        pub fn is_storno(&self) -> bool {
-            self.ist_storno.unwrap_or(false)
-        }
-
-        /// Returns `true` if this is an original invoice (`ist_original == Some(true)`).
-        #[must_use]
-        pub fn is_original(&self) -> bool {
-            self.ist_original.unwrap_or(false)
-        }
-    }
-}
-
-// ── Rechnungsposition — time accessors ───────────────────────────────────────
-
-#[cfg(all(feature = "versioned", feature = "time"))]
-mod rechnungsposition_time_impl {
-    use crate::generated::v202607::Rechnungsposition;
-    use time::Date;
-
-    impl Rechnungsposition {
-        /// Delivery period start date from `lieferungszeitraum.startdatum`.
-        ///
-        /// Returns `None` when `lieferungszeitraum` is absent or `startdatum` is
-        /// not set on the embedded [`Zeitraum`][crate::v202607::Zeitraum].
-        #[must_use]
-        pub fn lieferung_von_date(&self) -> Option<Date> {
-            self.lieferungszeitraum.as_ref()?.startdatum
-        }
-
-        /// Delivery period end date from `lieferungszeitraum.enddatum`.
-        ///
-        /// Returns `None` when `lieferungszeitraum` is absent or `enddatum` is
-        /// not set on the embedded [`Zeitraum`][crate::v202607::Zeitraum].
-        #[must_use]
-        pub fn lieferung_bis_date(&self) -> Option<Date> {
-            self.lieferungszeitraum.as_ref()?.enddatum
-        }
-
-        /// Returns `true` if `date` falls within this line item's delivery period.
-        ///
-        /// Delegates to [`Zeitraum::contains`][crate::v202607::Zeitraum::contains].
-        /// Returns `false` when `lieferungszeitraum` is absent.
-        #[must_use]
-        pub fn lieferungszeitraum_contains(&self, date: Date) -> bool {
-            self.lieferungszeitraum
-                .as_ref()
-                .is_some_and(|z| z.contains(date))
-        }
     }
 }
 
@@ -1007,16 +787,12 @@ mod rechnungsposition_time_impl {
 
 #[cfg(feature = "versioned")]
 mod zahlungsinformation_impl {
+    use crate::current::Zahlungsinformation;
     use crate::error::IdentifierError;
-    use crate::generated::v202607::Zahlungsinformation;
     use crate::identifiers::{Bic, Iban};
 
-    /// # Why `iban` is a `String` and not an [`Iban`]
-    ///
-    /// `Zahlungsinformation` hangs off `Rechnung` and nothing else, so a
-    /// newtype that refuses a masked IBAN (`DE89 **** **** 3000`, routine on an
-    /// invoice) would take the whole invoice down with it. The check is one call
-    /// away instead, and returns an error rather than the invoice.
+    /// `iban` and `bic` are strings, because invoices often carry a masked IBAN
+    /// (`DE89 **** **** 3000`), which must not make the invoice unreadable.
     impl Zahlungsinformation {
         /// Parses `iban` as a checksum-verified [`Iban`].
         ///
@@ -1068,22 +844,17 @@ mod zahlungsinformation_impl {
 }
 
 // ── Marktlokation / Bilanzierung / TechnischeRessource — the market rules ────
-//
-// Accessors in the `iban_checked()` shape above: the schema leaves a field
-// loose, a rule outside the schema tightens it, and the check runs on demand
-// rather than at deserialization, where refusing a value would take the whole
-// enclosing object down.
 
 #[cfg(feature = "versioned")]
 pub use marktregeln_impl::Aggregationszustaendigkeit;
 
 #[cfg(feature = "versioned")]
 mod marktregeln_impl {
-    use crate::error::IdentifierError;
-    use crate::generated::v202607::{
+    use crate::current::{
         Abwicklungsmodell, Aggregationsverantwortung, Bilanzierung, EMobilitaetsart, Marktlokation,
         TechnischeRessource, TechnischeRessourceVerbrauchsart,
     };
+    use crate::error::IdentifierError;
     use crate::identifiers::{BilanzierungsgebietId, BilanzkreisId};
 
     impl Marktlokation {
@@ -1094,9 +865,7 @@ mod marktregeln_impl {
         /// (BNetzA BK6-24-174, Anlage 3, Kapitel 3.5) does: *"Jedes BG ist durch
         /// einen eindeutigen Energy Identification Code (EIC) zu kennzeichnen"*.
         ///
-        /// Returns `None` when the field is absent, so "not stated" and "stated
-        /// but invalid" stay distinguishable — the same contract as
-        /// [`Zahlungsinformation::iban_checked`](crate::current::Zahlungsinformation::iban_checked).
+        /// Returns `None` when the field is absent.
         ///
         /// # Errors
         ///
@@ -1135,21 +904,12 @@ mod marktregeln_impl {
     /// Who aggregates the Energiemenge of a Marktlokation — including the state
     /// BO4E has no value for.
     ///
-    /// [`Aggregationsverantwortung`] has exactly two members, `UENB` and `VNB`.
-    /// The e-mobility Modell 2 of BNetzA **BK6-20-160** needs a third: on the move
-    /// into Modell 2 the Aggregationsverantwortung for the Energiemenge of the
-    /// MaLo **ruht** (BDEW Anwendungshilfe v1.3, § 1.6.2 — *"Beim Wechsel in das
-    /// Modell 2 ruht die Aggregationsverantwortung für die Energiemenge der MaLo
-    /// (NB oder ÜNB)"*).
-    ///
-    /// The wire encoding for that state is an **absent**
-    /// `aggregationsverantwortung`, not a new enum value: writing `"RUHEND"` into
-    /// the field produces a string every other BO4E implementation decodes as its
-    /// `Unknown` catch-all, and which this crate's own
-    /// [`Bo4eStrict`](crate::Bo4eStrict) rejects. So the state is read from the
-    /// *pair* of fields, which is what [`Bilanzierung::aggregationszustaendigkeit`]
-    /// does — and why there are four values rather than three: an absent field
-    /// alone is genuinely ambiguous.
+    /// [`Aggregationsverantwortung`] has `UENB` and `VNB`. In the e-mobility
+    /// Modell 2 of BNetzA **BK6-20-160** the responsibility rests (BDEW
+    /// Anwendungshilfe v1.3, § 1.6.2: *"Beim Wechsel in das Modell 2 ruht die
+    /// Aggregationsverantwortung für die Energiemenge der MaLo (NB oder ÜNB)"*).
+    /// On the wire that is an absent `aggregationsverantwortung` together with
+    /// Modell 2; the absent field alone says nothing.
     #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
     #[non_exhaustive]
     pub enum Aggregationszustaendigkeit {
@@ -1252,7 +1012,9 @@ mod marktregeln_impl {
                     Aggregationszustaendigkeit::Verteilnetzbetreiber
                 }
                 // An out-of-schema value decoded leniently says nothing reliable.
-                Some(Aggregationsverantwortung::Unknown) => Aggregationszustaendigkeit::Unbekannt,
+                Some(Aggregationsverantwortung::Unknown(_)) => {
+                    Aggregationszustaendigkeit::Unbekannt
+                }
                 None if self.is_modell_2() => Aggregationszustaendigkeit::Ruhend,
                 None => Aggregationszustaendigkeit::Unbekannt,
             }
@@ -1269,15 +1031,13 @@ mod marktregeln_impl {
         /// `true` if either `emobilitaetsart` is stated or
         /// `technischeRessourceVerbrauchsart` is `E_MOBILITAET`.
         ///
-        /// This is where BO4E puts e-mobility — **not** on
-        /// [`Marktlokation.verbrauchsart`](crate::current::Verbrauchsart), which
-        /// is the Kraft/Licht/Wärme categorisation and has no charging-point
-        /// member. A `ZusatzAttribut` for this would be a second spelling of a
-        /// value the standard already has.
+        /// [`Marktlokation.verbrauchsart`](crate::current::Verbrauchsart) has no
+        /// value for e-mobility.
         #[must_use]
         pub fn is_emobilitaet(&self) -> bool {
             self.emobilitaetsart
-                .is_some_and(|a| crate::Bo4eEnum::is_known(&a))
+                .as_ref()
+                .is_some_and(crate::Bo4eEnum::is_known)
                 || self.technische_ressource_verbrauchsart
                     == Some(TechnischeRessourceVerbrauchsart::EMobilitaet)
         }
@@ -1324,7 +1084,7 @@ pub use preisstaffel_impl::PreisstaffelSliceExt;
 
 #[cfg(all(feature = "versioned", feature = "decimal"))]
 mod preisstaffel_impl {
-    use crate::generated::v202607::Preisstaffel;
+    use crate::current::Preisstaffel;
     use rust_decimal::Decimal;
 
     impl Preisstaffel {
@@ -1434,118 +1194,6 @@ mod preisstaffel_impl {
                     (None, Some(_)) => std::cmp::Ordering::Greater,
                     (None, None) => std::cmp::Ordering::Equal,
                 })
-        }
-    }
-}
-
-// ── Rechnungsposition — decimal accessors ────────────────────────────────────
-
-#[cfg(all(feature = "versioned", feature = "decimal"))]
-mod rechnungsposition_decimal_impl {
-    use crate::generated::v202607::Rechnungsposition;
-
-    impl Rechnungsposition {
-        /// Line item total (`gesamtpreis.wert`) as `Decimal`.
-        ///
-        /// Returns `None` when `gesamtpreis` is absent or its `wert` is `None`.
-        ///
-        /// ```no_run
-        /// # #[cfg(all(feature = "versioned", feature = "decimal"))] {
-        /// # use rubo4e::v202607::Rechnungsposition;
-        /// let pos: Rechnungsposition = todo!();
-        /// if let Some(net) = pos.gesamtpreis_decimal() {
-        ///     println!("line total: {net}");
-        /// }
-        /// # }
-        /// ```
-        #[must_use]
-        pub fn gesamtpreis_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.gesamtpreis.as_ref()?.wert
-        }
-
-        /// Unit price (`einzelpreis.wert`) as `Decimal`.
-        ///
-        /// Returns `None` when `einzelpreis` is absent or its `wert` is `None`.
-        #[must_use]
-        pub fn einzelpreis_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.einzelpreis.as_ref()?.wert
-        }
-
-        /// Quantity (`positions_menge.wert`) as `Decimal`.
-        ///
-        /// Returns `None` when `positions_menge` is absent or its `wert` is `None`.
-        #[must_use]
-        pub fn positions_menge_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.positions_menge.as_ref()?.wert
-        }
-
-        /// Time-proportional quantity (`zeitbezogene_menge.wert`) as `Decimal`.
-        ///
-        /// Used for period-proportional pricing (e.g. 3 months of a yearly rate).
-        /// Returns `None` when `zeitbezogene_menge` is absent or its `wert` is `None`.
-        #[must_use]
-        pub fn zeitbezogene_menge_decimal(&self) -> Option<rust_decimal::Decimal> {
-            self.zeitbezogene_menge.as_ref()?.wert
-        }
-    }
-}
-
-// ── PreisblattNetznutzung ─────────────────────────────────────────────────────
-
-#[cfg(all(feature = "versioned", feature = "time"))]
-mod preisblatt_netznutzung_impl {
-    use crate::generated::v202607::{PreisblattNetznutzung, Zeitraum};
-    use time::Date;
-
-    impl PreisblattNetznutzung {
-        /// Returns the price sheet's validity bounds, either of which may be absent.
-        ///
-        /// Reads `gueltigkeit.startdatum` / `gueltigkeit.enddatum`. Both are
-        /// **inclusive**: the sheet is still valid on its `enddatum`. An absent
-        /// bound is an open end — an indefinitely-valid sheet has no `enddatum`.
-        ///
-        /// Returns `(None, None)` when `gueltigkeit` itself is absent, which is
-        /// indistinguishable from an unbounded validity; use
-        /// [`is_valid_at`](Self::is_valid_at) if you need the "no validity stated"
-        /// case to read as *not valid*.
-        ///
-        /// ```no_run
-        /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// # use rubo4e::v202607::PreisblattNetznutzung;
-        /// let p: PreisblattNetznutzung = todo!();
-        /// match p.validity() {
-        ///     (Some(start), Some(end)) => println!("valid {start} – {end} inclusive"),
-        ///     (Some(start), None)      => println!("valid from {start} (open-ended)"),
-        ///     (None, Some(end))        => println!("valid until {end} inclusive"),
-        ///     (None, None)             => println!("no validity stated"),
-        /// }
-        /// # }
-        /// ```
-        #[must_use]
-        pub fn validity(&self) -> (Option<Date>, Option<Date>) {
-            self.gueltigkeit
-                .as_ref()
-                .map_or((None, None), Zeitraum::bounds)
-        }
-
-        /// Returns `true` if this price sheet's validity period contains `date`.
-        ///
-        /// Uses [`Zeitraum::contains`][crate::v202607::Zeitraum::contains] — a
-        /// missing `gueltigkeit` is treated as
-        /// "always invalid" (returns `false`).
-        ///
-        /// ```no_run
-        /// # #[cfg(all(feature = "versioned", feature = "time"))] {
-        /// # use rubo4e::v202607::PreisblattNetznutzung;
-        /// # use time::macros::date;
-        /// let sheets: Vec<PreisblattNetznutzung> = todo!();
-        /// let billing_date = date!(2026-03-15);
-        /// let valid = sheets.iter().find(|s| s.is_valid_at(billing_date));
-        /// # }
-        /// ```
-        #[must_use]
-        pub fn is_valid_at(&self, date: Date) -> bool {
-            self.gueltigkeit.as_ref().is_some_and(|z| z.contains(date))
         }
     }
 }

@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Betrag, Bo4eObject, Bo4eTyped, BoTyp, Energiemenge, Fremdkosten, Geschaeftspartner,
     Marktlokation, Marktteilnehmer, Messlokation, NetznutzungRechnungsart, NetznutzungRechnungstyp,
@@ -14,12 +16,42 @@ use super::{
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
 #[cfg_attr(
     all(feature = "validate", feature = "versioned"),
-    garde(custom(crate::validation::v202607::validate_rechnung_arithmetic))
+    garde(custom(crate::validation::v202607::validate_rechnung_storno))
+)]
+#[cfg_attr(
+    all(feature = "validate", feature = "versioned", feature = "decimal"),
+    garde(custom(crate::validation::v202607::validate_rechnung_brutto))
+)]
+#[cfg_attr(
+    all(feature = "validate", feature = "versioned", feature = "decimal"),
+    garde(custom(crate::validation::v202607::validate_rechnung_steuer))
 )]
 /// Modell für die Abbildung von Rechnungen und Netznutzungsrechnungen im Kontext der Energiewirtschaft;
 ///
 /// > **Note:** [Rechnung JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Rechnung.json)
 pub struct Rechnung {
+    /// BO4E type discriminant — always `BoTyp::Rechnung` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Rechnung), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Verbrauch des abgerechneten Zeitraums, Pflicht für Rechnungen gemäß EnWG § 40
     #[cfg_attr(feature = "serde", serde(rename = "aktuellerVerbrauch"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -45,7 +77,7 @@ pub struct Rechnung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -60,7 +92,7 @@ pub struct Rechnung {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub faelligkeitsdatum: Option<String>,
@@ -88,12 +120,6 @@ pub struct Rechnung {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub gesamtsteuer: Option<Betrag>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Kennzeichen, ob es sich um ein Original (true) oder eine Kopie handelt (false)
     #[cfg_attr(feature = "serde", serde(rename = "istOriginal"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -172,7 +198,7 @@ pub struct Rechnung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -187,7 +213,7 @@ pub struct Rechnung {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub rechnungsdatum: Option<String>,
@@ -259,22 +285,6 @@ pub struct Rechnung {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub teilrechnungen: Option<Vec<Box<Rechnung>>>,
-    /// BO4E type discriminant — always `BoTyp::Rechnung` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Rechnung), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     /// enthält Informationen über den der Rechnung zugrundeliegenden Vertrag für Rechnungen nach EnWG § 40
     #[cfg_attr(feature = "serde", serde(rename = "vertrag"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -335,6 +345,9 @@ pub struct Rechnung {
 impl Default for Rechnung {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Rechnung),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             aktueller_verbrauch: Default::default(),
             anfangszaehlerstand: Default::default(),
             endzaehlerstand: Default::default(),
@@ -343,7 +356,6 @@ impl Default for Rechnung {
             gesamtbrutto: Default::default(),
             gesamtnetto: Default::default(),
             gesamtsteuer: Default::default(),
-            id: Default::default(),
             ist_original: Default::default(),
             ist_simuliert: Default::default(),
             ist_storno: Default::default(),
@@ -370,8 +382,6 @@ impl Default for Rechnung {
             sparte: Default::default(),
             steuerbetraege: Default::default(),
             teilrechnungen: Default::default(),
-            typ: Some(BoTyp::Rechnung),
-            version: Some("202607.1.0".to_owned()),
             vertrag: Default::default(),
             vorauszahlungen: Default::default(),
             vorjahresverbrauch: Default::default(),
@@ -395,18 +405,71 @@ impl crate::bo4e_typed_sealed::Sealed for Rechnung {}
 impl Bo4eObject for Rechnung {}
 impl crate::bo4e_object_sealed::Sealed for Rechnung {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Rechnung {}
+impl crate::json::sealed::Sealed for Rechnung {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Rechnung {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Rechnung {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "aktuellerVerbrauch",
+        "anfangszaehlerstand",
+        "endzaehlerstand",
+        "faelligkeitsdatum",
+        "fremdkosten",
+        "gesamtbrutto",
+        "gesamtnetto",
+        "gesamtsteuer",
+        "istOriginal",
+        "istSimuliert",
+        "istStorno",
+        "jahresverbrauch",
+        "kaeuferreferenz",
+        "marktlokation",
+        "messlokation",
+        "messstellenbetreiber",
+        "netzbetreiber",
+        "netznutzungrechnungsart",
+        "netznutzungrechnungstyp",
+        "originalRechnungsnummer",
+        "rabattNetto",
+        "rechnungsdatum",
+        "rechnungsempfaenger",
+        "rechnungsersteller",
+        "rechnungsnummer",
+        "rechnungsperiode",
+        "rechnungspositionen",
+        "rechnungsstatus",
+        "rechnungstitel",
+        "rechnungstyp",
+        "referenzverbraeuche",
+        "sparte",
+        "steuerbetraege",
+        "teilrechnungen",
+        "vertrag",
+        "vorauszahlungen",
+        "vorjahresverbrauch",
+        "zaehler",
+        "zahlungsinformationen",
+        "zuZahlen",
+        "zukuenftigerAbschlag",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -419,7 +482,13 @@ impl std::fmt::Display for Rechnung {
     }
 }
 impl crate::Bo4eStrict for Rechnung {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.aktueller_verbrauch {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
@@ -680,10 +749,8 @@ impl crate::Bo4eStrict for Rechnung {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Rechnung {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.aktueller_verbrauch {
             crate::json::Bo4eExtensions::collect_extension_paths(

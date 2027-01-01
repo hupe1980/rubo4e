@@ -2,7 +2,7 @@ name: Release
 
 # Push a `vX.Y.Z` tag on main: CI runs for that commit, then the crate is
 # published to crates.io with Trusted Publishing (no stored token) and a GitHub
-# release is created from the matching CHANGELOG section.
+# release is created from the matching CHANGELOG section, with a bill of materials.
 on:
   push:
     tags: ["v*"]
@@ -46,6 +46,17 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
-      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "rubo4e $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+      # Every dependency of every feature, as a CycloneDX file. After the publish,
+      # which refuses a tree with new files.
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2.91.11
+        with:
+          tool: cargo-cyclonedx@0.5.10
+      - name: Bill of materials
+        run: |
+          cargo cyclonedx --manifest-path Cargo.toml --all-features --format json --spec-version 1.6
+          git diff --exit-code Cargo.lock
+          mv rubo4e.cdx.json "$RUNNER_TEMP/rubo4e-${GITHUB_REF_NAME#v}.cdx.json"
+
+      - run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/rubo4e-${GITHUB_REF_NAME#v}.cdx.json" --verify-tag --title "rubo4e $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}

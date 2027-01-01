@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Angebotsstatus, Angebotsteil, Betrag, Bo4eComponent, Bo4eTyped, ComTyp, Menge, ZusatzAttribut,
 };
@@ -13,89 +15,6 @@ use super::{
 ///
 /// > **Note:** [Angebotsvariante JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Angebotsvariante.json)
 pub struct Angebotsvariante {
-    /// Gibt den Status eines Angebotes an.
-    #[cfg_attr(feature = "serde", serde(rename = "angebotsstatus"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub angebotsstatus: Option<Angebotsstatus>,
-    /// Bis zu diesem Zeitpunkt gilt die Angebotsvariante
-    #[cfg_attr(feature = "serde", serde(rename = "bindefrist"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg_attr(
-        all(feature = "serde", feature = "time"),
-        serde(with = "time::serde::rfc3339::option")
-    )]
-    #[cfg(feature = "time")]
-    pub bindefrist: Option<time::OffsetDateTime>,
-    /// Bis zu diesem Zeitpunkt gilt die Angebotsvariante
-    #[cfg_attr(feature = "serde", serde(rename = "bindefrist"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg(not(feature = "time"))]
-    pub bindefrist: Option<String>,
-    /// Datum der Erstellung der Angebotsvariante
-    #[cfg_attr(feature = "serde", serde(rename = "erstellungsdatum"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg_attr(
-        all(feature = "serde", feature = "time"),
-        serde(with = "time::serde::rfc3339::option")
-    )]
-    #[cfg(feature = "time")]
-    pub erstellungsdatum: Option<time::OffsetDateTime>,
-    /// Datum der Erstellung der Angebotsvariante
-    #[cfg_attr(feature = "serde", serde(rename = "erstellungsdatum"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "serde", serde(default))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(
-        feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
-    )]
-    #[cfg(not(feature = "time"))]
-    pub erstellungsdatum: Option<String>,
-    /// Aufsummierte Kosten aller Angebotsteile
-    #[cfg_attr(feature = "serde", serde(rename = "gesamtkosten"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub gesamtkosten: Option<Betrag>,
-    /// Aufsummierte Wirkarbeitsmenge aller Angebotsteile
-    #[cfg_attr(feature = "serde", serde(rename = "gesamtmenge"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub gesamtmenge: Option<Menge>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Angebotsteile werden im einfachsten Fall für eine Marktlokation oder Lieferstellenadresse erzeugt.
-    /// Hier werden die Mengen und Gesamtkosten aller Angebotspositionen zusammengefasst.
-    /// Eine Variante besteht mindestens aus einem Angebotsteil.
-    #[cfg_attr(feature = "serde", serde(rename = "teile"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub teile: Option<Vec<Angebotsteil>>,
     /// BO4E type discriminant — always `ComTyp::Angebotsvariante` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -112,6 +31,89 @@ pub struct Angebotsvariante {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Gibt den Status eines Angebotes an.
+    #[cfg_attr(feature = "serde", serde(rename = "angebotsstatus"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub angebotsstatus: Option<Angebotsstatus>,
+    /// Bis zu diesem Zeitpunkt gilt die Angebotsvariante
+    #[cfg_attr(feature = "serde", serde(rename = "bindefrist"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg_attr(
+        all(feature = "serde", feature = "time"),
+        serde(with = "time::serde::rfc3339::option")
+    )]
+    #[cfg(feature = "time")]
+    pub bindefrist: Option<time::OffsetDateTime>,
+    /// Bis zu diesem Zeitpunkt gilt die Angebotsvariante
+    #[cfg_attr(feature = "serde", serde(rename = "bindefrist"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg(not(feature = "time"))]
+    pub bindefrist: Option<String>,
+    /// Datum der Erstellung der Angebotsvariante
+    #[cfg_attr(feature = "serde", serde(rename = "erstellungsdatum"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg_attr(
+        all(feature = "serde", feature = "time"),
+        serde(with = "time::serde::rfc3339::option")
+    )]
+    #[cfg(feature = "time")]
+    pub erstellungsdatum: Option<time::OffsetDateTime>,
+    /// Datum der Erstellung der Angebotsvariante
+    #[cfg_attr(feature = "serde", serde(rename = "erstellungsdatum"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "serde", serde(default))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(
+        feature = "schemars",
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
+    )]
+    #[cfg(not(feature = "time"))]
+    pub erstellungsdatum: Option<String>,
+    /// Aufsummierte Kosten aller Angebotsteile
+    #[cfg_attr(feature = "serde", serde(rename = "gesamtkosten"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub gesamtkosten: Option<Betrag>,
+    /// Aufsummierte Wirkarbeitsmenge aller Angebotsteile
+    #[cfg_attr(feature = "serde", serde(rename = "gesamtmenge"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub gesamtmenge: Option<Menge>,
+    /// Angebotsteile werden im einfachsten Fall für eine Marktlokation oder Lieferstellenadresse erzeugt.
+    /// Hier werden die Mengen und Gesamtkosten aller Angebotspositionen zusammengefasst.
+    /// Eine Variante besteht mindestens aus einem Angebotsteil.
+    #[cfg_attr(feature = "serde", serde(rename = "teile"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub teile: Option<Vec<Angebotsteil>>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -132,15 +134,15 @@ pub struct Angebotsvariante {
 impl Default for Angebotsvariante {
     fn default() -> Self {
         Self {
+            typ: Some(ComTyp::Angebotsvariante),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             angebotsstatus: Default::default(),
             bindefrist: Default::default(),
             erstellungsdatum: Default::default(),
             gesamtkosten: Default::default(),
             gesamtmenge: Default::default(),
-            id: Default::default(),
             teile: Default::default(),
-            typ: Some(ComTyp::Angebotsvariante),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -157,18 +159,36 @@ impl crate::bo4e_typed_sealed::Sealed for Angebotsvariante {}
 impl Bo4eComponent for Angebotsvariante {}
 impl crate::bo4e_component_sealed::Sealed for Angebotsvariante {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Angebotsvariante {}
+impl crate::json::sealed::Sealed for Angebotsvariante {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Angebotsvariante {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Angebotsvariante {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "angebotsstatus",
+        "bindefrist",
+        "erstellungsdatum",
+        "gesamtkosten",
+        "gesamtmenge",
+        "teile",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -181,7 +201,13 @@ impl std::fmt::Display for Angebotsvariante {
     }
 }
 impl crate::Bo4eStrict for Angebotsvariante {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.angebotsstatus {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -228,10 +254,8 @@ impl crate::Bo4eStrict for Angebotsvariante {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Angebotsvariante {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.gesamtkosten {
             crate::json::Bo4eExtensions::collect_extension_paths(

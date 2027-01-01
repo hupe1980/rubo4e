@@ -1,4 +1,4 @@
-//! Demonstrates BO4E JSON serialization in three different key formats.
+//! Writes BO4E JSON, ordinary and canonical, and reads it back.
 //!
 //! Run with:
 //!   cargo run --example serialize --features versioned,json,decimal
@@ -19,7 +19,7 @@ fn main() {
     };
 
     println!("=== Menge — German camelCase (BO4E wire format) ===");
-    println!("{}", menge.to_json_german().unwrap());
+    println!("{}", menge.to_json().unwrap());
 
     // ── Marktlokation (BO) ───────────────────────────────────────────────────
     let malo = Marktlokation {
@@ -29,17 +29,16 @@ fn main() {
         bilanzierungsgebiet: Some("11YE-N-TEST--GAS-8".to_string()),
         ..Default::default()
     };
-    // Marktlokation::default() pre-fills typ via the custom Default impl.
 
     println!("\n=== Marktlokation — German camelCase ===");
-    println!("{}", malo.to_json_german().unwrap());
+    println!("{}", malo.to_json().unwrap());
 
     println!("\n=== Marktlokation — Canonical (sorted keys, stable for hashing) ===");
     println!("{}", malo.to_json_canonical().unwrap());
 
     // ── Round-trip ────────────────────────────────────────────────────────────
-    let json = malo.to_json_german().unwrap();
-    let restored = Marktlokation::from_json_german(&json).unwrap();
+    let json = malo.to_json().unwrap();
+    let restored = Marktlokation::from_json(&json).unwrap();
     assert_eq!(malo.sparte, restored.sparte);
     assert_eq!(malo.bilanzierungsmethode, restored.bilanzierungsmethode);
     println!("\nRound-trip: OK");

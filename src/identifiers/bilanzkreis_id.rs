@@ -14,9 +14,88 @@
 //! (BDEW-AWH EIC-Vergabe V1.0, §3.6.1). The two Rust types still keep one role
 //! from being passed where the other is expected.
 
-use crate::identifiers::EicType;
+use super::eic_code::{EicCode, EicType};
+use crate::error::IdentifierError;
 
-eic_restricted_identifier! {
+/// Defines an EIC restricted to the object types of one market role.
+macro_rules! eic_role {
+    (
+        $(#[$meta:meta])*
+        $ty:ident,
+        eic_types = [$($eic_type:expr),+ $(,)?],
+        schema = $schema:ident,
+        expecting = $expecting:literal,
+        example = $example:literal $(,)?
+    ) => {
+        identifier! {
+            $(#[$meta])*
+            ///
+            /// ```
+            #[doc = concat!("use rubo4e::identifiers::{", stringify!($ty), ", EicCode};")]
+            ///
+            #[doc = concat!("let id = ", stringify!($ty), "::new(\"", $example, "\").unwrap();")]
+            #[doc = concat!("assert!(", stringify!($ty), "::EIC_TYPES.contains(&id.eic_type()));")]
+            /// let eic: EicCode = id.into();
+            /// ```
+            $ty(16),
+            schema = $schema,
+            expecting = $expecting,
+        }
+
+        impl $ty {
+            /// The object types this identifier accepts in position 3.
+            pub const EIC_TYPES: &'static [EicType] = &[$($eic_type),+];
+
+            /// Reads the identifier: an EIC of one of the
+            /// [`EIC_TYPES`](Self::EIC_TYPES).
+            ///
+            /// # Errors
+            /// As [`EicCode::new`], plus [`IdentifierError::WrongEicType`] for any
+            /// other object type.
+            pub fn new(s: &str) -> Result<Self, IdentifierError> {
+                EicCode::new(s)?.try_into()
+            }
+
+            /// Builds the identifier from its first 15 characters by appending the
+            /// check character.
+            ///
+            /// # Errors
+            /// As [`EicCode::from_base`], plus [`IdentifierError::WrongEicType`].
+            pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
+                EicCode::from_base(base)?.try_into()
+            }
+
+            /// The object type in position 3, one of [`EIC_TYPES`](Self::EIC_TYPES).
+            #[must_use]
+            pub fn eic_type(&self) -> EicType {
+                EicCode(self.0).eic_type()
+            }
+        }
+
+        impl From<$ty> for EicCode {
+            fn from(id: $ty) -> Self {
+                Self(id.0)
+            }
+        }
+
+        impl TryFrom<EicCode> for $ty {
+            type Error = IdentifierError;
+            fn try_from(eic: EicCode) -> Result<Self, Self::Error> {
+                let found = eic.eic_type();
+                if Self::EIC_TYPES.contains(&found) {
+                    Ok(Self(eic.0))
+                } else {
+                    Err(IdentifierError::WrongEicType {
+                        allowed: Self::EIC_TYPES,
+                        found,
+                    })
+                }
+            }
+        }
+    };
+}
+
+eic_role! {
     /// Bilanzkreis-ID: the EIC of an electricity balance group, object type `X` or `Y`.
     ///
     /// - `X` (Party): a company's first balance group (EIC function "Balance
@@ -34,15 +113,12 @@ eic_restricted_identifier! {
     /// Used in MaBiS (BK6-06-009) and EDIFACT `NAD`/`LOC` segments.
     BilanzkreisId,
     eic_types = [EicType::Party, EicType::Area],
-    schema    = "crate::schema_helpers::bilanzkreis_id_schema",
-    schema_meta = crate::identifiers::schema::BILANZKREIS_ID,
-    pattern   = r"^[A-Z0-9]{2}[XY][A-Z0-9-]{12}[A-Z0-9]$",
+    schema = BILANZKREIS_ID,
     expecting = "a 16-character EIC code with object type 'X' or 'Y' (Bilanzkreis-ID)",
-    example   = "11XSUEDWESTSTRO8",
-    check_fn  = check_bilanzkreis_id,
+    example = "11XSUEDWESTSTRO8",
 }
 
-eic_restricted_identifier! {
+eic_role! {
     /// Bilanzierungsgebiet-ID: the EIC of a balancing area, object type `Y`.
     ///
     /// The grid area a Marktlokation is assigned to for balancing (EIC function
@@ -53,15 +129,10 @@ eic_restricted_identifier! {
     /// Used in MaBiS (BK6-06-009) and `StandorteigenschaftenStrom.bilanzierungsgebietEic`.
     BilanzierungsgebietId,
     eic_types = [EicType::Area],
-    schema    = "crate::schema_helpers::bilanzierungsgebiet_id_schema",
-    schema_meta = crate::identifiers::schema::BILANZIERUNGSGEBIET_ID,
-    pattern   = r"^[A-Z0-9]{2}Y[A-Z0-9-]{12}[A-Z0-9]$",
+    schema = BILANZIERUNGSGEBIET_ID,
     expecting = "a 16-character EIC code with object type 'Y' (Bilanzierungsgebiet-ID)",
-    example   = "11YN-0000-0001-Q",
-    check_fn  = check_bilanzierungsgebiet_id,
+    example = "11YN-0000-0001-Q",
 }
-
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
@@ -96,7 +167,7 @@ mod tests {
         }
         let y = BilanzkreisId::new(Y_BILANZKREIS).unwrap();
         assert_eq!(y.eic_type(), EicType::Area);
-        assert_eq!(y.to_eic_code().eic_type(), EicType::Area);
+        assert_eq!(EicCode::from(y).eic_type(), EicType::Area);
     }
 
     #[test]
@@ -134,7 +205,7 @@ mod tests {
 
     #[test]
     fn rejects_other_object_types_with_a_matchable_error() {
-        let z = EicCode::new_from_prefix("11ZSUEDWESTSTRO").unwrap();
+        let z = EicCode::from_base("11ZSUEDWESTSTRO").unwrap();
         assert_eq!(z.as_ref(), "11ZSUEDWESTSTROH");
         let err = BilanzkreisId::new(z.as_ref()).unwrap_err();
         assert_eq!(
@@ -157,7 +228,7 @@ mod tests {
             IdentifierError::InvalidLength { .. }
         ));
         assert!(matches!(
-            BilanzkreisId::from_prefix("11X-----------").unwrap_err(),
+            BilanzkreisId::from_base("11X-----------").unwrap_err(),
             IdentifierError::InvalidLength { .. }
         ));
     }
@@ -173,15 +244,15 @@ mod tests {
     }
 
     #[test]
-    fn from_prefix_computes_the_check_character() {
+    fn from_base_computes_the_check_character() {
         assert_eq!(
-            BilanzkreisId::from_prefix("11XSUEDWESTSTRO")
+            BilanzkreisId::from_base("11XSUEDWESTSTRO")
                 .unwrap()
                 .as_ref(),
             "11XSUEDWESTSTRO8"
         );
         assert_eq!(
-            BilanzkreisId::from_prefix("11YBK-BEISPIEL-")
+            BilanzkreisId::from_base("11YBK-BEISPIEL-")
                 .unwrap()
                 .as_ref(),
             Y_BILANZKREIS
@@ -189,13 +260,13 @@ mod tests {
     }
 
     #[test]
-    fn from_prefix_rejects_other_object_types() {
+    fn from_base_rejects_other_object_types() {
         assert!(matches!(
-            BilanzkreisId::from_prefix("11ZSUEDWESTSTRO").unwrap_err(),
+            BilanzkreisId::from_base("11ZSUEDWESTSTRO").unwrap_err(),
             IdentifierError::WrongEicType { .. }
         ));
         assert!(matches!(
-            BilanzierungsgebietId::from_prefix("11XSUEDWESTSTRO").unwrap_err(),
+            BilanzierungsgebietId::from_base("11XSUEDWESTSTRO").unwrap_err(),
             IdentifierError::WrongEicType { .. }
         ));
     }
@@ -206,7 +277,7 @@ mod tests {
     fn widening_and_narrowing_round_trip() {
         for code in ["11XSUEDWESTSTRO8", Y_BILANZKREIS] {
             let bk = BilanzkreisId::new(code).unwrap();
-            let eic: EicCode = bk.clone().into();
+            let eic: EicCode = bk.into();
             assert_eq!(eic.eic_type(), bk.eic_type());
             assert_eq!(BilanzkreisId::try_from(eic).unwrap(), bk);
         }
@@ -220,7 +291,7 @@ mod tests {
         assert!(bk.starts_with("11X")); // Deref<Target = str>
         let borrowed: &str = bk.borrow(); // Borrow<str>
         assert_eq!(borrowed, "11XSUEDWESTSTRO8");
-        assert_eq!(String::from(bk.clone()), "11XSUEDWESTSTRO8");
+        assert_eq!(String::from(bk), "11XSUEDWESTSTRO8");
         assert_eq!(bk.to_string(), bk.as_ref());
     }
 

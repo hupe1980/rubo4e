@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bilanzierungsmethode, Bo4eObject, Bo4eTyped, BoTyp, Dienstleistungstyp, Geraet,
     Marktteilnehmer, Netzebene, Preisposition, Preisstatus, Sparte, Zeitraum, ZusatzAttribut,
@@ -14,6 +16,28 @@ use super::{
 ///
 /// > **Note:** [PreisblattHardware JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/PreisblattHardware.json)
 pub struct PreisblattHardware {
+    /// BO4E type discriminant — always `BoTyp::PreisblattHardware` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::PreisblattHardware), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Der Preis betriftt das hier angegebene Gerät, z.B. ein Tarifschaltgerät
     #[cfg_attr(feature = "serde", serde(rename = "basisgeraet"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -42,12 +66,6 @@ pub struct PreisblattHardware {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub herausgeber: Option<Box<Marktteilnehmer>>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Im Preis sind die hier angegebenen Dienstleistungen enthalten, z.B. Jährliche Ablesung
     #[cfg_attr(feature = "serde", serde(rename = "inklusiveDienstleistungen"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -80,22 +98,6 @@ pub struct PreisblattHardware {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub sparte: Option<Sparte>,
-    /// BO4E type discriminant — always `BoTyp::PreisblattHardware` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::PreisblattHardware), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -116,20 +118,20 @@ pub struct PreisblattHardware {
 impl Default for PreisblattHardware {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::PreisblattHardware),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             basisgeraet: Default::default(),
             bezeichnung: Default::default(),
             bilanzierungsmethode: Default::default(),
             gueltigkeit: Default::default(),
             herausgeber: Default::default(),
-            id: Default::default(),
             inklusive_dienstleistungen: Default::default(),
             inklusive_geraete: Default::default(),
             messebene: Default::default(),
             preispositionen: Default::default(),
             preisstatus: Default::default(),
             sparte: Default::default(),
-            typ: Some(BoTyp::PreisblattHardware),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -146,18 +148,41 @@ impl crate::bo4e_typed_sealed::Sealed for PreisblattHardware {}
 impl Bo4eObject for PreisblattHardware {}
 impl crate::bo4e_object_sealed::Sealed for PreisblattHardware {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for PreisblattHardware {}
+impl crate::json::sealed::Sealed for PreisblattHardware {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for PreisblattHardware {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for PreisblattHardware {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "basisgeraet",
+        "bezeichnung",
+        "bilanzierungsmethode",
+        "gueltigkeit",
+        "herausgeber",
+        "inklusiveDienstleistungen",
+        "inklusiveGeraete",
+        "messebene",
+        "preispositionen",
+        "preisstatus",
+        "sparte",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -170,7 +195,13 @@ impl std::fmt::Display for PreisblattHardware {
     }
 }
 impl crate::Bo4eStrict for PreisblattHardware {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.basisgeraet {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
@@ -265,10 +296,8 @@ impl crate::Bo4eStrict for PreisblattHardware {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for PreisblattHardware {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.basisgeraet {
             crate::json::Bo4eExtensions::collect_extension_paths(

@@ -5,40 +5,28 @@
 //! | Producer | `Betrag.wert` on the wire |
 //! |---|---|
 //! | BO4E-python | `"wert": "119.00"` — pydantic renders `Decimal` as a string |
-//! | go-bo4e | `"wert": 119.00` — Go marshals `float64` as a number |
+//! | others | `"wert": 119.00` — a plain JSON number |
 //!
 //! # Only the string spelling is exact
 //!
-//! A JSON string carries the decimal's digits and they are parsed as digits:
-//! the scale is kept, and 28 significant digits survive.
+//! A JSON string is parsed digit by digit: the scale is kept, and up to 28
+//! decimal places. Further places are rounded. A value out of range is refused,
+//! and so is one that rounding would turn into zero. `"1.5E+3"` is read too,
+//! because Python writes large decimals that way.
 //!
-//! A JSON number has already been through `f64` before any Rust deserializer
-//! sees it — serde's data model has no arbitrary-precision number — so two
-//! things are gone before this module runs, and nothing here can recover them:
+//! A JSON number is read with the precision of a double, about 15 digits, and
+//! loses its scale: `119.00` arrives as `119`. Whole numbers are exact up to 64
+//! bits. This holds whether or not another crate in the build turns on
+//! `serde_json`'s `arbitrary_precision`.
 //!
-//! - **Scale**: `119.00` arrives as `119`.
-//! - **Precision past ~15 significant digits**: `12345678901234567890.12`
-//!   arrives as `12345678901234567000`.
-//!
-//! No amount in the German energy market reaches 15 significant digits, so this
-//! is a fidelity question rather than a correctness one.
-//!
-//! **Integer numbers are exact.** `119` reaches the visitor as a `u64`, never as
-//! an `f64`, so no digits are lost; Go writes a whole amount exactly that way.
-//!
-//! Serialization always writes a string, matching BO4E-python. Compare amounts
-//! rather than their spellings: `119` and `119.00` are the same `Decimal`.
+//! Writing always gives a string, as BO4E-python does. Compare amounts rather
+//! than spellings: `119` and `119.00` are equal as `Decimal`.
 //!
 //! # Without the `decimal` feature
 //!
 //! The field is a `String` holding the lexical form, so `"119.00"` does keep its
 //! scale. Serde's own `String` impl accepts only the string spelling, which is
 //! why this module covers that case too.
-//!
-//! Generated code refers to it as
-//! `#[serde(deserialize_with = "crate::decimal_serde::deserialize_opt")]`; the
-//! return type flips with the feature, so the attribute is one string in both
-//! builds.
 
 use std::fmt;
 // ─── With `decimal`: rust_decimal::Decimal ───────────────────────────────────
@@ -52,7 +40,7 @@ mod imp {
 
     pub(super) struct DecimalVisitor;
 
-    impl serde::de::Visitor<'_> for DecimalVisitor {
+    impl<'de> serde::de::Visitor<'de> for DecimalVisitor {
         type Value = Decimal;
 
         fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -60,9 +48,9 @@ mod imp {
         }
 
         /// The exact path: the digits are parsed as digits, so scale is kept and
-        /// 28 significant digits survive.
+        /// 28 decimal places survive.
         fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<Decimal, E> {
-            v.parse::<Decimal>().map_err(E::custom)
+            super::parse(v).map_err(E::custom)
         }
 
         fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<Decimal, E> {
@@ -88,6 +76,11 @@ mod imp {
             Decimal::try_from(v).map_err(E::custom)
         }
 
+        #[cfg(feature = "json")]
+        fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+            super::wrapped_number(map, self)
+        }
+
         /// The lossy path. Convert through the shortest `f64` rendering rather
         /// than through the raw binary value: `0.1_f64` is
         /// `0.1000000000000000055511151231` in full, and `"0.1"` is what the
@@ -97,7 +90,7 @@ mod imp {
         /// those to `visit_u64` / `visit_i64` — so this really is the
         /// fractional case, where the scale was lost.
         fn visit_f64<E: serde::de::Error>(self, v: f64) -> Result<Decimal, E> {
-            v.to_string().parse::<Decimal>().map_err(E::custom)
+            super::parse(&v.to_string()).map_err(E::custom)
         }
     }
 }
@@ -112,7 +105,7 @@ mod imp {
 
     pub(super) struct DecimalVisitor;
 
-    impl serde::de::Visitor<'_> for DecimalVisitor {
+    impl<'de> serde::de::Visitor<'de> for DecimalVisitor {
         type Value = String;
 
         fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -145,6 +138,11 @@ mod imp {
             Ok(v.to_string())
         }
 
+        #[cfg(feature = "json")]
+        fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<Self::Value, A::Error> {
+            super::wrapped_number(map, self)
+        }
+
         /// A JSON float is already through `f64` by the time a visitor sees it,
         /// so this cannot recover digits the parser dropped.
         fn visit_f64<E: serde::de::Error>(self, v: f64) -> Result<String, E> {
@@ -155,16 +153,52 @@ mod imp {
 
 use imp::{DecimalVisitor, Value};
 
-/// Deserializes a required decimal field from a JSON string or number.
-///
-/// Yields `rust_decimal::Decimal` with the `decimal` feature and `String`
-/// without it. See the [module docs](self) for which spellings are exact.
+/// Parses a decimal the way BO4E writers spell one.
 ///
 /// # Errors
-/// Returns an error for any JSON type other than a string or a number, and —
-/// with `decimal` — for a value outside `Decimal`'s range.
-pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Value, D::Error> {
-    d.deserialize_any(DecimalVisitor)
+/// For text that is not a decimal, is out of range, or would be rounded to zero.
+#[cfg(feature = "decimal")]
+fn parse(text: &str) -> Result<rust_decimal::Decimal, String> {
+    use rust_decimal::Decimal;
+    // `rust_decimal` skips underscores; no other implementation does.
+    if text.contains('_') {
+        return Err("invalid decimal".to_owned());
+    }
+    let parsed = if text.contains(['e', 'E']) {
+        Decimal::from_scientific(text)
+    } else {
+        text.parse()
+    }
+    .map_err(|e| format!("invalid decimal: {e}"))?;
+    let digits = text.split(['e', 'E']).next().unwrap_or(text);
+    if parsed.is_zero() && digits.contains(|c: char| matches!(c, '1'..='9')) {
+        return Err("decimal has more than 28 places".to_owned());
+    }
+    Ok(parsed)
+}
+
+/// Undoes the wrapping `serde_json` gives every number when a crate in the build
+/// enables `arbitrary_precision`, and cuts it back to what the number would have
+/// been without.
+#[cfg(feature = "json")]
+fn wrapped_number<'de, A: serde::de::MapAccess<'de>>(
+    mut map: A,
+    visitor: DecimalVisitor,
+) -> Result<Value, A::Error> {
+    use crate::json::value::{ARBITRARY_PRECISION, NUMBER_KEY};
+    use serde::de::{Error as _, Visitor as _};
+
+    if *ARBITRARY_PRECISION && map.next_key::<String>()?.as_deref() == Some(NUMBER_KEY) {
+        let digits: String = map.next_value()?;
+        if let Ok(v) = digits.parse() {
+            return visitor.visit_u64(v);
+        } else if let Ok(v) = digits.parse() {
+            return visitor.visit_i64(v);
+        } else if let Ok(v) = digits.parse() {
+            return visitor.visit_f64(v);
+        }
+    }
+    Err(A::Error::invalid_type(serde::de::Unexpected::Map, &visitor))
 }
 
 struct OptDecimalVisitor;
@@ -191,7 +225,7 @@ impl<'de> serde::de::Visitor<'de> for OptDecimalVisitor {
 ///
 /// # Errors
 /// Returns an error for any other JSON type.
-pub fn deserialize_opt<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Value>, D::Error> {
+pub fn deserialize<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Value>, D::Error> {
     d.deserialize_option(OptDecimalVisitor)
 }
 
@@ -201,7 +235,7 @@ mod tests {
 
     #[derive(serde::Deserialize)]
     struct Holder {
-        #[serde(default, deserialize_with = "deserialize_opt")]
+        #[serde(default, deserialize_with = "deserialize")]
         wert: Option<Value>,
     }
 
@@ -233,7 +267,7 @@ mod tests {
         assert_eq!(read(r#"{"wert":"0.0725"}"#).unwrap().to_string(), "0.0725");
     }
 
-    /// 28 significant digits survive the string path…
+    /// Long amounts survive the string path…
     #[test]
     #[cfg(feature = "decimal")]
     fn a_json_string_keeps_precision_f64_would_lose() {
@@ -254,7 +288,7 @@ mod tests {
         assert_eq!(got.to_string(), "12345678901234567000");
     }
 
-    /// Integer and fractional JSON numbers are both accepted (go-bo4e writes
+    /// Integer and fractional JSON numbers are both accepted (BO4E.NET writes
     /// numbers).
     #[test]
     fn a_decimal_is_read_from_a_json_number() {
@@ -282,6 +316,34 @@ mod tests {
             "9007199254740993",
             "2^53 + 1 must survive: an integer must not go through the f64 path"
         );
+    }
+
+    #[test]
+    #[cfg(feature = "decimal")]
+    fn what_cannot_be_held_is_refused() {
+        for bad in [
+            "1_000",
+            "",
+            "1e",
+            "99999999999999999999999999999999",
+            "0.00000000000000000000000000000001",
+            "1e-40",
+            "1e99999999999",
+            "NaN",
+            "1,5",
+        ] {
+            let json = format!(r#"{{"wert":"{bad}"}}"#);
+            assert!(serde_json::from_str::<Holder>(&json).is_err(), "{bad}");
+        }
+        assert!(serde_json::from_str::<Holder>(r#"{"wert":1e-40}"#).is_err());
+        assert_eq!(read(r#"{"wert":"0.000"}"#).unwrap().to_string(), "0.000");
+    }
+
+    #[test]
+    #[cfg(feature = "decimal")]
+    fn scientific_notation_is_read() {
+        assert_eq!(read(r#"{"wert":"1.5E+3"}"#).unwrap().to_string(), "1500");
+        assert_eq!(read(r#"{"wert":"25e-3"}"#).unwrap().to_string(), "0.025");
     }
 
     /// Without `decimal` the lexical form is what is kept — including the scale

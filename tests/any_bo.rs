@@ -4,8 +4,7 @@
 //! - Each known BO type round-trips correctly through `AnyBo::deserialize`.
 //! - `AnyBo::bo_type()` returns the correct `BoTyp` discriminant.
 //! - Serializing `AnyBo` produces the same JSON as serializing the inner type directly.
-//! - The `Unknown` variant is produced for unrecognised `_typ` values.
-//! - Structurally unknown `_typ` is preserved in `Unknown::typ`.
+//! - An unrecognised `_typ` gives `Unknown`, which keeps it.
 //!
 //! Run with:
 //! ```text
@@ -119,8 +118,8 @@ mod any_bo_tests {
         let any: AnyBo = serde_json::from_str(json).expect("AnyBo::Unknown should parse");
         assert_eq!(
             any.bo_type(),
-            BoTyp::Unknown,
-            "unrecognised _typ should yield BoTyp::Unknown"
+            BoTyp::from_wire_lenient("ZUKUNFTSTYP"),
+            "the type is kept"
         );
         if let AnyBo::Unknown { typ, .. } = any {
             assert_eq!(
@@ -133,18 +132,10 @@ mod any_bo_tests {
     }
 
     #[test]
-    fn missing_typ_produces_unknown_variant() {
-        // No _typ field at all → Unknown with empty string.
-        let json = r#"{"_version":"202607.0.0","someField":42}"#;
-        let any: AnyBo = serde_json::from_str(json).expect("AnyBo should accept missing _typ");
-        assert_eq!(any.bo_type(), BoTyp::Unknown);
-    }
-
-    #[test]
     fn empty_typ_produces_unknown_variant() {
         let json = r#"{"_typ":"","_version":"202607.0.0"}"#;
         let any: AnyBo = serde_json::from_str(json).expect("AnyBo should accept empty _typ");
-        assert_eq!(any.bo_type(), BoTyp::Unknown);
+        assert!(any.bo_type().is_unknown());
     }
 
     // ── From impls ────────────────────────────────────────────────────────────
@@ -172,9 +163,8 @@ mod any_bo_tests {
 
     #[test]
     fn from_lastgang_into_any_bo() {
-        use rubo4e::v202607::Menge;
         let l = Lastgang {
-            zeit_intervall_laenge: Menge::default(),
+            zeit_intervall_laenge: None,
             typ: Some(rubo4e::v202607::BoTyp::Lastgang),
             id: None,
             marktlokation: None,
@@ -199,44 +189,6 @@ mod any_bo_tests {
     }
 }
 
-// ─── AnyBo must honour the caller's deserializer ─────────────────────────────
-//
-// `AnyBo::deserialize` buffers the payload before it can read `"_typ"` and pick a
-// concrete type.  It has to buffer *through* the deserializer it was given, or it
-// loses the two wrappers this crate installs: the key transform and the depth
-// limiter.
-
-/// A hardened `max_nesting_depth` must bind `AnyBo` exactly as it binds a
-/// concrete BO type.
-///
-/// A `RawValue` capture is only one level deep as far as the depth limiter can
-/// see, so re-parsing left the configured limit entirely unenforced — the guard
-/// silently did nothing on the polymorphic ingest path it matters most for.
-#[cfg(all(feature = "versioned", feature = "json"))]
-#[test]
-fn any_bo_enforces_hardened_nesting_depth() {
-    use rubo4e::current::{AnyBo, Marktlokation};
-    use rubo4e::json::{Bo4eJsonExt, JsonParseLimits};
-
-    fn payload(depth: usize) -> String {
-        let (open, close) = ("[".repeat(depth), "]".repeat(depth));
-        format!(r#"{{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781","x":{open}1{close}}}"#)
-    }
-
-    let limits = JsonParseLimits::unlimited().with_max_nesting_depth(Some(8));
-
-    // Within the limit: both accept.
-    assert!(Marktlokation::from_json_german_hardened(&payload(4), limits).is_ok());
-    assert!(AnyBo::from_json_german_hardened(&payload(4), limits).is_ok());
-
-    // Beyond the limit: both must reject, and for the same reason.
-    assert!(Marktlokation::from_json_german_hardened(&payload(40), limits).is_err());
-    assert!(
-        AnyBo::from_json_german_hardened(&payload(40), limits).is_err(),
-        "AnyBo must not escape the configured nesting-depth limit"
-    );
-}
-
 /// A concrete BO's `TYP` describes the **Rust type**, not the `_typ` the payload
 /// carried — otherwise a `match` on it takes the branch the sender named.
 /// `AnyBo` is the type that dispatches on a payload's claim.
@@ -259,7 +211,7 @@ fn a_concrete_bo_reports_its_own_type_not_the_payloads_claim() {
     // does not change what the value is.
     let v: Vertrag = serde_json::from_str(r#"{"_typ":"NOT_A_BO"}"#).expect("lenient");
     assert_eq!(Vertrag::TYP, BoTyp::Vertrag);
-    assert_eq!(v.typ, Some(BoTyp::Unknown));
+    assert_eq!(v.typ, Some(BoTyp::from_wire_lenient("NOT_A_BO")));
 
     // …and a payload with no `_typ` at all leaves the constant unchanged.
     let bare: Vertrag = serde_json::from_str("{}").expect("valid");
@@ -273,7 +225,6 @@ fn a_concrete_bo_reports_its_own_type_not_the_payloads_claim() {
 #[cfg(all(feature = "json", feature = "versioned"))]
 fn any_bo_carries_every_bo4e_object_fact() {
     use rubo4e::current::{AnyBo, BoTyp, Marktlokation, Vertrag};
-    use rubo4e::Bo4eTyped;
 
     // The heterogeneous collection the `dyn` doctest used to build.
     let objects: Vec<AnyBo> = vec![Vertrag::default().into(), Marktlokation::default().into()];
@@ -286,10 +237,6 @@ fn any_bo_carries_every_bo4e_object_fact() {
         objects.iter().map(AnyBo::typ_wire).collect::<Vec<_>>(),
         ["VERTRAG", "MARKTLOKATION"]
     );
-    for bo in &objects {
-        assert_eq!(bo.schema_version(), Some(Vertrag::SCHEMA_VERSION));
-        assert_eq!(bo.schema_series(), Some(Vertrag::SCHEMA_SERIES));
-    }
 
     // …and the things a trait object could not do.
     assert_eq!(objects.clone(), objects);
@@ -297,93 +244,15 @@ fn any_bo_carries_every_bo4e_object_fact() {
     assert!(json.contains(r#""_typ":"VERTRAG""#), "{json}");
 }
 
-/// For the `Unknown` catch-all there is no generated type, so there is no
-/// release to report — but the wire discriminant the payload carried is still
-/// there, which is the whole reason that variant keeps it.
+/// A type this schema does not define keeps the `_typ` it stated.
 #[test]
 #[cfg(all(feature = "json", feature = "versioned"))]
 fn any_bo_facts_are_honest_about_the_unknown_variant() {
-    use rubo4e::current::{AnyBo, BoTyp};
+    use rubo4e::current::AnyBo;
 
     let bo: AnyBo = serde_json::from_str(r#"{"_typ":"MARKTROLLENWECHSEL","x":1}"#)
         .expect("an unknown _typ decodes to the catch-all");
 
-    assert_eq!(bo.bo_type(), BoTyp::Unknown);
+    assert!(bo.bo_type().is_unknown());
     assert_eq!(bo.typ_wire(), "MARKTROLLENWECHSEL");
-    assert_eq!(bo.schema_version(), None);
-    assert_eq!(bo.schema_series(), None);
-}
-
-// ── Hardening applies through the dispatch ───────────────────────────────
-
-/// `AnyBo` is *the* untrusted-input entry point — the type a gateway reaches
-/// for precisely because it does not know what is arriving — so the budgets
-/// have to survive the dispatch. They do, and only because `Deserialize`
-/// buffers through the *caller's* deserializer rather than re-parsing with
-/// `serde_json::from_str`; nothing else in the suite pins that, so a
-/// well-meaning "avoid the intermediate Value" refactor would silently
-/// unhook every limit.
-#[cfg(all(feature = "json", feature = "versioned"))]
-mod hardening {
-    use rubo4e::json::{Bo4eJsonExt, JsonParseLimits};
-    use rubo4e::v202607::AnyBo;
-
-    fn malo(extra: &str) -> String {
-        format!(r#"{{"_typ":"MARKTLOKATION","marktlokationsId":"51238696781"{extra}}}"#)
-    }
-
-    #[test]
-    fn the_payload_size_cap_is_checked_before_parsing() {
-        let body = malo("");
-        let limits =
-            JsonParseLimits::untrusted_defaults().with_max_payload_bytes(Some(body.len() - 1));
-        assert!(AnyBo::from_json_german_hardened(&body, limits).is_err());
-
-        let limits = JsonParseLimits::untrusted_defaults().with_max_payload_bytes(Some(body.len()));
-        assert!(AnyBo::from_json_german_hardened(&body, limits).is_ok());
-    }
-
-    #[test]
-    fn the_extension_field_budget_applies_through_the_dispatch() {
-        let body = malo(r#","vendorA":1,"vendorB":2,"vendorC":3"#);
-
-        let strict = JsonParseLimits::untrusted_defaults().with_max_extension_field_count(Some(0));
-        assert!(
-            AnyBo::from_json_german_hardened(&body, strict).is_err(),
-            "an unknown field must be refused when the budget is zero"
-        );
-
-        let roomy = JsonParseLimits::untrusted_defaults().with_max_extension_field_count(Some(8));
-        assert!(AnyBo::from_json_german_hardened(&body, roomy).is_ok());
-    }
-
-    #[test]
-    fn the_nesting_depth_cap_applies_through_the_dispatch() {
-        let deep = format!(
-            r#"{{"_typ":"MARKTLOKATION","blob":{}{}}}"#,
-            "[".repeat(40),
-            "]".repeat(40)
-        );
-        let shallow = JsonParseLimits::untrusted_defaults().with_max_nesting_depth(Some(4));
-        assert!(
-            AnyBo::from_json_german_hardened(&deep, shallow).is_err(),
-            "depth is enforced on the buffering pass, not only on the concrete type"
-        );
-
-        let roomy = JsonParseLimits::untrusted_defaults().with_max_nesting_depth(Some(64));
-        assert!(AnyBo::from_json_german_hardened(&deep, roomy).is_ok());
-    }
-
-    /// An unrecognised `_typ` keeps its raw JSON, and that path is budgeted
-    /// too — it is the one an attacker steers into by inventing a type name.
-    #[test]
-    fn the_unknown_variant_is_budgeted_as_well() {
-        let body = r#"{"_typ":"NOT_A_BO4E_TYPE","a":1}"#;
-        let tiny = JsonParseLimits::untrusted_defaults().with_max_payload_bytes(Some(4));
-        assert!(AnyBo::from_json_german_hardened(body, tiny).is_err());
-
-        let ok = AnyBo::from_json_german_hardened(body, JsonParseLimits::untrusted_defaults())
-            .expect("an unknown _typ is preserved, not rejected");
-        assert!(matches!(ok, AnyBo::Unknown { .. }));
-    }
 }

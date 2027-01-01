@@ -29,7 +29,7 @@ fn the_bilanzierungsgebiet_eic_is_an_area_code() {
         ..Default::default()
     };
     let bg = malo.bilanzierungsgebiet_checked().unwrap().unwrap();
-    assert_eq!(bg.to_eic_code().eic_type(), EicType::Area);
+    assert_eq!(EicCode::from(bg).eic_type(), EicType::Area);
 
     // An `X` code is a party and must not pass as a Bilanzierungsgebiet.
     let wrong = Marktlokation {
@@ -66,7 +66,7 @@ fn the_bilanzierungsgebiet_stammdaten_are_not_modelled_here() {
         bilanzierungsgebiet: Some("11YN-0000-0001-Q".into()),
         ..Default::default()
     };
-    let json = malo.to_json_german().unwrap();
+    let json = malo.to_json().unwrap();
     assert!(
         json.contains(r#""bilanzierungsgebiet":"11YN-0000-0001-Q""#),
         "{json}"
@@ -111,7 +111,7 @@ fn zeitreihentyp_is_exactly_the_summenzeitreihen_codelist() {
 fn a_netzgangzeitreihe_is_a_lastgang_at_a_zaehlpunkt() {
     use rubo4e::current::{Lastgang, Menge, Mengeneinheit, Zeitraum, Zeitreihenwert};
     use rubo4e::identifiers::{Zaehlpunkt, Zaehlpunktart};
-    use rubo4e::timeseries::Bo4eIntervals;
+    use rubo4e::timeseries::Bo4eTimeSeries;
     use rust_decimal::Decimal;
     use time::macros::datetime;
 
@@ -132,18 +132,15 @@ fn a_netzgangzeitreihe_is_a_lastgang_at_a_zaehlpunkt() {
             )),
             ..Default::default()
         }]),
-        ..Lastgang::new(Menge {
+        zeit_intervall_laenge: Some(Menge {
             wert: Some(Decimal::from(15)),
             einheit: Some(Mengeneinheit::Minute),
             ..Default::default()
-        })
+        }),
+        ..Default::default()
     };
 
-    assert_eq!(ngz.intervals().count(), 1);
-    assert_eq!(
-        ngz.total_energy(),
-        Some((Decimal::from(11), Mengeneinheit::Kwh))
-    );
+    assert_eq!(ngz.total(), Ok((Decimal::from(11), Mengeneinheit::Kwh)));
 }
 
 // ─── E-Mobilitätsladesäule (request 3) ───────────────────────────────────────
@@ -174,12 +171,12 @@ fn the_charging_point_is_modelled_on_the_technische_ressource() {
     assert!(ladesaeule.is_emobilitaet());
 
     // …and it survives the wire as ordinary BO4E, with nothing in extension data.
-    let json = ladesaeule.to_json_german().unwrap();
+    let json = ladesaeule.to_json().unwrap();
     assert!(
         json.contains(r#""emobilitaetsart":"E_MOBILITAETSLADESAEULE""#),
         "{json}"
     );
-    let back = TechnischeRessource::from_json_german(&json).unwrap();
+    let back = TechnischeRessource::from_json(&json).unwrap();
     assert!(back.extension_paths().is_empty());
     assert!(back.ensure_known_enums().is_ok());
 }
@@ -211,7 +208,7 @@ fn a_zaehlpunkt_emob_cannot_become_a_messlokations_id() {
     melo.set_zusatz_attribut_key(&well_known::ZAEHLPUNKT, &zp)
         .unwrap();
 
-    let decoded = Messlokation::from_json_german(&melo.to_json_german().unwrap()).unwrap();
+    let decoded = Messlokation::from_json(melo.to_json().unwrap()).unwrap();
     let back = decoded
         .zusatz_attribut_key(&well_known::ZAEHLPUNKT)
         .unwrap()
@@ -299,7 +296,7 @@ fn a_resting_aggregationsverantwortung_is_an_absent_field_plus_modell_2() {
     // `RUHEND` is not a schema value, and a payload carrying one is rejected —
     // which is exactly why the state is not encoded that way.
     let forged = r#"{"_typ":"BILANZIERUNG","aggregationsverantwortung":"RUHEND"}"#;
-    let decoded = Bilanzierung::from_json_german(forged).unwrap();
+    let decoded = Bilanzierung::from_json(forged).unwrap();
     assert!(decoded.ensure_known_enums().is_err());
     assert_eq!(
         decoded.aggregationszustaendigkeit(),

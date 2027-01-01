@@ -1,118 +1,50 @@
-use crate::error::{IdentifierError, LengthExpectation};
+use super::ascii::Ascii;
+use crate::error::IdentifierError;
 
-// ─── Character encoding ───────────────────────────────────────────────────────
-
-/// Maps an EIC character to its numeric value for the check-character calculation.
-///
-/// Mapping (per ENTSO-E Reference Manual v5.5):
-/// - `'0'`–`'9'` → 0–9
-/// - `'A'`–`'Z'` → 10–35
-/// - `'-'`       → 36  (used as right-padding)
-fn char_value(c: char) -> Option<u32> {
-    match c {
-        '0'..='9' => Some(c as u32 - '0' as u32),
-        'A'..='Z' => Some(c as u32 - 'A' as u32 + 10),
-        '-' => Some(36),
+/// The value of an EIC character: `0`–`9`, `A` = 10 … `Z` = 35, `-` = 36.
+fn char_value(b: u8) -> Option<u32> {
+    match b {
+        b'0'..=b'9' => Some(u32::from(b - b'0')),
+        b'A'..=b'Z' => Some(u32::from(b - b'A') + 10),
+        b'-' => Some(36),
         _ => None,
     }
 }
 
-/// Maps a numeric value (0–36) back to an EIC character.
-fn value_to_char(v: u32) -> Option<char> {
-    match v {
-        0..=9 => char::from_digit(v, 10),
-        10..=35 => Some((b'A' + (v - 10) as u8) as char),
-        36 => Some('-'),
-        _ => None,
-    }
-}
-
-// ─── Check-character computation ─────────────────────────────────────────────
-
-/// Computes the EIC check character for a 15-byte ASCII prefix.
+/// The check character for the first 15 characters, per the ENTSO-E EIC
+/// implementation guide: weights 16 down to 2, then `36 - ((sum - 1) mod 37)`.
 ///
-/// Algorithm per ENTSO-E EIC Code Implementation Guide (§7.1) and
-/// confirmed by the BO4E dotnet reference implementation:
-/// 1. Assign numeric values to each of the 15 prefix characters.
-/// 2. Multiply each value by its position weight: position 0 → weight 16,
-///    position 1 → weight 15, …, position 14 → weight 2.
-/// 3. `check_number = 36 − (Σ products − 1) mod 37`.
-/// 4. Map `check_number` back to the corresponding EIC character.
-///    Returns `None` if `check_number` would be 36 (i.e. the character
-///    would be `'-'`, which ENTSO-E prohibits as a check character).
-///
-/// The `− 1` is applied *inside* the modulus as `+ 36`: the same congruence
-/// class, with no intermediate that can go negative. Spelled `sum - 1` it needs
-/// a `sum == 0` guard, and that guard answered `None` for an all-`'0'` prefix
-/// whose check character the algorithm defines as `'0'`.
-///
-/// # Safety
-/// `prefix_bytes` must contain only valid EIC alphabet bytes (`[A-Z0-9-]`);
-/// invalid bytes contribute 0 to the sum (safe but may yield a wrong check char).
-pub(crate) fn compute_check_char(prefix_bytes: &[u8; 15]) -> Option<char> {
-    let sum: u32 = prefix_bytes
+/// `None` if the result would be `-`, which is not allowed there.
+fn check_char(base: &[u8]) -> Option<u8> {
+    let sum: u32 = base
         .iter()
-        .enumerate()
-        // SAFETY: all bytes are validated ASCII EIC chars before this point;
-        // casting u8 → char is sound for ASCII (code points 0x00–0x7F).
-        .map(|(i, &b)| char_value(b as char).unwrap_or(0) * (16 - i as u32))
+        .zip((2..=16).rev())
+        .map(|(&b, weight)| char_value(b).unwrap_or(0) * weight)
         .sum();
-    let check_number = 36 - (sum + 36) % 37;
-    // '-' (value 36) is not a valid check character per ENTSO-E spec.
-    if check_number == 36 {
-        return None;
+    // `+ 36` is `- 1` in the same class, and cannot go below zero.
+    match 36 - (sum + 36) % 37 {
+        v @ 0..=9 => Some(b'0' + v as u8),
+        v @ 10..=35 => Some(b'A' + (v - 10) as u8),
+        _ => None,
     }
-    value_to_char(check_number)
 }
 
-// ─── Validation ──────────────────────────────────────────────────────────────
-
-fn validate(s: &str) -> Result<(), IdentifierError> {
-    // EIC codes are ASCII-only; reject multi-byte UTF-8 early.
-    if !s.is_ascii() {
+/// Everything but the check character: alphabet, issuing office, object type.
+fn check_base(code: &Ascii<16>) -> Result<(), IdentifierError> {
+    code.require(0, |b| char_value(b).is_some())?;
+    let bytes = code.as_bytes();
+    if let Some(i) = bytes[..2].iter().position(|&b| b == b'-') {
+        return Err(code.invalid_at(i));
+    }
+    if EicType::from_char(char::from(bytes[2])).is_none() {
         return Err(IdentifierError::InvalidFormat {
-            description: "EIC code must contain only ASCII characters".into(),
+            description: format!(
+                "position 3 must be an EIC object type (A, T, V, W, X, Y or Z), got '{}'",
+                char::from(bytes[2])
+            )
+            .into(),
         });
     }
-
-    if s.len() != 16 {
-        return Err(IdentifierError::InvalidLength {
-            expected: LengthExpectation::Exact(16),
-            actual: s.len(),
-        });
-    }
-
-    // Validate all characters are in the EIC alphabet [A-Z, 0-9, '-'].
-    for (i, c) in s.chars().enumerate() {
-        if char_value(c).is_none() {
-            return Err(IdentifierError::InvalidCharacter {
-                position: i,
-                character: c,
-            });
-        }
-    }
-
-    // Position 3 (index 2) must be a valid EIC object-type character.
-    if EicType::from_char(s.as_bytes()[2] as char).is_none() {
-        return Err(IdentifierError::InvalidFormat {
-            description: "position 3 must be a valid EIC object-type character (A/T/V/W/X/Y/Z)"
-                .into(),
-        });
-    }
-
-    // Validate check character (position 16, index 15).
-    // SAFETY: s.is_ascii() and s.len() == 16 are guaranteed by the checks above;
-    // as_bytes() gives a length-16 slice of ASCII bytes with no allocation.
-    let prefix: &[u8; 15] = s.as_bytes()[..15]
-        .try_into()
-        .expect("length is verified to be 16 above");
-    let expected = compute_check_char(prefix).ok_or(IdentifierError::InvalidChecksum)?;
-    // Index 15 is safe: s.len() == 16 and s.is_ascii().
-    let actual = s.as_bytes()[15] as char;
-    if actual != expected {
-        return Err(IdentifierError::InvalidChecksum);
-    }
-
     Ok(())
 }
 
@@ -254,166 +186,91 @@ impl std::fmt::Display for EicType {
 
 // ─── Type ────────────────────────────────────────────────────────────────────
 
-/// Energy Identification Code (EIC): 16-character code issued by ENTSO-E.
-///
-/// Structure:
-/// - Positions 1–2:  Local Issuing Office (LIO) identifier (alphanumeric)
-/// - Position 3:     EIC object-type character (`A`, `T`, `V`, `W`, `X`, `Y`, or `Z`)
-/// - Positions 4–15: LIO-specific code body (alphanumeric or `-` as padding)
-/// - Position 16:    Check character computed by the ENTSO-E algorithm
-///
-/// # Object type
-///
-/// Use [`EicCode::eic_type`] to get the [`EicType`] encoded in position 3, or
-/// [`EicCode::type_char`] for the raw character.
-///
-/// # Examples
-/// ```
-/// use rubo4e::identifiers::{EicCode, EicType};
-///
-/// // 10YDE-EON------1 = TenneT German control area (type Y = Area).
-/// let area = EicCode::new("10YDE-EON------1").expect("valid area EIC");
-/// assert_eq!(area.eic_type(), EicType::Area);
-/// assert_eq!(area.type_char(), 'Y');
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "validate", derive(garde::Validate))]
-#[cfg_attr(feature = "validate", garde(allow_unvalidated))]
-#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(schema_with = "crate::schema_helpers::eic_code_schema")
-)]
-#[cfg_attr(feature = "schemars", schemars(description = crate::identifiers::schema::EIC_CODE.description))]
-#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-#[cfg_attr(feature = "utoipa", schema(
-    value_type = String,
-    pattern = r"^[A-Z0-9]{2}[ATVWXYZ][A-Z0-9-]{12}[A-Z0-9]$",
-    example = "10YDE-EON------1",
-    description = crate::identifiers::schema::EIC_CODE.description
-))]
-pub struct EicCode(#[cfg_attr(feature = "validate", garde(custom(check_eic_code)))] Box<str>);
-
-#[cfg(feature = "validate")]
-fn check_eic_code(value: &str, _: &()) -> Result<(), garde::Error> {
-    validate(value).map_err(garde::Error::from)
-}
-
-impl EicCode {
-    /// Creates a new `EicCode` after full structural and checksum validation.
+identifier! {
+    /// Energy Identification Code (EIC): 16-character code issued by ENTSO-E.
     ///
-    /// # Errors
-    /// - [`IdentifierError::InvalidLength`] if `s` is not exactly 16 characters.
-    /// - [`IdentifierError::InvalidCharacter`] if any character is outside `[A-Z0-9-]`.
-    /// - [`IdentifierError::InvalidFormat`] if position 3 is not a valid EIC type character.
-    /// - [`IdentifierError::InvalidChecksum`] if position 16 does not match the computed check character.
-    #[must_use = "the validated identifier is returned; ignoring it discards the result"]
-    pub fn new(s: &str) -> Result<Self, IdentifierError> {
-        validate(s)?;
-        Ok(Self(Box::from(s)))
-    }
-
-    /// Returns the [`EicType`] encoded in position 3 (index 2) of the code.
+    /// Structure:
+    /// - Positions 1–2:  Local Issuing Office (LIO) identifier (alphanumeric, never `-`)
+    /// - Position 3:     EIC object-type character (`A`, `T`, `V`, `W`, `X`, `Y`, or `Z`)
+    /// - Positions 4–15: LIO-specific code body (alphanumeric or `-` as padding)
+    /// - Position 16:    Check character computed by the ENTSO-E algorithm
     ///
-    /// Total: construction rejects any code whose position-3 character is not one
-    /// of the seven ENTSO-E object types, so this never fails.
+    /// # Object type
+    ///
+    /// [`EicCode::eic_type`] gives the [`EicType`] in position 3.
     ///
     /// # Examples
     /// ```
     /// use rubo4e::identifiers::{EicCode, EicType};
     ///
-    /// let bk = EicCode::new("11XSUEDWESTSTRO8").unwrap();
-    /// assert_eq!(bk.eic_type(), EicType::Party);
+    /// // 10YDE-EON------1 = TenneT German control area (type Y = Area).
+    /// let area = EicCode::new("10YDE-EON------1").expect("valid area EIC");
+    /// assert_eq!(area.eic_type(), EicType::Area);
     /// ```
-    #[must_use]
-    pub fn eic_type(&self) -> EicType {
-        EicType::from_char(self.type_char())
-            .expect("EicCode invariant: position 3 is validated at construction")
-    }
+    EicCode(16),
+    schema = EIC_CODE,
+    expecting = "a 16-character ENTSO-E Energy Identification Code",
+}
 
-    /// Returns the raw EIC object-type character at position 3 (index 2).
-    ///
-    /// Always one of `A`, `T`, `V`, `W`, `X`, `Y`, `Z`.  Prefer
-    /// [`eic_type`](EicCode::eic_type) unless you specifically need the character.
-    #[must_use]
-    pub fn type_char(&self) -> char {
-        // Validated at construction — index 2 is always a valid ASCII EIC type char.
-        self.0.as_bytes()[2] as char
-    }
-
-    /// Builds a complete 16-character `EicCode` from its 15-character prefix by
-    /// computing and appending the ENTSO-E check character.
+impl EicCode {
+    /// Reads an EIC and verifies its check character.
     ///
     /// # Errors
-    /// - [`IdentifierError::InvalidLength`] if `prefix` is not exactly 15 characters.
-    /// - [`IdentifierError::InvalidFormat`] if `prefix` is not ASCII.
-    /// - [`IdentifierError::InvalidChecksum`] if the check character cannot be
-    ///   computed — ENTSO-E prohibits `'-'` as a check character, so a prefix that
-    ///   would produce one has no valid completion.
-    /// - Any error from [`EicCode::new`] on the completed code.
+    /// - [`IdentifierError::InvalidLength`] if `s` is not 16 characters long.
+    /// - [`IdentifierError::InvalidCharacter`] if a character is not `[A-Z0-9-]`, or
+    ///   one of the first two is `-`.
+    /// - [`IdentifierError::InvalidFormat`] if position 3 is no object type.
+    /// - [`IdentifierError::InvalidChecksum`] if the check character does not match.
+    pub fn new(s: &str) -> Result<Self, IdentifierError> {
+        let code = Ascii::exact(s)?;
+        check_base(&code)?;
+        let bytes = code.as_bytes();
+        if check_char(&bytes[..15]) != Some(bytes[15]) {
+            return Err(IdentifierError::InvalidChecksum);
+        }
+        Ok(Self(code))
+    }
+
+    /// Builds the code from its first 15 characters by appending the check
+    /// character.
     ///
-    /// # Examples
     /// ```
     /// use rubo4e::identifiers::EicCode;
     ///
-    /// let eic = EicCode::new_from_prefix("10YDE-EON------").unwrap();
-    /// assert_eq!(eic.as_ref(), "10YDE-EON------1");
+    /// assert_eq!(EicCode::from_base("10YDE-EON------").unwrap(), "10YDE-EON------1");
     /// ```
-    pub fn new_from_prefix(prefix: &str) -> Result<Self, IdentifierError> {
-        Self::new(&Self::complete_prefix(prefix)?)
+    ///
+    /// # Errors
+    /// As [`new`](Self::new), for 15 characters.
+    /// [`IdentifierError::InvalidChecksum`] means the base has no valid code: its
+    /// check character would be `-`, which ENTSO-E does not allow.
+    pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
+        let mut code = Ascii::base(base)?;
+        check_base(&code)?;
+        let check = check_char(code.as_bytes()).ok_or(IdentifierError::InvalidChecksum)?;
+        code.push(check);
+        Ok(Self(code))
     }
 
-    /// Returns the 16-character code for a 15-character prefix, without
-    /// constructing an `EicCode`.  Shared by the EIC-restricted identifier types.
-    pub(super) fn complete_prefix(prefix: &str) -> Result<String, IdentifierError> {
-        if prefix.len() != 15 {
-            return Err(IdentifierError::InvalidLength {
-                expected: LengthExpectation::Exact(15),
-                actual: prefix.len(),
-            });
-        }
-        if !prefix.is_ascii() {
-            return Err(IdentifierError::InvalidFormat {
-                description: "EIC prefix must contain only ASCII characters".into(),
-            });
-        }
-        let bytes: &[u8; 15] = prefix.as_bytes().try_into().expect("length checked above");
-        let check = compute_check_char(bytes).ok_or(IdentifierError::InvalidChecksum)?;
-        let mut out = String::with_capacity(16);
-        out.push_str(prefix);
-        out.push(check);
-        Ok(out)
-    }
-
-    /// Computes the check character for a 15-character ASCII prefix string.
-    ///
-    /// Returns `None` if `prefix` is not exactly 15 bytes, is not ASCII,
-    /// or if the computed check number maps to `'-'` (prohibited per ENTSO-E).
-    ///
-    /// Useful for generating valid test vectors.
-    pub fn compute_check_char(prefix: &str) -> Option<char> {
-        if prefix.len() != 15 || !prefix.is_ascii() {
-            return None;
-        }
-        // SAFETY: prefix.len() == 15 and prefix.is_ascii() verified above.
-        let bytes: &[u8; 15] = prefix.as_bytes().try_into().ok()?;
-        compute_check_char(bytes)
+    /// The object type in position 3.
+    #[must_use]
+    pub fn eic_type(&self) -> EicType {
+        self.chars()
+            .nth(2)
+            .and_then(EicType::from_char)
+            .expect("position 3 is checked on construction")
     }
 }
-
-impl_identifier_traits!(EicCode, "a 16-character ENTSO-E Energy Identification Code");
-
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::LengthExpectation;
 
-    /// Builds a valid 16-char EIC from a 15-char prefix by appending the computed check char.
     fn make_valid_eic(prefix: &str) -> String {
-        let check = EicCode::compute_check_char(prefix)
-            .unwrap_or_else(|| panic!("could not compute check char for prefix: {prefix}"));
-        format!("{prefix}{check}")
+        EicCode::from_base(prefix)
+            .unwrap_or_else(|e| panic!("{prefix}: {e}"))
+            .to_string()
     }
 
     // ── Valid codes ───────────────────────────────────────────────────────
@@ -522,47 +379,38 @@ mod tests {
         ));
     }
 
-    // ── compute_check_char helper ─────────────────────────────────────────
+    // ── Check character ───────────────────────────────────────────────────
 
-    #[test]
-    fn compute_check_char_wrong_length_returns_none() {
-        assert!(EicCode::compute_check_char("TOOSHORT").is_none());
-        assert!(EicCode::compute_check_char("TOOLONGPREFIXHERE").is_none());
-    }
-
-    /// An all-`'0'` prefix sums to zero, and the algorithm's check character for
-    /// it is `'0'` — `36 - (0 - 1 mod 37) = 36 - 36 = 0`. Spelling the `- 1`
-    /// outside the modulus needs an underflow guard, and that guard used to
-    /// answer `None` here.
+    /// A sum of zero has the check character `'0'`. (`000…` has no object type,
+    /// so this can only be seen on the function itself.)
     #[test]
     fn a_zero_sum_prefix_has_a_check_character() {
-        assert_eq!(EicCode::compute_check_char("000000000000000"), Some('0'));
+        assert_eq!(check_char(b"000000000000000"), Some(b'0'));
     }
 
-    /// A prefix whose weighted sum is ≡ 1 (mod 37) would need check number 36,
-    /// which maps to `'-'` — prohibited as a check character — so it has no
-    /// valid completion at all.
-    ///
-    /// The weights run 16, 15, … 2, so a `'8'` at position 13 and a `'7'` at
-    /// position 14 sum to `3·8 + 2·7 = 38 ≡ 1 (mod 37)`.
+    /// A weighted sum of 1 (mod 37) would need `'-'`, which is not allowed as a
+    /// check character, so such a prefix has no valid code.
     #[test]
     fn a_prefix_needing_a_dash_has_no_completion() {
-        let prefix = "000000000000087";
-        assert_eq!(prefix.len(), 15);
-        assert_eq!(EicCode::compute_check_char(prefix), None);
-        assert!(matches!(
-            EicCode::new_from_prefix(prefix),
-            Err(IdentifierError::InvalidChecksum)
-        ));
+        assert_eq!(check_char(b"000000000000087"), None);
+        assert_eq!(
+            EicCode::from_base("11TQUX---------").unwrap_err(),
+            IdentifierError::InvalidChecksum
+        );
     }
 
+    /// The issuing office is a registered code; `-` is padding for the body.
     #[test]
-    fn compute_check_char_is_deterministic() {
-        let prefix = "10XTEST--------";
-        assert_eq!(
-            EicCode::compute_check_char(prefix),
-            EicCode::compute_check_char(prefix)
-        );
+    fn the_issuing_office_has_no_hyphen() {
+        for (bad, position) in [("-0XTEST--------", 0), ("1-XTEST--------", 1)] {
+            assert_eq!(
+                EicCode::from_base(bad).unwrap_err(),
+                IdentifierError::InvalidCharacter {
+                    position,
+                    character: '-'
+                }
+            );
+        }
     }
 
     // ── Real-world public EIC codes (ENTSO-E transparency platform) ───────
@@ -591,17 +439,6 @@ mod tests {
     #[test]
     fn real_entso_e_bidding_zone_code() {
         assert!(EicCode::new("10Y1001A1001A82H").is_ok());
-    }
-
-    /// Verify the check-character values match the ENTSO-E published codes
-    /// so we catch any future algorithm regression immediately.
-    #[test]
-    fn check_char_matches_entso_e_published_codes() {
-        assert_eq!(EicCode::compute_check_char("10YDE-EON------"), Some('1'));
-        assert_eq!(EicCode::compute_check_char("10YDE-RWENET---"), Some('I'));
-        assert_eq!(EicCode::compute_check_char("10YDE-VE-------"), Some('2'));
-        assert_eq!(EicCode::compute_check_char("10YDE-ENBW-----"), Some('N'));
-        assert_eq!(EicCode::compute_check_char("10Y1001A1001A82"), Some('H'));
     }
 
     // ── Object type (position 3) ──────────────────────────────────────────
@@ -664,7 +501,6 @@ mod tests {
         ] {
             let eic = EicCode::new(code).unwrap_or_else(|e| panic!("{code} should be valid: {e}"));
             assert_eq!(eic.eic_type(), want, "{code}");
-            assert_eq!(eic.type_char(), want.as_char(), "{code}");
         }
     }
 
@@ -683,7 +519,7 @@ mod tests {
         let borrowed: &str = eic.borrow();
         assert_eq!(borrowed, "11XSUEDWESTSTRO8");
         // Into<String>
-        assert_eq!(String::from(eic.clone()), "11XSUEDWESTSTRO8");
+        assert_eq!(String::from(eic), "11XSUEDWESTSTRO8");
         // TryFrom<String>
         assert_eq!(EicCode::try_from("11XSUEDWESTSTRO8".to_string()), Ok(eic));
     }

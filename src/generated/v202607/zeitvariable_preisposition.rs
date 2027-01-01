@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eComponent, Bo4eTyped, ComTyp, Preis, Preisreferenz, Zaehlzeitdefinition, ZusatzAttribut,
 };
@@ -13,29 +15,6 @@ use super::{
 ///
 /// > **Note:** [ZeitvariablePreisposition JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/ZeitvariablePreisposition.json)
 pub struct ZeitvariablePreisposition {
-    /// Eine (beliebige) Bezeichnung für die Preisposition.
-    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub bezeichnung: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
-    /// Der Preis für diese Position.
-    #[cfg_attr(feature = "serde", serde(rename = "preis"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    #[cfg_attr(feature = "validate", garde(dive))]
-    pub preis: Option<Preis>,
-    /// Die Referenz worauf sich der Preis bezieht.
-    /// Die explizite Einheit wird durch das Feld `bezugswert` im `COM Preis` angegeben.
-    #[cfg_attr(feature = "serde", serde(rename = "preisreferenz"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub preisreferenz: Option<Preisreferenz>,
     /// BO4E type discriminant — always `ComTyp::ZeitvariablePreisposition` for this struct.
     #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -52,6 +31,29 @@ pub struct ZeitvariablePreisposition {
         builder(default = Some("202607.1.0".to_owned()), setter(into))
     )]
     pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
+    /// Eine (beliebige) Bezeichnung für die Preisposition.
+    #[cfg_attr(feature = "serde", serde(rename = "bezeichnung"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub bezeichnung: Option<String>,
+    /// Der Preis für diese Position.
+    #[cfg_attr(feature = "serde", serde(rename = "preis"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    #[cfg_attr(feature = "validate", garde(dive))]
+    pub preis: Option<Preis>,
+    /// Die Referenz worauf sich der Preis bezieht.
+    /// Die explizite Einheit wird durch das Feld `bezugswert` im `COM Preis` angegeben.
+    #[cfg_attr(feature = "serde", serde(rename = "preisreferenz"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub preisreferenz: Option<Preisreferenz>,
     /// Die Zählzeitdefinition, deren Schaltschema bestimmt, wann diese Preisposition gilt.
     #[cfg_attr(feature = "serde", serde(rename = "zaehlzeitdefinition"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -86,12 +88,12 @@ pub struct ZeitvariablePreisposition {
 impl Default for ZeitvariablePreisposition {
     fn default() -> Self {
         Self {
-            bezeichnung: Default::default(),
-            id: Default::default(),
-            preis: Default::default(),
-            preisreferenz: Default::default(),
             typ: Some(ComTyp::ZeitvariablePreisposition),
             version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
+            bezeichnung: Default::default(),
+            preis: Default::default(),
+            preisreferenz: Default::default(),
             zaehlzeitdefinition: Default::default(),
             zaehlzeitregister: Default::default(),
             zusatz_attribute: Default::default(),
@@ -110,18 +112,35 @@ impl crate::bo4e_typed_sealed::Sealed for ZeitvariablePreisposition {}
 impl Bo4eComponent for ZeitvariablePreisposition {}
 impl crate::bo4e_component_sealed::Sealed for ZeitvariablePreisposition {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for ZeitvariablePreisposition {}
+impl crate::json::sealed::Sealed for ZeitvariablePreisposition {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for ZeitvariablePreisposition {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for ZeitvariablePreisposition {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "bezeichnung",
+        "preis",
+        "preisreferenz",
+        "zaehlzeitdefinition",
+        "zaehlzeitregister",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -134,7 +153,13 @@ impl std::fmt::Display for ZeitvariablePreisposition {
     }
 }
 impl crate::Bo4eStrict for ZeitvariablePreisposition {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.preis {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -171,10 +196,8 @@ impl crate::Bo4eStrict for ZeitvariablePreisposition {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for ZeitvariablePreisposition {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.preis {
             crate::json::Bo4eExtensions::collect_extension_paths(

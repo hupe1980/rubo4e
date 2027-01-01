@@ -1,85 +1,46 @@
 +++
 title = "Lokationsbündel"
-description = "There is no Lokationsbuendel Geschäftsobjekt in BO4E — there is a Lokationszuordnung and two BDEW codes. The published EDI@Energy codelist, shipped as data, and an audit that checks a bundle against the structure it declares."
+description = "The BDEW codelist of Lokationsbündelstrukturen as Rust data: what each code means, and an audit of a Lokationszuordnung against it."
 weight = 25
 +++
 
-A German grid connection rarely holds one thing. Behind one Netzanschluss sit
-Messlokationen, Marktlokationen, technische Ressourcen and — since § 14a EnWG —
-steuerbare Verbrauchseinrichtungen, arranged in a shape that decides who bills
-what. BDEW calls that shape a **Lokationsbündelstruktur** and exchanges it as a
-code.
-
-Two questions follow: where BO4E puts it, and what the code means.
-
----
+Behind one Netzanschluss sit Messlokationen, Marktlokationen and technische
+Ressourcen. BDEW calls their arrangement a **Lokationsbündelstruktur** and exchanges
+it as a code. rubo4e has the published codelist as data, and checks a bundle against
+it.
 
 ## There is no `Lokationsbuendel` business object
 
-BO4E `v202607.1.0` has **no** `Lokationsbuendel` schema, and `BoTyp` has no
-`LOKATIONSBUENDEL` member.
-
-The bundle is carried by one BO plus one field on each participant:
+BO4E has no such type. One BO and one field on each participant carry the bundle:
 
 | Carries | Where | Type |
 |---|---|---|
-| the bundle itself | `Lokationszuordnung` | lists of MaLo / MeLo / NeLo / SR / TR |
+| the bundle | `Lokationszuordnung` | lists of MaLo / MeLo / NeLo / SR / TR |
 | *which* structure | `Lokationszuordnung.lokationsbuendelcode` | `Lokationsbuendelcode` |
 | *where in it* an object sits | `<BO>.lokationsbuendelObjektcode` | `LokationsbuendelObjektcode` |
 
-The upstream schema says as much itself: `Lokationszuordnung` is documented
-*"Modell für die Abbildung der Referenz auf die Lokationsbündelstruktur. Diese
-gibt an welche Marktlokationen, Messlokationen, Netzlokationen,
-technische/steuerbaren Ressourcen an einer Lokation vorhanden sind."*
-
-`rubo4e` therefore gives the bundle a **name and an API** without giving it a new
-schema. `Lokationsbuendel` is a borrowed view over a `Lokationszuordnung`; it
-holds no data of its own and serialises as nothing, so nothing this crate writes
-is a payload another BO4E implementation cannot read.
-
-```rust
-use rubo4e::current::Lokationszuordnung;
-use rubo4e::lokationsbuendel::LokationsbuendelExt;
-
-let zuordnung = Lokationszuordnung::default();
-let buendel = zuordnung.buendel();     // a view, not a Geschäftsobjekt
-assert!(buendel.is_empty());
-```
-
----
+`zuordnung.buendel()` returns a `Lokationsbuendel`, a view for reading. It adds
+nothing to the JSON.
 
 ## The two codes
 
-Both are 13-digit BDEW Codenummern ending in a **§8.1 check digit** — the same
-arithmetic as a `MaLo-ID`, described in
-[Identifiers](@/docs/identifiers.md#bdew-check-digit-procedures). All 15 structure
-codes and all 27 object codes the published list contains verify under it, and
-`rubo4e` enforces it:
+Both have 13 digits and end in the [check digit](@/docs/identifiers.md#bdew-check-digit-procedures)
+a MaLo-ID uses:
 
 ```rust
 use rubo4e::identifiers::Lokationsbuendelcode;
 
 let code = Lokationsbuendelcode::new("9992000000026").unwrap();
-
-// The codelist prints codes grouped 4-5-3-1 for legibility; the wire never has
-// the spaces, and neither does the stored value.
-assert_eq!(code.grouped(), "9992 00000 002 6");
-assert_eq!(code.as_str(), "9992000000026");
-
-// A transposed digit fails.
-assert!(Lokationsbuendelcode::new("9992000000062").is_err());
+assert_eq!(code.to_grouped_string(), "9992 00000 002 6");             // as printed
+assert!(Lokationsbuendelcode::new("9992000000062").is_err());         // swapped digits
 ```
 
-They are **two types**, not one, although the validation is identical. A
-`Lokationszuordnung` carrying an object code where its structure code belongs
-describes a bundle that does not exist, and no amount of check-digit arithmetic
-notices — the type does.
+They are two types, so a structure code cannot take the place of an object code.
 
 ### The codes stay `String` on the generated structs
 
-`Marktlokation.lokationsbuendel_objektcode` is an `Option<String>`: a newtype
-would make one mistyped code fail the decode of the **whole** `Marktlokation`.
-The checked accessor returns a `Result` instead:
+One mistyped code would otherwise make the whole location unreadable. The accessor
+checks on demand:
 
 ```rust
 use rubo4e::current::TechnischeRessource;
@@ -94,16 +55,10 @@ let code = tr.lokationsbuendel_objektcode().unwrap().unwrap();
 assert_eq!(code.as_str(), "9992000001024");
 ```
 
----
-
 ## What an object code means
 
-The codelist assigns object codes *"in Abhängigkeit vom Objekt (NeLo, MeLo, MaLo,
-TR), der Ebene (1, 2, 3), der Richtung"* — so one code is a complete coordinate,
-and `9992 00000 101 6` is **the** consumption Marktlokation on level 1 in every
-structure that uses it.
-
-`rubo4e` ships that as data:
+An object code states the type of the object, its level, and the direction of its
+energy flow:
 
 ```rust
 use rubo4e::current::TechnischeRessource;
@@ -120,27 +75,13 @@ assert_eq!(rolle.richtung, Some(Flussrichtung::Verbrauch));
 assert_eq!(rolle.ebene, 1);
 ```
 
-The four `Objekttyp` values are exactly the four objects chapter 2.1 of the
-codelist names — NeLo, MeLo, MaLo, TR. Wandler, Trafo and Tranche are listed there
-as explicitly **not** part of a structure: they travel in UTILMD / UTILTS and do
-not change the shape. The enum is closed for that reason, so an exhaustive `match`
-in your mapper breaks loudly if BDEW ever adds a fifth.
-
-### `SteuerbareRessource` is outside the codelist
-
-BO4E puts `lokationsbuendelObjektcode` on `SteuerbareRessource` too, but the BDEW
-codelist has no object code that *means* "steuerbare Ressource" — the four objects
-above are the whole set. `Lokationsbuendel::steuerbare_ressourcen()` lists them;
-`audit_buendel()` leaves them alone rather than reporting every entry as unknown.
-
----
+The codelist knows four types of object: NeLo, MeLo, MaLo and TR. BO4E puts an object
+code on `SteuerbareRessource` as well, but no code stands for one, so the audit leaves
+those alone.
 
 ## The published codelist, as data
 
-`rubo4e` carries EDI@Energy's **"Codeliste der Lokationsbündelstrukturen"** (BDEW,
-version 1.0, published 31 March 2023, applicable from 1 October 2024): 15
-structures, 27 object codes, each structure's rows with their cardinalities and
-the object references the flexible ones require.
+15 structures and 27 object codes, with how many of each object a structure allows:
 
 ```rust
 use rubo4e::lokationsbuendel::{Lokationsbuendelstruktur, Objektfunktion};
@@ -180,16 +121,12 @@ The 15 structures, by code:
 | `9992 00000 017 5` | Verbrauchskaskade mit ungemessenen TR (Wärmepumpenkaskade) |
 | `9992 00000 018 3` | Verbrauchskaskade mit ungemessenem Verbrauch und gemessener Erzeugung |
 
-A well-formed code outside this list resolves to `None`, not to an error: the
-codelist's own introduction says complex or special structures are agreed
-bilaterally rather than coded, and BDEW may extend the list.
-
----
+A valid code outside this list gives `None`, not an error: the codelist leaves complex
+structures to bilateral agreement, and BDEW may extend it.
 
 ## Auditing a bundle
 
-`audit_buendel()` checks a decoded `Lokationszuordnung` against the structure it
-declares — the codes, the object types, and every cardinality:
+`audit_buendel()` checks a `Lokationszuordnung` against the structure it declares:
 
 ```rust
 use rubo4e::current::{Lokationszuordnung, Marktlokation, Messlokation};
@@ -228,30 +165,25 @@ What it finds:
 | `ObjekttypWiderspruch` | a Marktlokation carrying a Messlokation's code |
 | `ObjektcodeNichtInStruktur` | catalogued, but the declared structure does not use it |
 | `AnzahlVerletzt` | the count is outside `Starr`/`Flexibel` bounds — including zero where one is required |
+| `AnzahlUngleich` | two object codes the structure requires equally often are not (structures 006, 007, 008 and 016) |
 
 Object-level checks still run when the structure code is missing.
 
 ### `audit_buendel()` is not `validate()`
 
-The same line [Time Series](@/docs/timeseries.md#audit-is-not-validate) draws.
-BO4E requires none of this — a `Lokationszuordnung` with no codes at all is a
-valid `Lokationszuordnung` — so nothing here is wired into `.validate()`. It is a
-data-quality report you run where you want one.
-
----
+BO4E requires none of this, so `.validate()` does not run it. A `Lokationszuordnung`
+without any code is valid.
 
 ## § 14a EnWG
 
-The § 14a case is what the levels and directions are *for*. A steuerbare
-Verbrauchseinrichtung is a `TechnischeRessource` whose object code says
-`Flussrichtung::Verbrauch`; the Marktlokation it is billed through is the one on
-the same level.
+A steuerbare Verbrauchseinrichtung is a `TechnischeRessource` whose object code says
+`Flussrichtung::Verbrauch`. It is billed through the Marktlokation on the same level.
 
 ```rust
 use rubo4e::current::Lokationszuordnung;
 use rubo4e::lokationsbuendel::{LokationsbuendelExt, Objekttyp};
 
-# let zuordnung = Lokationszuordnung::default();
+let zuordnung = Lokationszuordnung::default();
 let buendel = zuordnung.buendel();
 
 // Heat pumps, wallboxes, storage heaters — not a PV inverter, and not a battery,
@@ -265,12 +197,9 @@ let level_one = buendel.objekte_auf_ebene(1);
 let _: &[(Objekttyp, &str)] = &level_one;
 ```
 
-The steering side of § 14a — Direktansteuerung versus a customer EMS, and the
-identifier of the Steuerungseinrichtung — is **not** in BO4E `v202607.1.0` at all;
-see [Serialization § ZusatzAttribute](@/docs/serialization.md#zusatzattribute-and-namespaces)
-for where it goes instead.
-
----
+BO4E has no field for who steers the device, or for the identifier of the
+Steuerungseinrichtung. Carry both as
+[namespaced attributes](@/docs/serialization.md#zusatzattribute-and-namespaces).
 
 ## Feature gates
 
@@ -280,15 +209,7 @@ for where it goes instead.
 | the codelist — `Lokationsbuendelstruktur`, `Objektrolle`, `STRUKTUREN`, `OBJEKTROLLEN` | nothing |
 | `LokationsbuendelExt`, `LokationsbuendelObjekt`, `Lokationsbuendel`, `audit_buendel` | `versioned` |
 
-The codelist is plain static data, so a transport crate that pulls in `rubo4e`
-with `default-features = false` still gets it, and still gets the two validated
-codes.
-
----
-
 ## Source
 
 EDI@Energy / BDEW, **"Codeliste der Lokationsbündelstrukturen"**, version 1.0,
-published 31 March 2023, to be applied from 1 October 2024 — chapters 2 (the
-legend and the logic), 3 (the overview of structure codes) and 4 (the per-structure
-tables). Published by the Bundesnetzagentur alongside BK6-22-024.
+published 31 March 2023, to be applied from 1 October 2024.

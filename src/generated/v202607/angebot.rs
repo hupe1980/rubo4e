@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Angebotsvariante, Bo4eObject, Bo4eTyped, BoTyp, Geschaeftspartner, Person, Sparte,
     ZusatzAttribut,
@@ -17,6 +19,28 @@ use super::{
 ///
 /// > **Note:** [Angebot JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Angebot.json)
 pub struct Angebot {
+    /// BO4E type discriminant — always `BoTyp::Angebot` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Angebot), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Version der BO-Struktur aka "fachliche Versionierung"
+    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some("202607.1.0".to_owned()), setter(into))
+    )]
+    pub version: Option<String>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Referenz auf eine Anfrage oder Ausschreibung;
     /// Kann dem Empfänger des Angebotes bei Zuordnung des Angebotes zur Anfrage bzw. Ausschreibung helfen.
     #[cfg_attr(feature = "serde", serde(rename = "anfragereferenz"))]
@@ -30,7 +54,7 @@ pub struct Angebot {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -45,7 +69,7 @@ pub struct Angebot {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub angebotsdatum: Option<String>,
@@ -73,7 +97,7 @@ pub struct Angebot {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg_attr(
         all(feature = "serde", feature = "time"),
@@ -88,29 +112,15 @@ pub struct Angebot {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(
         feature = "schemars",
-        schemars(schema_with = "crate::schema_helpers::opt_datetime_schema")
+        schemars(schema_with = "crate::schema_helpers::datetime_schema")
     )]
     #[cfg(not(feature = "time"))]
     pub bindefrist: Option<String>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Sparte, für die das Angebot abgegeben wird (Strom/Gas)
     #[cfg_attr(feature = "serde", serde(rename = "sparte"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub sparte: Option<Sparte>,
-    /// BO4E type discriminant — always `BoTyp::Angebot` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Angebot), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
     /// Person, die als Angebotsgeber das Angebots ausgestellt hat
     #[cfg_attr(feature = "serde", serde(rename = "unterzeichnerAngebotsgeber"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -130,14 +140,6 @@ pub struct Angebot {
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     #[cfg_attr(feature = "validate", garde(dive))]
     pub varianten: Option<Vec<Angebotsvariante>>,
-    /// Version der BO-Struktur aka "fachliche Versionierung"
-    #[cfg_attr(feature = "serde", serde(rename = "_version"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some("202607.1.0".to_owned()), setter(into))
-    )]
-    pub version: Option<String>,
     #[cfg_attr(feature = "serde", serde(rename = "zusatzAttribute"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
@@ -158,19 +160,19 @@ pub struct Angebot {
 impl Default for Angebot {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Angebot),
+            version: Some("202607.1.0".to_owned()),
+            id: Default::default(),
             anfragereferenz: Default::default(),
             angebotsdatum: Default::default(),
             angebotsgeber: Default::default(),
             angebotsnehmer: Default::default(),
             angebotsnummer: Default::default(),
             bindefrist: Default::default(),
-            id: Default::default(),
             sparte: Default::default(),
-            typ: Some(BoTyp::Angebot),
             unterzeichner_angebotsgeber: Default::default(),
             unterzeichner_angebotsnehmer: Default::default(),
             varianten: Default::default(),
-            version: Some("202607.1.0".to_owned()),
             zusatz_attribute: Default::default(),
             _additional: Default::default(),
         }
@@ -187,18 +189,40 @@ impl crate::bo4e_typed_sealed::Sealed for Angebot {}
 impl Bo4eObject for Angebot {}
 impl crate::bo4e_object_sealed::Sealed for Angebot {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Angebot {}
+impl crate::json::sealed::Sealed for Angebot {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Angebot {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Angebot {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_version",
+        "_id",
+        "anfragereferenz",
+        "angebotsdatum",
+        "angebotsgeber",
+        "angebotsnehmer",
+        "angebotsnummer",
+        "bindefrist",
+        "sparte",
+        "unterzeichnerAngebotsgeber",
+        "unterzeichnerAngebotsnehmer",
+        "varianten",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -211,7 +235,13 @@ impl std::fmt::Display for Angebot {
     }
 }
 impl crate::Bo4eStrict for Angebot {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.angebotsgeber {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
@@ -272,10 +302,8 @@ impl crate::Bo4eStrict for Angebot {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Angebot {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(v) = &self.angebotsgeber {
             crate::json::Bo4eExtensions::collect_extension_paths(

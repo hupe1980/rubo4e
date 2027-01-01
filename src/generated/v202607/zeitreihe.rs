@@ -1,3 +1,5 @@
+// @generated — do not edit by hand
+
 use super::{
     Bo4eObject, Bo4eTyped, BoTyp, Medium, Mengeneinheit, Messart, Messgroesse, Messwertstatus,
     Zeitreihenwert, ZusatzAttribut,
@@ -15,6 +17,20 @@ use super::{
 ///
 /// > **Note:** [Zeitreihe JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/bo/Zeitreihe.json)
 pub struct Zeitreihe {
+    /// BO4E type discriminant — always `BoTyp::Zeitreihe` for this struct.
+    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "builder",
+        builder(default = Some(BoTyp::Zeitreihe), setter(skip))
+    )]
+    pub typ: Option<BoTyp>,
+    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
+    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
+    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
+    pub id: Option<String>,
     /// Beschreibt die Verwendung der Zeitreihe
     #[cfg_attr(feature = "serde", serde(rename = "beschreibung"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -30,12 +46,6 @@ pub struct Zeitreihe {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub einheit: Option<Mengeneinheit>,
-    /// Eine generische ID, die für eigene Zwecke genutzt werden kann.
-    /// Z.B. könnten hier UUIDs aus einer Datenbank stehen oder URLs zu einem Backend-System.
-    #[cfg_attr(feature = "serde", serde(rename = "_id"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(feature = "builder", builder(default, setter(into)))]
-    pub id: Option<String>,
     /// Medium, das gemessen wurde (z.B. Wasser, Dampf, Strom, Gas)
     #[cfg_attr(feature = "serde", serde(rename = "medium"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -51,14 +61,6 @@ pub struct Zeitreihe {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[cfg_attr(feature = "builder", builder(default, setter(into)))]
     pub messgroesse: Option<Messgroesse>,
-    /// BO4E type discriminant — always `BoTyp::Zeitreihe` for this struct.
-    #[cfg_attr(feature = "serde", serde(rename = "_typ"))]
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    #[cfg_attr(
-        feature = "builder",
-        builder(default = Some(BoTyp::Zeitreihe), setter(skip))
-    )]
-    pub typ: Option<BoTyp>,
     /// Version der Zeitreihe
     #[cfg_attr(feature = "serde", serde(rename = "version"))]
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -95,14 +97,14 @@ pub struct Zeitreihe {
 impl Default for Zeitreihe {
     fn default() -> Self {
         Self {
+            typ: Some(BoTyp::Zeitreihe),
+            id: Default::default(),
             beschreibung: Default::default(),
             bezeichnung: Default::default(),
             einheit: Default::default(),
-            id: Default::default(),
             medium: Default::default(),
             messart: Default::default(),
             messgroesse: Default::default(),
-            typ: Some(BoTyp::Zeitreihe),
             version: Default::default(),
             werte: Default::default(),
             wertherkunft: Default::default(),
@@ -122,18 +124,38 @@ impl crate::bo4e_typed_sealed::Sealed for Zeitreihe {}
 impl Bo4eObject for Zeitreihe {}
 impl crate::bo4e_object_sealed::Sealed for Zeitreihe {}
 #[cfg(feature = "json")]
-impl crate::json::sealed::Sealed for Zeitreihe {}
+impl crate::json::sealed::Sealed for Zeitreihe {
+    const EXPECTED_TYP: Option<&'static str> = Some(<Self as Bo4eTyped>::TYP_WIRE);
+    fn stated_typ(&self) -> Option<&str> {
+        self.typ.as_ref().map(|t| t.as_wire())
+    }
+    fn decode(source: crate::json::Source<'_>) -> Result<Self, crate::json::JsonError> {
+        source.read()
+    }
+}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eJsonExt for Zeitreihe {}
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensionData for Zeitreihe {
-    fn extension_data(&self) -> &indexmap::IndexMap<String, serde_json::Value> {
-        self._additional
-            .as_map()
-            .unwrap_or(&crate::json::extension::EMPTY_EXTENSION_MAP)
+    const SCHEMA_FIELDS: &'static [&'static str] = &[
+        "_typ",
+        "_id",
+        "beschreibung",
+        "bezeichnung",
+        "einheit",
+        "medium",
+        "messart",
+        "messgroesse",
+        "version",
+        "werte",
+        "wertherkunft",
+        "zusatzAttribute",
+    ];
+    fn extension_data(&self) -> &crate::LimitedExtensionMap {
+        &self._additional
     }
-    fn has_extension_data(&self) -> bool {
-        !self._additional.is_empty()
+    fn extension_data_mut(&mut self) -> &mut crate::LimitedExtensionMap {
+        &mut self._additional
     }
 }
 #[cfg(feature = "json")]
@@ -146,7 +168,13 @@ impl std::fmt::Display for Zeitreihe {
     }
 }
 impl crate::Bo4eStrict for Zeitreihe {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+        if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
+            out.push(crate::strict::UnknownEnumValue::new(
+                &crate::strict::field_path(path, "_typ"),
+                typ.as_wire(),
+            ));
+        }
         if let Some(v) = &self.einheit {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
@@ -207,10 +235,8 @@ impl crate::Bo4eStrict for Zeitreihe {
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Zeitreihe {
     fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
-        if let Some(map) = self._additional.as_map() {
-            for key in map.keys() {
-                out.push(crate::strict::extension_path(path, key));
-            }
+        for key in self._additional.keys() {
+            out.push(crate::strict::extension_path(path, key));
         }
         if let Some(items) = &self.werte {
             let child = crate::strict::field_path(path, "werte");

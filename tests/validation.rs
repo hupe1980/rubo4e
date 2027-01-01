@@ -6,25 +6,6 @@
 //! ```
 
 #[cfg(all(feature = "validate", feature = "versioned"))]
-mod identifier_tests {
-    use garde::Validate as _;
-    use rubo4e::identifiers::MaloId;
-
-    #[test]
-    fn malo_id_valid_passes_garde() {
-        // 51238696781 is a valid BDEW 11-digit ID (passes checksum).
-        let id = MaloId::new("51238696781").unwrap();
-        assert!(id.validate().is_ok());
-    }
-
-    #[test]
-    fn malo_id_invalid_rejected_at_construction() {
-        // Wrong length → construction fails, so garde never sees it.
-        assert!(MaloId::new("12345").is_err());
-    }
-}
-
-#[cfg(all(feature = "validate", feature = "versioned"))]
 mod marktlokation_tests {
     use garde::Validate as _;
     use rubo4e::v202607::{Adresse, Geokoordinaten, Katasteradresse, Marktlokation};
@@ -430,6 +411,7 @@ mod kostenposition_tests {
         Kostenposition {
             einzelpreis: Some(Preis {
                 wert: Some(dec(einzelpreis)),
+                einheit: Some(rubo4e::v202607::Waehrungseinheit::Eur),
                 ..Default::default()
             }),
             menge: Some(Menge {
@@ -468,7 +450,7 @@ mod kostenposition_tests {
             .validate()
             .unwrap_err()
             .to_string();
-        assert!(err.contains("betrag_kostenposition"), "unexpected: {err}");
+        assert!(err.contains("betragKostenposition"), "unexpected: {err}");
     }
 
     /// The tolerance is half a unit in the amount's last stated place, which at
@@ -543,6 +525,7 @@ mod recursion_tests {
         let wrong = Kostenposition {
             einzelpreis: Some(Preis {
                 wert: Some(Decimal::from(2)),
+                einheit: Some(rubo4e::current::Waehrungseinheit::Eur),
                 ..Default::default()
             }),
             menge: Some(Menge {
@@ -619,13 +602,13 @@ mod recursion_tests {
 
         let ok = r#"{"lokationszuordnungen":[{"marktlokationen":[
             {"marktlokationsId":"51238696781"}]}]}"#;
-        let m = Marktlokation::from_json_german(ok).expect("valid check digit");
+        let m = Marktlokation::from_json(ok).expect("valid check digit");
         assert!(m.validate().is_ok());
 
         let bad = r#"{"lokationszuordnungen":[{"marktlokationen":[
             {"marktlokationsId":"51238696782"}]}]}"#;
         assert!(
-            Marktlokation::from_json_german(bad).is_err(),
+            Marktlokation::from_json(bad).is_err(),
             "a nested identifier is validated on the way in"
         );
     }
@@ -636,7 +619,7 @@ mod recursion_tests {
     #[test]
     #[cfg(feature = "json")]
     fn the_deepest_accepted_payload_does_not_overflow_the_stack() {
-        use rubo4e::json::{Bo4eJsonExt, JsonParseLimits};
+        use rubo4e::json::Bo4eJsonExt;
 
         // Each Marktlokation → lokationszuordnungen[0] → marktlokationen[0] is
         // two object levels plus two array levels, so 25 links is ~100 — just
@@ -648,8 +631,7 @@ mod recursion_tests {
             );
         }
 
-        let m = Marktlokation::from_json_german_hardened(&body, JsonParseLimits::unlimited())
-            .expect("within the depth cap");
+        let m = Marktlokation::from_json(&body).expect("within the depth cap");
         assert!(
             m.validate().is_ok(),
             "{:?}",
@@ -669,7 +651,7 @@ mod recursion_tests {
                 .join("tests/golden/marktlokation_typical.json"),
         )
         .expect("golden payload");
-        let malo = Marktlokation::from_json_german(&body).expect("valid BO4E payload");
+        let malo = Marktlokation::from_json(&body).expect("valid BO4E payload");
         assert!(
             malo.validate().is_ok(),
             "a real payload must survive recursive validation: {:?}",
@@ -834,7 +816,7 @@ mod zeitraum_tests {
 
 #[cfg(all(feature = "versioned", feature = "time"))]
 mod convenience_tests {
-    use rubo4e::v202607::{PreisblattNetznutzung, Rechnung, Zeitraum};
+    use rubo4e::v202607::{Rechnung, Zeitraum};
     use time::macros::date;
 
     fn closed_zeitraum() -> Zeitraum {
@@ -1012,46 +994,6 @@ mod convenience_tests {
         };
         assert!(r.billing_period().is_none());
     }
-
-    // ── PreisblattNetznutzung::validity ──────────────────────────────────────
-
-    #[test]
-    fn validity_reports_both_bounds() {
-        let p = PreisblattNetznutzung {
-            gueltigkeit: Some(closed_zeitraum()),
-            ..Default::default()
-        };
-        assert_eq!(
-            p.validity(),
-            (Some(date!(2025 - 01 - 01)), Some(date!(2025 - 12 - 31)))
-        );
-        assert!(
-            p.is_valid_at(date!(2025 - 12 - 31)),
-            "a price sheet is still valid on its enddatum"
-        );
-    }
-
-    #[test]
-    fn validity_open_ended() {
-        let p = PreisblattNetznutzung {
-            gueltigkeit: Some(open_zeitraum()),
-            ..Default::default()
-        };
-        assert_eq!(p.validity(), (Some(date!(2025 - 01 - 01)), None));
-    }
-
-    #[test]
-    fn validity_without_gueltigkeit_is_unstated_and_never_valid() {
-        let p = PreisblattNetznutzung {
-            gueltigkeit: None,
-            ..Default::default()
-        };
-        assert_eq!(p.validity(), (None, None));
-        assert!(
-            !p.is_valid_at(date!(2025 - 06 - 01)),
-            "an unstated validity must not read as valid"
-        );
-    }
 }
 
 /// `Validated<T>` validates on the way *in*, so a handler can take one as its
@@ -1163,81 +1105,325 @@ mod current_alias_tests {
             v202607::quality::rechnung_totals_are_complete;
         assert!(std::ptr::fn_addr_eq(quality_current, quality_version));
     }
+}
 
-    /// …and every validator the versioned module exposes is reachable through
-    /// the alias. Naming them costs one line each and is what fails the build
-    /// when a new validator is added to only one of the two.
+/// One conforming and one contradicting document per rule, as JSON, because
+/// that is how they arrive.
+#[cfg(all(
+    feature = "validate",
+    feature = "versioned",
+    feature = "json",
+    feature = "time",
+    feature = "decimal"
+))]
+mod rules {
+    use garde::Validate;
+    use rubo4e::current::*;
+    use rubo4e::validation::{current::quality, report_errors};
+    use serde::de::DeserializeOwned;
+
+    fn failures<T: DeserializeOwned + Validate<Context = ()>>(json: &str) -> Vec<String> {
+        let value: T = serde_json::from_str(json).unwrap();
+        match value.validate() {
+            Ok(()) => Vec::new(),
+            Err(report) => report_errors(&report)
+                .into_iter()
+                .map(|f| format!("{}: {}", f.path, f.message))
+                .collect(),
+        }
+    }
+
+    #[track_caller]
+    fn conforms<T: DeserializeOwned + Validate<Context = ()>>(json: &str) {
+        assert_eq!(failures::<T>(json), Vec::<String>::new(), "{json}");
+    }
+
+    #[track_caller]
+    fn contradicts<T: DeserializeOwned + Validate<Context = ()>>(json: &str, expected: &str) {
+        let found = failures::<T>(json);
+        assert!(
+            found.len() == 1 && found[0].contains(expected),
+            "{json}: {found:?}"
+        );
+    }
+
+    const MAX: &str = "79228162514264337593543950335";
+
     #[test]
-    fn every_validator_is_reachable_through_current() {
-        use rubo4e::current::{
-            Bilanzierung, Kostenposition, Marktlokation, Messlokation, Rechnung, Vertrag, Zeitraum,
+    fn amounts_at_the_end_of_the_range_are_failures_not_panics() {
+        contradicts::<Rechnung>(
+            &format!(
+                r#"{{"gesamtnetto":{{"wert":"{MAX}"}},"gesamtsteuer":{{"wert":"{MAX}"}},"gesamtbrutto":{{"wert":"1"}}}}"#
+            ),
+            "overflow",
+        );
+        contradicts::<Rechnung>(
+            &format!(
+                r#"{{"gesamtnetto":{{"wert":"{MAX}"}},"gesamtsteuer":{{"wert":"0"}},"gesamtbrutto":{{"wert":"-{MAX}"}}}}"#
+            ),
+            "sum to",
+        );
+        for (menge, betrag) in [("1", format!("-{MAX}")), (MAX, "1".into())] {
+            let json = format!(
+                r#"{{"einzelpreis":{{"wert":"{MAX}","einheit":"EUR"}},"menge":{{"wert":"{menge}"}},"betragKostenposition":{{"wert":"{betrag}"}}}}"#
+            );
+            assert_eq!(failures::<Kostenposition>(&json).len(), 1, "{json}");
+        }
+    }
+
+    /// `Kostenblock.kostenpositionen`: "3.660 kWh, 5,8200 ct/kWh, 213,01 €".
+    fn position(preis: &str, einheit: &str, bezug: &str, betrag: &str) -> String {
+        format!(
+            r#"{{"einzelpreis":{{"wert":"{preis}","einheit":"{einheit}","bezugswert":"{bezug}"}},
+                "menge":{{"wert":"3660","einheit":"KWH"}},
+                "betragKostenposition":{{"wert":"{betrag}","waehrung":"EUR"}}}}"#
+        )
+    }
+
+    #[test]
+    fn the_schemas_own_price_example_conforms() {
+        conforms::<Kostenposition>(&position("5.8200", "CT", "KWH", "213.01"));
+        conforms::<Fremdkostenposition>(&position("5.8200", "CT", "KWH", "213.01"));
+        contradicts::<Kostenposition>(&position("5.8200", "CT", "KWH", "21301.20"), "price");
+        contradicts::<Fremdkostenposition>(&position("5.8200", "CT", "KWH", "21301.20"), "price");
+    }
+
+    #[test]
+    fn the_quantity_is_converted_into_the_reference_unit() {
+        conforms::<Kostenposition>(&position("58.20", "EUR", "MWH", "213.01"));
+        contradicts::<Kostenposition>(&position("58.20", "EUR", "MWH", "213012"), "price");
+    }
+
+    #[test]
+    fn a_product_the_units_leave_open_is_not_checked() {
+        conforms::<Kostenposition>(&position("58.20", "EUR", "KW", "1"));
+        conforms::<Kostenposition>(
+            r#"{"einzelpreis":{"wert":"2"},"menge":{"wert":"2"},"betragKostenposition":{"wert":"1"}}"#,
+        );
+        conforms::<Kostenposition>(
+            r#"{"einzelpreis":{"wert":"2","einheit":"EUR"},"menge":{"wert":"2"},
+                "betragKostenposition":{"wert":"5","waehrung":"CHF"}}"#,
+        );
+    }
+
+    #[test]
+    fn a_price_per_year_times_a_year() {
+        let json = |b: &str| {
+            format!(
+                r#"{{"positionspreis":{{"wert":"55","einheit":"EUR","bezugswert":"JAHR"}},
+                    "positionsmenge":{{"wert":"6","einheit":"MONAT"}},"positionskosten":{{"wert":"{b}"}}}}"#
+            )
         };
+        conforms::<Angebotsposition>(&json("27.50"));
+        contradicts::<Angebotsposition>(&json("330"), "positionskosten");
+    }
 
-        fn is_validator<T>(_: fn(&T, &()) -> Result<(), garde::Error>) {}
+    #[test]
+    fn invoice_positions_are_products_unless_they_are_time_based() {
+        let json = |time: &str| {
+            format!(
+                r#"{{"einzelpreis":{{"wert":"12.60","einheit":"EUR"}},"positionsMenge":{{"wert":"120"}},
+                    {time} "gesamtpreis":{{"wert":"378"}}}}"#
+            )
+        };
+        contradicts::<Rechnungsposition>(&json(""), "gesamtpreis");
+        conforms::<Rechnungsposition>(&json(
+            r#""zeitbezogeneMenge":{"wert":"3","einheit":"MONAT"},"#,
+        ));
+        conforms::<Rechnungsposition>(&json(r#""zeiteinheit":"JAHR","#));
+    }
 
-        is_validator::<Marktlokation>(current::validate_marktlokation);
-        is_validator::<Messlokation>(current::validate_messlokation);
-        is_validator::<Vertrag>(current::validate_vertrag_dates);
-        is_validator::<Bilanzierung>(current::validate_bilanzierung_dates);
-        is_validator::<Rechnung>(current::validate_rechnung_arithmetic);
-        is_validator::<Zeitraum>(current::validate_zeitraum);
-        is_validator::<Kostenposition>(current::validate_kostenposition_arithmetic);
+    #[test]
+    fn totals_are_compared_at_the_precision_they_state() {
+        let json = |b: &str| {
+            format!(
+                r#"{{"gesamtnetto":{{"wert":"10.004"}},"gesamtsteuer":{{"wert":"1.901"}},"gesamtbrutto":{{"wert":"{b}"}}}}"#
+            )
+        };
+        conforms::<Rechnung>(&json("11.91"));
+        conforms::<Rechnung>(&json("11.905"));
+        contradicts::<Rechnung>(&json("11.92"), "gesamtbrutto");
+        contradicts::<Rechnung>(&json("11.910"), "gesamtbrutto");
+    }
+
+    #[test]
+    fn independent_defects_are_all_reported() {
+        let found = failures::<Rechnung>(
+            r#"{"istStorno":true,"gesamtnetto":{"wert":"1"},"gesamtsteuer":{"wert":"1"},
+                "gesamtbrutto":{"wert":"5"},"steuerbetraege":[{"steuerwert":"9"}]}"#,
+        );
+        assert_eq!(found.len(), 3, "{found:?}");
+    }
+
+    #[test]
+    fn currencies_must_agree_only_within_a_sum() {
+        contradicts::<Rechnung>(
+            r#"{"gesamtsteuer":{"wert":"19","waehrung":"EUR"},
+                "steuerbetraege":[{"steuerwert":"19","waehrungscode":"USD"}]}"#,
+            "currency mismatch",
+        );
+        conforms::<Rechnung>(
+            r#"{"gesamtnetto":{"wert":"1","waehrung":"EUR"},"gesamtsteuer":{"wert":"0","waehrung":"EUR"},
+                "gesamtbrutto":{"wert":"1","waehrung":"EUR"},"zuZahlen":{"wert":"1","waehrung":"CHF"}}"#,
+        );
+    }
+
+    #[test]
+    fn cost_sums() {
+        let block = |sum: &str| {
+            format!(
+                r#"{{"summeKostenblock":{{"wert":"{sum}"}},"kostenpositionen":[
+                    {{"betragKostenposition":{{"wert":"1.50"}}}},{{"betragKostenposition":{{"wert":"2.50"}}}}]}}"#
+            )
+        };
+        conforms::<Kostenblock>(&block("4"));
+        contradicts::<Kostenblock>(&block("5"), "summeKostenblock");
+        conforms::<Fremdkostenblock>(&block("4.00"));
+        contradicts::<Fremdkostenblock>(&block("5"), "summeKostenblock");
+
+        let costs = |sum: &str| {
+            format!(
+                r#"{{"summeKosten":{{"wert":"{sum}"}},"kostenbloecke":[{}]}}"#,
+                block("4")
+            )
+        };
+        conforms::<Fremdkosten>(&costs("4"));
+        contradicts::<Fremdkosten>(&costs("3"), "summeKosten");
+        // A part without an amount makes the list incomplete, not wrong.
+        conforms::<Kostenblock>(
+            r#"{"summeKostenblock":{"wert":"9"},"kostenpositionen":[{"betragKostenposition":{"wert":"1"}},{}]}"#,
+        );
+    }
+
+    #[test]
+    fn a_cancellation_names_the_invoice_it_cancels() {
+        contradicts::<Rechnung>(r#"{"istStorno":true}"#, "originalRechnungsnummer");
+        contradicts::<Rechnung>(
+            r#"{"istStorno":true,"originalRechnungsnummer":" "}"#,
+            "originalRechnungsnummer",
+        );
+        conforms::<Rechnung>(r#"{"istStorno":true,"originalRechnungsnummer":"R-1"}"#);
+        conforms::<Rechnung>(r#"{"istStorno":false}"#);
+    }
+
+    #[test]
+    fn inclusive_starts_are_not_after_exclusive_ends() {
+        fn check<T: DeserializeOwned + Validate<Context = ()>>(start: &str, end: &str) {
+            let json = |a: &str, b: &str| {
+                format!(r#"{{"{start}":"{a}T00:00:00Z","{end}":"{b}T00:00:00Z"}}"#)
+            };
+            conforms::<T>(&json("2026-01-01", "2026-02-01"));
+            // Cancelled before it began: empty, but not contradictory.
+            conforms::<T>(&json("2026-01-01", "2026-01-01"));
+            contradicts::<T>(&json("2026-02-01", "2026-01-01"), start);
+        }
+        check::<Vertrag>("vertragsbeginn", "vertragsende");
+        check::<Buendelvertrag>("vertragsbeginn", "vertragsende");
+        check::<Vertragsteil>("vertragsteilbeginn", "vertragsteilende");
+        check::<Kostenposition>("von", "bis");
+        check::<Fremdkostenposition>("von", "bis");
+    }
+
+    #[test]
+    fn a_zeitraum_of_two_instants_is_ordered_by_instant() {
+        // Fifteen minutes, though the end is on the earlier calendar date.
+        conforms::<Zeitraum>(
+            r#"{"startdatum":"2026-01-01","startuhrzeit":"00:30:00+01:00",
+                "enddatum":"2025-12-31","enduhrzeit":"23:45:00Z"}"#,
+        );
+        contradicts::<Zeitraum>(
+            r#"{"startdatum":"2026-01-01","startuhrzeit":"10:00:00Z",
+                "enddatum":"2026-01-01","enduhrzeit":"09:00:00Z"}"#,
+            "start",
+        );
+    }
+
+    #[test]
+    fn price_position_ids_are_unique_within_a_time_slice() {
+        let json = |b: &str| {
+            format!(
+                r#"{{"einheitsPreispositionen":[{{"_id":"a"}}],"relativePreispositionen":[{{"_id":"{b}"}}]}}"#
+            )
+        };
+        conforms::<Tarifpreiszeitscheibe>(&json("b"));
+        contradicts::<Tarifpreiszeitscheibe>(&json("a"), "_id");
+    }
+
+    #[test]
+    fn quality_rules_are_not_conformance_rules() {
+        let reversed = r#"{"bilanzierungsbeginn":"2026-02-01T00:00:00Z","bilanzierungsende":"2026-01-01T00:00:00Z"}"#;
+        conforms::<Bilanzierung>(reversed);
+        assert!(
+            quality::bilanzierung_dates_are_ordered(&serde_json::from_str(reversed).unwrap())
+                .is_err()
+        );
+
+        let invoice = r#"{"gesamtnetto":{"wert":"5"},"gesamtsteuer":{"wert":"2"},"rechnungspositionen":[
+            {"gesamtpreis":{"wert":"4"},"steuerbetrag":{"steuerwert":"1"}}]}"#;
+        conforms::<Rechnung>(invoice);
+        let invoice: Rechnung = serde_json::from_str(invoice).unwrap();
+        assert!(quality::rechnung_netto_matches_positions(&invoice).is_err());
+        assert!(quality::rechnung_steuer_matches_positions(&invoice).is_err());
     }
 }
 
-/// The two BOs the schema marks `required` are constructible without the
-/// `builder` feature, and stamp their metadata like every other type.
-#[cfg(all(feature = "versioned", feature = "validate"))]
-mod required_field_constructor_tests {
-    use garde::Validate as _;
-    use rubo4e::current::{BoTyp, Lastgang, Menge, Mengeneinheit};
-    use rubo4e::Bo4eTyped as _;
+/// A rule rests on the sentence it quotes, so the sentence has to be there.
+/// Quotes are written `*"…"*`.
+#[cfg(feature = "json")]
+#[test]
+fn every_quoted_sentence_is_in_the_schema() {
+    use std::{fs, path::Path};
 
-    #[test]
-    fn lastgang_new_fills_in_everything_else() {
-        let interval = Menge {
-            einheit: Some(Mengeneinheit::Kwh),
-            ..Default::default()
-        };
-        let lg = Lastgang::new(interval.clone());
-
-        assert_eq!(lg.zeit_intervall_laenge, interval);
-        assert_eq!(lg.typ, Some(BoTyp::Lastgang), "`_typ` is stamped");
-        assert!(lg.marktlokation.is_none(), "everything else defaults");
-        assert_eq!(Lastgang::TYP, BoTyp::Lastgang);
-        assert!(lg.validate().is_ok());
+    fn squash(s: &str) -> String {
+        s.split_whitespace().collect::<Vec<_>>().join(" ")
+    }
+    fn descriptions(v: &serde_json::Value, out: &mut String) {
+        match v {
+            serde_json::Value::Object(m) => {
+                if let Some(d) = m.get("description").and_then(|d| d.as_str()) {
+                    out.push_str(&squash(d));
+                    out.push('\n');
+                }
+                m.values().for_each(|v| descriptions(v, out));
+            }
+            serde_json::Value::Array(a) => a.iter().for_each(|v| descriptions(v, out)),
+            _ => {}
+        }
+    }
+    fn walk(dir: &Path, out: &mut String) {
+        for entry in fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                walk(&path, out);
+            } else if path.extension().is_some_and(|e| e == "json") {
+                let text = fs::read_to_string(&path).unwrap();
+                descriptions(&serde_json::from_str(&text).unwrap(), out);
+            }
+        }
     }
 
-    /// `Tarif` has ten required fields; `new` exists so the type is reachable
-    /// without the `builder` feature, not because it reads better than one.
-    #[test]
-    #[cfg(feature = "decimal")]
-    fn tarif_new_takes_every_required_field() {
-        use rubo4e::current::{
-            Energiemix, Kundentyp, Preisgarantie, Registeranzahl, Sparte, Tarif,
-            Tarifberechnungsparameter, Tarifmerkmal, Tariftyp, Vertragskonditionen,
-        };
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut schema = String::new();
+    walk(&root.join("generator/schemas"), &mut schema);
 
-        let t = Tarif::new(
-            Tarifberechnungsparameter::default(),
-            vec![Energiemix::default()],
-            vec![Kundentyp::Gewerbe],
-            Preisgarantie::default(),
-            Registeranzahl::Eintarif,
-            Sparte::Strom,
-            vec![Tarifmerkmal::Vorkasse],
-            Tariftyp::Grundversorgung,
-            Vertragskonditionen::default(),
-            "https://example.invalid/tarif".to_owned(),
-        );
-
-        assert_eq!(t.sparte, Sparte::Strom);
-        assert_eq!(t.typ, Some(BoTyp::Tarif), "`_typ` is stamped");
-        assert_eq!(
-            t.version.as_deref(),
-            Some(Tarif::SCHEMA_VERSION),
-            "`_version` is stamped, and agrees with the constant"
-        );
-        assert!(t.bezeichnung.is_none(), "everything else defaults");
+    for file in ["src/validation/mod.rs", "site/content/docs/validation.md"] {
+        let text = fs::read_to_string(root.join(file)).unwrap();
+        let text: Vec<&str> = text
+            .lines()
+            .map(|l| l.trim().trim_start_matches("///").trim_start_matches('>'))
+            .collect();
+        let text = squash(&text.join(" "));
+        let quotes: Vec<&str> = text
+            .split("*\"")
+            .skip(1)
+            .filter_map(|rest| rest.split_once("\"*").map(|(q, _)| q))
+            .collect();
+        assert!(!quotes.is_empty(), "{file} quotes nothing");
+        for quote in quotes {
+            assert!(
+                schema.contains(quote),
+                "{file} quotes {quote:?}, which the schema does not say"
+            );
+        }
     }
 }

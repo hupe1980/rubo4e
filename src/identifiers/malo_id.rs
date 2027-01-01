@@ -1,98 +1,71 @@
-use super::checksum::{compute_numeric_id_from_base, validate_numeric_id};
+use super::checksum::{numeric_from_base, numeric_id};
 use crate::error::IdentifierError;
 
-/// Length of a Marktlokations-ID, including the check digit.
-const LEN: usize = 11;
-
-/// Minimum value of the first digit (Vergabestelle) — `0` is not assigned (§3.2).
-const MIN_FIRST_DIGIT: u8 = 1;
-
-/// Marktlokations-ID (MaLo-ID) — identifies a *Marktlokation* or *Tranche*.
-///
-/// Defined by BDEW "Identifikatoren in der Marktkommunikation" v1.2
-/// (7 February 2025), §3, and by BNetzA-Festlegung BK6-16-200 / BK7-16-142.
-/// In use across electricity and gas since 1 February 2018.
-///
-/// ## Format (§3.2)
-///
-/// | Position | Content | Character set |
-/// |----------|---------|---------------|
-/// | 1 | Vergabestelle — `1`–`3` = DVGW, `4`–`9` = BDEW | `[1-9]` |
-/// | 2–10 | Automatically assigned body | `[0-9]` |
-/// | 11 | Check digit (§8.1) | `[0-9]` |
-///
-/// The Vergabestelle digit says **nothing** about the commodity: a MaLo-ID issued
-/// by either office can be assigned to an electricity Marktlokation, a gas
-/// Marktlokation, or a Tranche.
-///
-/// ## Check digit (§8.1 — Lok- und Waggon-Kennzeichnungsverfahren)
-///
-/// Sum the digits at odd positions, add twice the sum of the digits at even
-/// positions, and take the difference to the next multiple of 10. The BDEW
-/// document's own worked example:
-///
-/// ```text
-/// MaLo-ID base:  4 1 3 7 3 5 5 9 2 4
-/// a) odd:        4 + 3 + 3 + 5 + 2       = 17
-/// b) even:      (1 + 7 + 5 + 9 + 4) * 2  = 52
-/// c) sum:        17 + 52                 = 69
-/// d) check:      70 - 69                 = 1
-/// → 41373559241
-/// ```
-///
-/// This is the same procedure that validates BDEW- and DVGW-Codenummern; see
-/// [`MarktpartnerId`](super::MarktpartnerId).
-///
-/// ## What the check digit does and does not catch
-///
-/// It catches every adjacent transposition of two distinct digits, and every
-/// single-digit typo **except** one class: changing a digit by exactly 5 at an
-/// even position, because that position carries weight 2 and `2 · 5 ≡ 0 (mod 10)`.
-/// For example `41373559241` and `46373559241` share a check digit.
-///
-/// That blind spot is inherent to the BDEW specification, not to this
-/// implementation. Treat the check digit as a typo guard, not as authentication —
-/// only the issuing office can confirm that an ID was actually assigned.
-///
-/// # Examples
-/// ```
-/// use rubo4e::identifiers::MaloId;
-///
-/// // The worked example from the BDEW specification.
-/// let id = MaloId::new("41373559241").unwrap();
-/// assert_eq!(id.as_ref(), "41373559241");
-///
-/// // The check digit is derived, so it never has to be typed by hand.
-/// assert_eq!(MaloId::from_base("4137355924").unwrap(), id);
-/// assert_eq!(MaloId::check_digit("4137355924").unwrap(), 1);
-///
-/// // A wrong check digit is rejected.
-/// assert!(MaloId::new("41373559242").is_err());
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "validate", derive(garde::Validate))]
-#[cfg_attr(feature = "validate", garde(allow_unvalidated))]
-#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(schema_with = "crate::schema_helpers::malo_id_schema")
-)]
-#[cfg_attr(
-    feature = "schemars",
-    schemars(description = crate::identifiers::schema::MALO_ID.description)
-)]
-#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
-#[cfg_attr(feature = "utoipa", schema(
-    value_type = String,
-    pattern = r"^[1-9][0-9]{10}$",
-    example = "41373559241",
-    description = crate::identifiers::schema::MALO_ID.description
-))]
-pub struct MaloId(#[cfg_attr(feature = "validate", garde(custom(check_malo_id)))] Box<str>);
-
-#[cfg(feature = "validate")]
-fn check_malo_id(value: &str, _: &()) -> Result<(), garde::Error> {
-    validate_numeric_id(value, LEN, MIN_FIRST_DIGIT).map_err(garde::Error::from)
+identifier! {
+    /// Marktlokations-ID (MaLo-ID) — identifies a *Marktlokation* or *Tranche*.
+    ///
+    /// Defined by BDEW "Identifikatoren in der Marktkommunikation" v1.2
+    /// (7 February 2025), §3, and by BNetzA-Festlegung BK6-16-200 / BK7-16-142.
+    /// In use across electricity and gas since 1 February 2018.
+    ///
+    /// ## Format (§3.2)
+    ///
+    /// | Position | Content | Character set |
+    /// |----------|---------|---------------|
+    /// | 1 | Vergabestelle — `1`–`3` = DVGW, `4`–`9` = BDEW | `[1-9]` |
+    /// | 2–10 | Automatically assigned body | `[0-9]` |
+    /// | 11 | Check digit (§8.1) | `[0-9]` |
+    ///
+    /// The Vergabestelle digit says **nothing** about the commodity: a MaLo-ID issued
+    /// by either office can be assigned to an electricity Marktlokation, a gas
+    /// Marktlokation, or a Tranche.
+    ///
+    /// ## Check digit (§8.1 — Lok- und Waggon-Kennzeichnungsverfahren)
+    ///
+    /// Sum the digits at odd positions, add twice the sum of the digits at even
+    /// positions, and take the difference to the next multiple of 10. The BDEW
+    /// document's own worked example:
+    ///
+    /// ```text
+    /// MaLo-ID base:  4 1 3 7 3 5 5 9 2 4
+    /// a) odd:        4 + 3 + 3 + 5 + 2       = 17
+    /// b) even:      (1 + 7 + 5 + 9 + 4) * 2  = 52
+    /// c) sum:        17 + 52                 = 69
+    /// d) check:      70 - 69                 = 1
+    /// → 41373559241
+    /// ```
+    ///
+    /// This is the same procedure that validates BDEW- and DVGW-Codenummern; see
+    /// [`MarktpartnerId`](super::MarktpartnerId).
+    ///
+    /// ## What the check digit does and does not catch
+    ///
+    /// It catches every adjacent transposition of two distinct digits, and every
+    /// single-digit typo **except** one class: changing a digit by exactly 5 at an
+    /// even position, because that position carries weight 2 and `2 · 5 ≡ 0 (mod 10)`.
+    /// For example `41373559241` and `46373559241` share a check digit.
+    ///
+    /// That blind spot is inherent to the BDEW specification, not to this
+    /// implementation. Treat the check digit as a typo guard, not as authentication —
+    /// only the issuing office can confirm that an ID was actually assigned.
+    ///
+    /// # Examples
+    /// ```
+    /// use rubo4e::identifiers::MaloId;
+    ///
+    /// // The worked example from the BDEW specification.
+    /// let id = MaloId::new("41373559241").unwrap();
+    /// assert_eq!(id.as_ref(), "41373559241");
+    ///
+    /// // The check digit is derived, so it never has to be typed by hand.
+    /// assert_eq!(MaloId::from_base("4137355924").unwrap(), id);
+    ///
+    /// // A wrong check digit is rejected.
+    /// assert!(MaloId::new("41373559242").is_err());
+    /// ```
+    MaloId(11),
+    schema = MALO_ID,
+    expecting = "an 11-digit Marktlokations-ID with a BDEW check digit",
 }
 
 /// Issuing office (Vergabestelle) encoded in the first digit of a MaLo-ID.
@@ -114,59 +87,39 @@ impl std::fmt::Display for MaloVergabestelle {
 }
 
 impl MaloId {
-    /// Creates a new `MaloId`, validating the format and the §8.1 check digit.
+    /// Reads a Marktlokations-ID and verifies its check digit.
     ///
     /// # Errors
-    /// - [`IdentifierError::InvalidLength`] if `s` is not exactly 11 characters.
-    /// - [`IdentifierError::InvalidCharacter`] if any character is not a decimal digit.
+    /// - [`IdentifierError::InvalidLength`] if `s` is not 11 characters long.
+    /// - [`IdentifierError::InvalidCharacter`] if a character is not a digit.
     /// - [`IdentifierError::InvalidFormat`] if the first digit is `0`.
-    /// - [`IdentifierError::InvalidChecksum`] if the 11th digit does not match.
-    #[must_use = "the validated identifier is returned; ignoring it discards the result"]
+    /// - [`IdentifierError::InvalidChecksum`] if the check digit does not match.
     pub fn new(s: &str) -> Result<Self, IdentifierError> {
-        validate_numeric_id(s, LEN, MIN_FIRST_DIGIT)?;
-        Ok(Self(Box::from(s)))
+        Self(numeric_id(s)?).assigned()
     }
 
-    /// Builds a `MaloId` from its 10-digit base by computing and appending the
-    /// §8.1 check digit.
+    /// Builds the ID from its first 10 digits by appending the check digit.
     ///
-    /// # Errors
-    /// - [`IdentifierError::InvalidLength`] if `base` is not exactly 10 characters.
-    /// - [`IdentifierError::InvalidCharacter`] if any character is not a decimal digit.
-    /// - [`IdentifierError::InvalidFormat`] if the first digit is `0`.
-    ///
-    /// # Examples
     /// ```
     /// use rubo4e::identifiers::MaloId;
     ///
-    /// assert_eq!(MaloId::from_base("4137355924").unwrap().as_ref(), "41373559241");
+    /// assert_eq!(MaloId::from_base("4137355924").unwrap(), "41373559241");
     /// ```
+    ///
+    /// # Errors
+    /// As [`new`](Self::new), for 10 digits and without the checksum.
     pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
-        let full = compute_numeric_id_from_base(base, LEN, MIN_FIRST_DIGIT)?;
-        Ok(Self(full.into_boxed_str()))
+        Self(numeric_from_base(base)?).assigned()
     }
 
-    /// Computes the §8.1 check digit (`0`–`9`) for a 10-digit base without
-    /// constructing a `MaloId`.
-    ///
-    /// # Errors
-    /// Same as [`from_base`](Self::from_base).
-    ///
-    /// # Examples
-    /// ```
-    /// use rubo4e::identifiers::MaloId;
-    ///
-    /// assert_eq!(MaloId::check_digit("4137355924").unwrap(), 1);
-    /// ```
-    pub fn check_digit(base: &str) -> Result<u8, IdentifierError> {
-        let full = compute_numeric_id_from_base(base, LEN, MIN_FIRST_DIGIT)?;
-        Ok(full.as_bytes()[LEN - 1] - b'0')
-    }
-
-    /// Returns the 10-digit base (everything except the check digit).
-    #[must_use]
-    pub fn base(&self) -> &str {
-        &self.0[..LEN - 1]
+    /// §3.2: no office issues IDs beginning with `0`.
+    fn assigned(self) -> Result<Self, IdentifierError> {
+        if self.starts_with('0') {
+            return Err(IdentifierError::InvalidFormat {
+                description: "the first digit (Vergabestelle) must be 1-9".into(),
+            });
+        }
+        Ok(self)
     }
 
     /// Returns the issuing office encoded in the first digit (§3.2).
@@ -180,17 +133,13 @@ impl MaloId {
     /// ```
     #[must_use]
     pub fn vergabestelle(&self) -> MaloVergabestelle {
-        // Validated at construction: the first byte is a digit in 1..=9.
-        match self.0.as_bytes()[0] {
-            b'1'..=b'3' => MaloVergabestelle::Dvgw,
-            _ => MaloVergabestelle::Bdew,
+        if self.as_str() < "4" {
+            MaloVergabestelle::Dvgw
+        } else {
+            MaloVergabestelle::Bdew
         }
     }
 }
-
-impl_identifier_traits!(MaloId, "an 11-digit Marktlokations-ID (BDEW check digit)");
-
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
 mod tests {
@@ -218,7 +167,6 @@ mod tests {
                 .unwrap_or_else(|e| panic!("{full} must be a valid MaLo-ID, got: {e}"));
             assert_eq!(id.as_ref(), full);
             assert_eq!(MaloId::from_base(base).unwrap(), id);
-            assert_eq!(id.base(), base);
         }
     }
 
@@ -372,7 +320,7 @@ mod tests {
         assert_eq!(id.to_string().parse::<MaloId>().unwrap(), id);
         assert_eq!(MaloId::try_from("41373559241").unwrap(), id);
         assert_eq!(MaloId::try_from(String::from("41373559241")).unwrap(), id);
-        assert_eq!(String::from(id.clone()), "41373559241");
+        assert_eq!(String::from(id), "41373559241");
         assert_eq!(&*id, "41373559241");
     }
 
