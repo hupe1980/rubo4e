@@ -12,7 +12,7 @@ anyhow     = "1"
 
 [package]
 name        = "rubo4e"
-version     = "0.17.0"
+version     = "0.18.0"
 edition     = "2021"
 rust-version = "1.88"
 description = "BO4E (Business Objects for Energy) for Rust: the German energy-market data model, identifiers with verified check digits, wire-compatible JSON"

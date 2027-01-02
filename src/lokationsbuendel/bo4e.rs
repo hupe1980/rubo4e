@@ -502,7 +502,10 @@ pub trait LokationsbuendelExt {
     ///
     /// Where the structure code is missing or unpublished, the object-level
     /// checks that do not need it (a malformed code, a code filed under the wrong
-    /// type) still run, so a report is never empty of everything it could say.
+    /// type) still run.
+    ///
+    /// An object whose code is unusable is reported once: not again as a missing
+    /// object, unless more are missing than it could stand for.
     fn audit_buendel(&self) -> Buendelaudit;
 }
 
@@ -550,14 +553,28 @@ impl LokationsbuendelExt for Lokationszuordnung {
 
         // ── The objects, list by list ────────────────────────────────────────
         //
-        // `counts` accumulates only codes that survived every per-object check,
-        // so a malformed code is reported once rather than again as a shortfall.
+        // `counts` holds the codes that passed every check. `unresolved` names the
+        // object type of each object that did not: it may be the very one that a
+        // count is short of.
         let mut counts: Vec<(&'static str, u32)> = Vec::new();
+        let mut unresolved: Vec<Objekttyp> = Vec::new();
 
         macro_rules! walk {
             ($items:expr, $typ:expr) => {
                 for (index, item) in $items.enumerate() {
-                    audit_objekt(item, $typ, index, struktur, &mut counts, &mut befunde);
+                    match audit_objekt(item, $typ, index, struktur) {
+                        Ok(code) => match counts.iter_mut().find(|(c, _)| *c == code) {
+                            Some((_, n)) => *n += 1,
+                            None => counts.push((code, 1)),
+                        },
+                        Err(befund) => {
+                            unresolved.push(match &befund {
+                                Befund::ObjekttypWiderspruch { erwartet, .. } => *erwartet,
+                                _ => $typ,
+                            });
+                            befunde.push(befund);
+                        }
+                    }
                 }
             };
         }
@@ -575,9 +592,20 @@ impl LokationsbuendelExt for Lokationszuordnung {
                     .find(|(c, _)| *c == code)
                     .map_or(0, |(_, n)| *n)
             };
+            // More objects missing than could not be read: a shortfall for certain.
+            let is_short = |typ: Objekttyp| {
+                let missing: u32 = s
+                    .objekte
+                    .iter()
+                    .filter(|row| row.rolle().objekttyp == typ)
+                    .map(|row| row.min.saturating_sub(count_of(row.code)))
+                    .sum();
+                missing as usize > unresolved.iter().filter(|t| **t == typ).count()
+            };
             for row in s.objekte {
                 let found = count_of(row.code);
-                if !row.permits(found) {
+                let too_few = found < row.min;
+                if !row.permits(found) && (!too_few || is_short(row.rolle().objekttyp)) {
                     befunde.push(Befund::AnzahlVerletzt {
                         code: row.code.to_owned(),
                         objekttyp: row.rolle().objekttyp,
@@ -588,7 +616,10 @@ impl LokationsbuendelExt for Lokationszuordnung {
             }
             for &(a, b) in s.gleiche_anzahl {
                 let gefunden = [count_of(a), count_of(b)];
-                if gefunden[0] != gefunden[1] {
+                let unclear = s.objekte.iter().any(|row| {
+                    (row.code == a || row.code == b) && unresolved.contains(&row.rolle().objekttyp)
+                });
+                if gefunden[0] != gefunden[1] && !unclear {
                     befunde.push(Befund::AnzahlUngleich {
                         codes: [a, b],
                         gefunden,
@@ -601,57 +632,46 @@ impl LokationsbuendelExt for Lokationszuordnung {
     }
 }
 
-/// Checks one object, recording its code for the cardinality pass if it passes.
+/// The object's code, if it is one the structure has for this type of object.
 fn audit_objekt<T: LokationsbuendelObjekt>(
     item: &T,
     objekttyp: Objekttyp,
     index: usize,
     struktur: Option<&'static Lokationsbuendelstruktur>,
-    counts: &mut Vec<(&'static str, u32)>,
-    befunde: &mut Vec<Befund>,
-) {
+) -> Result<&'static str, Befund> {
     let Some(raw) = item.lokationsbuendel_objektcode_raw() else {
-        befunde.push(Befund::ObjektcodeFehlt { objekttyp, index });
-        return;
+        return Err(Befund::ObjektcodeFehlt { objekttyp, index });
     };
+    let code = || raw.to_owned();
     if let Err(fehler) = LokationsbuendelObjektcode::new(raw) {
-        befunde.push(Befund::ObjektcodeUngueltig {
+        return Err(Befund::ObjektcodeUngueltig {
             objekttyp,
             index,
-            code: raw.to_owned(),
+            code: code(),
             fehler,
         });
-        return;
     }
     let Some(rolle) = Objektrolle::from_wire(raw) else {
-        befunde.push(Befund::ObjektcodeUnbekannt {
+        return Err(Befund::ObjektcodeUnbekannt {
             objekttyp,
             index,
-            code: raw.to_owned(),
+            code: code(),
         });
-        return;
     };
     if rolle.objekttyp != objekttyp {
-        befunde.push(Befund::ObjekttypWiderspruch {
+        return Err(Befund::ObjekttypWiderspruch {
             gefunden: objekttyp,
             index,
             erwartet: rolle.objekttyp,
-            code: raw.to_owned(),
+            code: code(),
         });
-        return;
     }
-    if let Some(s) = struktur {
-        if s.objekt(raw).is_none() {
-            befunde.push(Befund::ObjektcodeNichtInStruktur {
-                objekttyp,
-                index,
-                code: raw.to_owned(),
-            });
-            return;
-        }
+    if struktur.is_some_and(|s| s.objekt(raw).is_none()) {
+        return Err(Befund::ObjektcodeNichtInStruktur {
+            objekttyp,
+            index,
+            code: code(),
+        });
     }
-    match counts.iter_mut().find(|(c, _)| *c == rolle.code) {
-        Some((_, n)) => *n += 1,
-        None => counts.push((rolle.code, 1)),
-    }
+    Ok(rolle.code)
 }

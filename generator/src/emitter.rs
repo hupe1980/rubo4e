@@ -157,12 +157,12 @@ impl crate::json::Bo4eJsonExt for AnyBo {{}}
 
 /// A type this schema does not define is reported as `_typ`.
 impl crate::Bo4eStrict for AnyBo {{
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {{
+    fn collect_unknown_enums(&self, path: &crate::strict::Path<'_>, out: &mut Vec<crate::strict::UnknownEnumValue>) {{
         match self {{
             {strict}
             #[cfg(feature = "json")]
             AnyBo::Unknown {{ typ, .. }} => out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"), typ,
+                &path.field("_typ"), typ,
             )),
         }}
     }}
@@ -190,10 +190,10 @@ impl garde::Validate for AnyBo {{
 /// reported as `_typ` instead of passing as clean.
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for AnyBo {{
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {{
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {{
         match self {{
             {extensions}
-            AnyBo::Unknown {{ .. }} => out.push(crate::strict::field_path(path, "_typ")),
+            AnyBo::Unknown {{ .. }} => out.push(path.field("_typ").to_string()),
         }}
     }}
 }}
@@ -673,9 +673,9 @@ fn emit_strict_struct_impl(s: &mut String, name: &str, fields: &[Field]) {
     if stmts.is_empty() {
         // No enum/BO/COM fields to descend into — `path`/`out` would be unused.
         s.push_str("    #[allow(unused_variables)]\n");
-        s.push_str("    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {}\n");
+        s.push_str("    fn collect_unknown_enums(&self, path: &crate::strict::Path<'_>, out: &mut Vec<crate::strict::UnknownEnumValue>) {}\n");
     } else {
-        s.push_str("    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {\n");
+        s.push_str("    fn collect_unknown_enums(&self, path: &crate::strict::Path<'_>, out: &mut Vec<crate::strict::UnknownEnumValue>) {\n");
         for stmt in &stmts {
             s.push_str("        ");
             s.push_str(stmt);
@@ -693,7 +693,7 @@ fn strict_field_stmt(field: &Field) -> Option<String> {
     if field.name == "_typ" {
         return Some(
             "if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) { \
-             out.push(crate::strict::UnknownEnumValue::new(&crate::strict::field_path(path, \"_typ\"), typ.as_wire())); }"
+             out.push(crate::strict::UnknownEnumValue::new(&path.field(\"_typ\"), typ.as_wire())); }"
                 .to_owned(),
         );
     }
@@ -718,9 +718,9 @@ fn strict_field_stmt(field: &Field) -> Option<String> {
                 "item"
             };
             let loop_body = format!(
-                "let child = crate::strict::field_path(path, \"{json}\"); \
+                "let child = path.field(\"{json}\"); \
                  for (i, item) in items.iter().enumerate() {{ \
-                 crate::Bo4eStrict::collect_unknown_enums({elem}, &crate::strict::index_path(&child, i), out); }}"
+                 crate::Bo4eStrict::collect_unknown_enums({elem}, &child.index(i), out); }}"
             );
             Some(format!(
                 "if let Some(items) = &self.{rust} {{ {loop_body} }}"
@@ -731,7 +731,7 @@ fn strict_field_stmt(field: &Field) -> Option<String> {
             // `v` from `if let Some(v) = &self.f` is `&Inner`; a BO is `&Box<T>`.
             let expr = if is_bo { "&**v" } else { "v" };
             Some(format!(
-                    "if let Some(v) = &self.{rust} {{ crate::Bo4eStrict::collect_unknown_enums({expr}, &crate::strict::field_path(path, \"{json}\"), out); }}"
+                    "if let Some(v) = &self.{rust} {{ crate::Bo4eStrict::collect_unknown_enums({expr}, &path.field(\"{json}\"), out); }}"
                 ))
         }
         _ => None,
@@ -753,9 +753,9 @@ fn emit_extensions_struct_impl(s: &mut String, name: &str, fields: &[Field]) {
 
     s.push_str("#[cfg(feature = \"json\")]\n");
     s.push_str(&format!("impl crate::json::Bo4eExtensions for {name} {{\n"));
-    s.push_str("    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {\n");
+    s.push_str("    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {\n");
     s.push_str("        for key in self._additional.keys() {\n");
-    s.push_str("            out.push(crate::strict::extension_path(path, key));\n");
+    s.push_str("            out.push(path.extension(key));\n");
     s.push_str("        }\n");
     for stmt in &stmts {
         s.push_str("        ");
@@ -785,9 +785,9 @@ fn extensions_field_stmt(field: &Field) -> Option<String> {
                 "item"
             };
             let loop_body = format!(
-                "let child = crate::strict::field_path(path, \"{json}\"); \
+                "let child = path.field(\"{json}\"); \
                  for (i, item) in items.iter().enumerate() {{ \
-                 crate::json::Bo4eExtensions::collect_extension_paths({elem}, &crate::strict::index_path(&child, i), out); }}"
+                 crate::json::Bo4eExtensions::collect_extension_paths({elem}, &child.index(i), out); }}"
             );
             Some(format!(
                 "if let Some(items) = &self.{rust} {{ {loop_body} }}"
@@ -797,7 +797,7 @@ fn extensions_field_stmt(field: &Field) -> Option<String> {
             let is_bo = matches!(other, FieldType::Bo(_));
             let expr = if is_bo { "&**v" } else { "v" };
             Some(format!(
-                    "if let Some(v) = &self.{rust} {{ crate::json::Bo4eExtensions::collect_extension_paths({expr}, &crate::strict::field_path(path, \"{json}\"), out); }}"
+                    "if let Some(v) = &self.{rust} {{ crate::json::Bo4eExtensions::collect_extension_paths({expr}, &path.field(\"{json}\"), out); }}"
                 ))
         }
         _ => None,
@@ -1059,14 +1059,13 @@ fn emit_field(s: &mut String, field: &Field, meta: &Metadata<'_>, names: &Discri
     // builds route through `crate::decimal_serde` — whose return type flips with
     // the feature, which is why the attribute is one string here rather than two
     // cfg-split ones.  `deserialize_with`, not `with`: schemars resolves a
-    // `serde(with)` path as a *type*, and this is a function.  Serialization
-    // needs no adapter (`rust_decimal` already writes the BO4E string form, and
-    // serde already writes a `String` as one).
+    // `serde(with)` path as a *type*, and this is a function.  `serialize_with`
+    // because another crate in the build can make `rust_decimal` write numbers.
     if is_decimal_scalar(&field.field_type) {
         // `deserialize_with` makes a missing field an error unless `default` is
         // also given, even for an `Option`.
         s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
-        s.push_str("    #[cfg_attr(feature = \"serde\", serde(deserialize_with = \"crate::decimal_serde::deserialize\"))]\n");
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(serialize_with = \"crate::decimal_serde::serialize\", deserialize_with = \"crate::decimal_serde::deserialize\"))]\n");
     }
 
     if matches!(&field.field_type, FieldType::JsonValue) {
@@ -1202,7 +1201,7 @@ fn emit_fallback_attrs(s: &mut String, field: &Field, fallback_schema_fn: Option
     // `emit_field` for why one attribute serves both builds.
     if is_decimal_scalar(&field.field_type) {
         s.push_str("    #[cfg_attr(feature = \"serde\", serde(default))]\n");
-        s.push_str("    #[cfg_attr(feature = \"serde\", serde(deserialize_with = \"crate::decimal_serde::deserialize\"))]\n");
+        s.push_str("    #[cfg_attr(feature = \"serde\", serde(serialize_with = \"crate::decimal_serde::serialize\", deserialize_with = \"crate::decimal_serde::deserialize\"))]\n");
     }
     // Retain the JSON Schema format annotation on the fallback field so that schemars
     // produces the correct `"format"` annotation even when the native type is absent.
@@ -1317,7 +1316,16 @@ fn cross_field_validators(name: &str) -> &'static [(&'static str, Option<&'stati
         "Zeitraum" => &[("validate_zeitraum", None)],
         "Vertrag" => &[("validate_vertrag_dates", TIME)],
         "Buendelvertrag" => &[("validate_buendelvertrag_dates", TIME)],
-        "Vertragsteil" => &[("validate_vertragsteil_dates", TIME)],
+        "Vertragsteil" => &[
+            ("validate_vertragsteil_dates", TIME),
+            ("validate_vertragsteil_mengen", DECIMAL),
+        ],
+        "Angebotsvariante" => &[
+            ("validate_angebotsvariante_kosten", DECIMAL),
+            ("validate_angebotsvariante_menge", DECIMAL),
+        ],
+        "Preisstaffel" => &[("validate_preisstaffel_grenzen", DECIMAL)],
+        "RelativePreisposition" => &[("validate_relative_preisposition_referenz", None)],
         "Rechnung" => &[
             ("validate_rechnung_storno", None),
             ("validate_rechnung_brutto", DECIMAL),

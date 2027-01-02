@@ -9,7 +9,7 @@
 //!   [`Mengeneinheit::conversion_factor`] turns that into a factor between any
 //!   two compatible units.
 //! - [`Mengeneinheit::is_extensive`] separates the units that may be summed over
-//!   a period (energy, volume, count) from the ones that may not (power,
+//!   a period (energy, volume, count, time) from the ones that may not (power,
 //!   frequency, percentage).
 //! - [`Mengeneinheit::energy_unit`] pairs a power unit with the energy unit an
 //!   integration over time lands in — `KW` × hours → `KWH`.
@@ -112,12 +112,12 @@ impl Dimension {
 
     /// Whether a quantity in this dimension may be **summed over a period**.
     ///
-    /// `true` for energy, reactive energy, volume and count: adding two of them
+    /// `true` for energy, reactive energy, volume, count and time: adding two of them
     /// gives the total over the union of their intervals. `false` for power,
     /// frequency, percentage and the rest: those are instantaneous or
-    /// normalising, and adding them produces a number with no meaning. Integrate
-    /// a power series instead — see
-    /// [`integrate`](crate::timeseries::Bo4eTimeSeries::total).
+    /// normalising, and adding them produces a number with no meaning. A power
+    /// series is integrated instead; see
+    /// [`total`](crate::timeseries::Bo4eTimeSeries::total).
     #[must_use]
     pub const fn is_extensive(self) -> bool {
         matches!(

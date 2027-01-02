@@ -37,7 +37,7 @@ What `total` does depends on the unit, so you never choose:
 
 | Values in | Total |
 |---|---|
-| an energy, a volume, a count (`KWH`, `KUBIKMETER`, `STUECK`) | their sum |
+| an energy, a volume, a count, a time (`KWH`, `KUBIKMETER`, `STUECK`, `STUNDE`) | their sum |
 | a power (`KW`, `MW`, `KVAR`) | each value times its interval, in the matching energy unit |
 | anything else (`PROZENT`, `HZ`) | `TotalError::UnitWithoutTotal` |
 
@@ -47,6 +47,7 @@ from the first entry to the last, so pass the period when you know it.
 | `TotalError` | |
 |---|---|
 | `Empty`, `NoUnit` | nothing to add, or no unit to add it in |
+| `EmptyPeriod` | the period does not end after it starts |
 | `PeakValues` | `messart` is `MAXIMALWERT`: peaks do not add up |
 | `Unplaced { index, reason }` | an entry without a usable `zeitraum` |
 | `Unusable { index, range }` | no number, or a status such as `FEHLT` |
@@ -97,11 +98,12 @@ use rubo4e::current::Zeitraum;
 use time::macros::datetime;
 
 let start = datetime!(2026-01-01 00:00 +01:00);
-let slot = Zeitraum::from_instants(start, start + time::Duration::minutes(15));
+let slot_end = start + time::Duration::minutes(15);
+let slot = Zeitraum::from_instants(start, slot_end);
 
 assert_eq!(slot.startuhrzeit.as_deref(), Some("00:00:00+01:00"));
-assert!(slot.contains_instant(start));                                    // inclusive
-assert!(!slot.contains_instant(start + time::Duration::minutes(15)));     // exclusive
+assert_eq!(slot.contains_instant(start), Some(true));                     // inclusive
+assert_eq!(slot.contains_instant(slot_end), Some(false));                 // exclusive
 assert_eq!(slot.instant_duration(), Some(Ok(time::Duration::minutes(15))));
 ```
 
@@ -129,9 +131,9 @@ Because the offset travels with each boundary, slots written in different offset
 land on one timeline: `01:30+02:00` and `00:30+01:00` are the same instant, and
 the audit below reports them as an overlap rather than as two adjacent slots.
 
-`contains_instant()` treats an **absent** bound as unbounded on that side and a
-**malformed** one as `false`. Use `as_instant_range()` when a malformed value has
-to stay distinguishable from an out-of-range one.
+`contains_instant()` reads an absent bound as open on that side. It answers `None`
+when the `Zeitraum` does not say: no bound is an instant, or one is incomplete or
+unreadable. `as_instant_range()` has the reason.
 
 ## Auditing a series
 
@@ -258,8 +260,9 @@ assert_eq!(energy.einheit, Some(Mengeneinheit::Kwh));
 ## One reading
 
 `intervals()` walks a `Lastgang` or a `Zeitreihe` as `IntervalReading`s, each with its
-`range`, `wert`, `einheit` and `status`. An `Energiemenge` is one reading:
-`energiemenge.interval()`. `reading.quantity()` is what it adds to a total.
+`range`, `wert`, `einheit`, `status` and `messart`. An `Energiemenge` is one reading:
+`energiemenge.interval()`. `reading.quantity()` is what it adds to a total, so it is
+`None` for a peak.
 
 ```rust
 for reading in lastgang.intervals() {
@@ -283,7 +286,8 @@ let zeitreihe = Zeitreihe::from_intervals(readings)?;
 ```
 
 Readings in MWh and kWh are brought to the unit of the first one. Readings that do
-not belong together, in kWh and m³ or from two registers, are a `SeriesError`.
+not belong together are a `SeriesError`: kWh and m³, two registers, or peaks among
+means. So is an interval that does not end after it starts.
 `Lastgang::from_intervals` takes the `zeitIntervallLaenge` first, because it cannot
 be told from readings that may have gaps.
 
@@ -309,6 +313,7 @@ zaehlwerk.consumption_between(&from, &to)?;    // two readings of your choice
 | `ExceedsRegister` | more digits than the register has, or a negative state |
 | `Contradiction` | two different states at one instant |
 | `Unit`, `Overflow` | a unit that does not fit, or a result out of range |
+| `UnitWithoutConsumption` | a unit such as `KW`: the difference of two states is not a consumption |
 
 A six-digit register going from `999998` to `12` may have run over, or someone may
 have misread it. rubo4e counts it as an overflow only if the reading is marked

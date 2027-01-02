@@ -140,7 +140,10 @@ pub struct Zaehler {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub zaehlerkonstante: Option<rust_decimal::Decimal>,
@@ -151,7 +154,10 @@ pub struct Zaehler {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub zaehlerkonstante: Option<String>,
@@ -280,142 +286,94 @@ impl std::fmt::Display for Zaehler {
     }
 }
 impl crate::Bo4eStrict for Zaehler {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.befestigungsart {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "befestigungsart"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("befestigungsart"), out);
         }
         if let Some(items) = &self.geraete {
-            let child = crate::strict::field_path(path, "geraete");
+            let child = path.field("geraete");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    &**item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(&**item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.registeranzahl {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "registeranzahl"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("registeranzahl"), out);
         }
         if let Some(v) = &self.sparte {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "sparte"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("sparte"), out);
         }
         if let Some(v) = &self.zaehlerauspraegung {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zaehlerauspraegung"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zaehlerauspraegung"), out);
         }
         if let Some(v) = &self.zaehlergroesse {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zaehlergroesse"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zaehlergroesse"), out);
         }
         if let Some(v) = &self.zaehlerhersteller {
-            crate::Bo4eStrict::collect_unknown_enums(
-                &**v,
-                &crate::strict::field_path(path, "zaehlerhersteller"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(&**v, &path.field("zaehlerhersteller"), out);
         }
         if let Some(v) = &self.zaehlertyp {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zaehlertyp"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zaehlertyp"), out);
         }
         if let Some(v) = &self.zaehlertyp_spezifikation {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "zaehlertypSpezifikation"),
+                &path.field("zaehlertypSpezifikation"),
                 out,
             );
         }
         if let Some(items) = &self.zaehlwerke {
-            let child = crate::strict::field_path(path, "zaehlwerke");
+            let child = path.field("zaehlwerke");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Zaehler {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(items) = &self.geraete {
-            let child = crate::strict::field_path(path, "geraete");
+            let child = path.field("geraete");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    &**item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(&**item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.zaehlerhersteller {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 &**v,
-                &crate::strict::field_path(path, "zaehlerhersteller"),
+                &path.field("zaehlerhersteller"),
                 out,
             );
         }
         if let Some(items) = &self.zaehlwerke {
-            let child = crate::strict::field_path(path, "zaehlwerke");
+            let child = path.field("zaehlwerke");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

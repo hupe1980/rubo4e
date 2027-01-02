@@ -62,6 +62,12 @@ fn each_limit_reports_itself() {
         read(options.clone().max_containers(3)).unwrap_err(),
         JsonErrorKind::TooManyContainers { limit: 3 }
     );
+    // x, y, [[1]], [1], 1 and the outer field: text and value count alike.
+    assert!(read(options.clone().max_values(5)).is_ok());
+    assert_eq!(
+        read(options.clone().max_values(4)).unwrap_err(),
+        JsonErrorKind::TooManyValues { limit: 4 }
+    );
     assert_eq!(
         read(options.max_bytes(10)).unwrap_err(),
         JsonErrorKind::TooLarge { limit: 10 }
@@ -71,8 +77,16 @@ fn each_limit_reports_itself() {
 #[test]
 fn nesting_is_limited_by_default_for_text_and_values() {
     let deep = |n: usize| format!(r#"{{"x":{}1{}}}"#, "[".repeat(n), "]".repeat(n));
-    assert!(Marktlokation::from_json(deep(100)).is_ok());
-    assert!(Marktlokation::from_json(deep(400)).is_err());
+    assert!(Marktlokation::from_json(deep(63)).is_ok());
+    for levels in [64, 400] {
+        let error = Marktlokation::from_json(deep(levels)).unwrap_err();
+        assert_eq!(error.kind(), &JsonErrorKind::TooDeep { limit: 64 });
+    }
+    // The most the parser reads, whatever the option says.
+    let most = JsonOptions::new().max_depth(1_000);
+    assert!(Marktlokation::from_json_with(deep(126), &most).is_ok());
+    let error = Marktlokation::from_json_with(deep(127), &most).unwrap_err();
+    assert_eq!(error.kind(), &JsonErrorKind::TooDeep { limit: 127 });
     assert!(AnyBo::from_json(deep(400)).is_err());
 
     let mut nested = json!(1);
@@ -80,7 +94,32 @@ fn nesting_is_limited_by_default_for_text_and_values() {
         nested = json!([nested]);
     }
     let error = Marktlokation::from_json_value(&json!({ "x": nested })).unwrap_err();
-    assert_eq!(error.kind(), &JsonErrorKind::TooDeep { limit: 128 });
+    assert_eq!(error.kind(), &JsonErrorKind::TooDeep { limit: 64 });
+}
+
+/// Scalars take memory too: two bytes of `0,` become 32 once read.
+#[test]
+fn the_number_of_values_is_limited_by_default() {
+    let zeros = |n: usize| format!(r#"{{"x":[0{}]}}"#, ",0".repeat(n - 1));
+    assert!(Marktlokation::from_json(zeros(999_999)).is_ok());
+    let limit = JsonErrorKind::TooManyValues { limit: 1_000_000 };
+    let text = zeros(1_000_000);
+    assert_eq!(Marktlokation::from_json(&text).unwrap_err().kind(), &limit);
+    let error = Marktlokation::from_json_value(&value(&text)).unwrap_err();
+    assert_eq!(error.kind(), &limit);
+}
+
+#[test]
+fn an_error_about_many_findings_stays_short() {
+    let fields: Vec<_> = (0..100).map(|i| format!(r#""f{i}":0"#)).collect();
+    let text = format!("{{{}}}", fields.join(","));
+    let options = JsonOptions::new().deny_unknown_fields(true);
+    let error = Marktlokation::from_json_with(&text, &options).unwrap_err();
+    assert!(error.to_string().ends_with("f19, and 80 more"), "{error}");
+    let JsonErrorKind::UnknownFields(all) = error.kind() else {
+        panic!("{error}");
+    };
+    assert_eq!(all.paths.len(), 100);
 }
 
 /// RUSTSEC-2026-0650: older `serde_json` let its private `RawValue` key smuggle
@@ -305,6 +344,11 @@ fn canonical_output_sorts_every_object_and_escapes_keys() {
         keys.len()
     );
     assert_eq!(value(&text), value(&adresse.to_json().unwrap()));
+    // The order the reader keeps is the order of the text.
+    let read = Adresse::from_json(&text).unwrap();
+    let mut sorted = keys;
+    sorted.sort_by(|a, b| a.encode_utf16().cmp(b.encode_utf16()));
+    assert!(read.extension_data().keys().eq(sorted));
     // RFC 8785 sorts by UTF-16 unit, which puts the emoji before U+FFFF.
     assert!(text.find('😀').unwrap() < text.find('\u{ffff}').unwrap());
     assert!(text.contains(r#"{"a":"\u007f\t","z":0}"#.replace("\\u007f", "\u{7f}").as_str()));
@@ -343,4 +387,19 @@ fn a_year_of_quarter_hours_is_read() {
     );
     let lastgang = Lastgang::from_json(&text).unwrap();
     assert_eq!(lastgang.werte.unwrap().len(), 35_136);
+}
+
+/// Also run with `rust_decimal/serde-float` on (`just test-foreign-features`),
+/// which makes `Decimal` itself write numbers.
+#[test]
+fn amounts_are_written_as_strings_in_every_build() {
+    let text = r#"{"_typ":"BETRAG","wert":"12345678901234567890.12"}"#;
+    let betrag = rubo4e::current::Betrag::from_json(text).unwrap();
+    for written in [
+        betrag.to_json().unwrap(),
+        betrag.to_json_canonical().unwrap(),
+        serde_json::to_string(&betrag).unwrap(),
+    ] {
+        assert_eq!(value(&written)["wert"], "12345678901234567890.12");
+    }
 }

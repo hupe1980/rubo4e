@@ -4,7 +4,8 @@ description = "How rubo4e is tested: schema drift guards, golden files, property
 weight = 80
 +++
 
-`just ci` runs everything CI runs. The layers:
+`just ci` runs the checks CI runs, except those that need the network or another
+toolchain: `just check-msrv`, `just compat-python` and the publish dry-run. The layers:
 
 | Layer | Purpose | Location | Run |
 |-------|---------|----------|-----|
@@ -50,6 +51,7 @@ tests/golden/
 ├── messlokation_{minimal,typical}.json
 ├── netzlokation_{minimal,typical}.json
 ├── rechnung_{minimal,typical}.json
+├── bilanzierung_gas.json       # a balance group that is not an EIC
 ├── lastgang_minimal.json
 ├── lastgang_typical.json       # a clean quarter-hourly hour in kW
 ├── zeitreihe_minimal.json
@@ -111,11 +113,15 @@ tests. go-bo4e and BO4E-dotnet write an older envelope (`boTyp`,
 enums as numbers unless it is told otherwise; such a document is refused, with
 the path of the field.
 
+`just compat-python` closes the loop: BO4E-python writes one filled document of every
+type, rubo4e reads and writes them, and BO4E-python finds the same values. CI runs it
+on every push.
+
 ```
 tests/compat/
 ├── README.md     — how to regenerate the payloads
-├── generate/     — python.py, main.go, Program.cs
-├── python/       — marktlokation, messlokation, rechnung, vertrag
+├── generate/     — python.py, python_types.py, main.go, Program.cs
+├── python/       — marktlokation, messlokation, rechnung, vertrag; types (one of each)
 ├── go/           — marktlokation, rechnung
 └── dotnet/       — marktlokation, rechnung, marktlokation_plain
 ```

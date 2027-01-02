@@ -19,7 +19,11 @@ a = "With a check digit: MaLo-ID, NeLo-ID, NeBe-ID, the Redispatch 2.0 IDs (SR, 
 
 [[faq]]
 q = "Is rubo4e compatible with BO4E-python, go-bo4e and BO4E-dotnet?"
-a = "rubo4e reads the JSON all three write, which tests check with real output of each. It writes the format of BO4E-python: German field names, _typ and _version, and decimals as strings. Unknown fields and enum values survive a round trip."
+a = "rubo4e reads the JSON all three write, which tests check with real output of each. BO4E-python in turn reads every type as rubo4e writes it: German field names, _typ and _version, and decimals as strings. Unknown fields and enum values survive a round trip."
+
+[[faq]]
+q = "How do I check a BO4E Rechnung in Rust?"
+a = "Call rechnung.validate() with the feature validate. It compares price times quantity, the tax lines and the gross total to the cent, checks dates, and reports every contradiction with its path. Each rule quotes a sentence of the BO4E schema. Checks BO4E does not state, such as the net total against the positions, are separate quality functions."
 
 [[faq]]
 q = "How do I turn a load profile in kW into kWh?"

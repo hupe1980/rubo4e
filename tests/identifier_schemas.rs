@@ -565,3 +565,16 @@ fn the_matcher_itself_works() {
     assert!(!matches_anchored(obis, "1"));
     assert!(!matches_anchored(obis, "x-0:1.8"));
 }
+
+/// `Zaehlpunkt` is no identifier but what one denotes, so it has no table entry.
+#[test]
+fn zaehlpunkt_has_a_schema_in_both_outputs() {
+    for schema in [
+        serde_json::to_value(schemars::schema_for!(Zaehlpunkt)).expect("schema is JSON"),
+        serde_json::to_value(Zaehlpunkt::schema()).expect("schema is JSON"),
+        serde_json::to_value(schemars::schema_for!(Zaehlpunktart)).expect("schema is JSON"),
+        serde_json::to_value(Zaehlpunktart::schema()).expect("schema is JSON"),
+    ] {
+        assert!(schema["description"].is_string(), "{schema}");
+    }
+}

@@ -118,10 +118,11 @@ pub struct CoverageReport {
 impl CoverageReport {
     /// Whether the entries cover the period exactly once, each with the length
     /// the series states. Says nothing about the values; see
-    /// [`is_usable`](Self::is_usable).
+    /// [`is_usable`](Self::is_usable). A period that does not end after it starts
+    /// is never complete.
     #[must_use]
     pub fn is_complete(&self) -> bool {
-        self.period.is_some()
+        self.period.as_ref().is_some_and(|p| !p.is_empty())
             && self.gaps.is_empty()
             && self.overlaps.is_empty()
             && self.unplaced.is_empty()

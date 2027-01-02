@@ -1107,7 +1107,11 @@ impl crate::json::sealed::Sealed for AnyBo {
 impl crate::json::Bo4eJsonExt for AnyBo {}
 /// A type this schema does not define is reported as `_typ`.
 impl crate::Bo4eStrict for AnyBo {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         match self {
             AnyBo::Angebot(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),
             AnyBo::Ausschreibung(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),
@@ -1168,7 +1172,7 @@ impl crate::Bo4eStrict for AnyBo {
             AnyBo::Zeitreihe(v) => crate::Bo4eStrict::collect_unknown_enums(&**v, path, out),
             #[cfg(feature = "json")]
             AnyBo::Unknown { typ, .. } => out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ,
             )),
         }
@@ -1251,7 +1255,7 @@ impl garde::Validate for AnyBo {
 /// reported as `_typ` instead of passing as clean.
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for AnyBo {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         match self {
             AnyBo::Angebot(v) => {
                 crate::json::Bo4eExtensions::collect_extension_paths(&**v, path, out)
@@ -1358,7 +1362,7 @@ impl crate::json::Bo4eExtensions for AnyBo {
             AnyBo::Zeitreihe(v) => {
                 crate::json::Bo4eExtensions::collect_extension_paths(&**v, path, out)
             }
-            AnyBo::Unknown { .. } => out.push(crate::strict::field_path(path, "_typ")),
+            AnyBo::Unknown { .. } => out.push(path.field("_typ").to_string()),
         }
     }
 }

@@ -249,7 +249,6 @@ impl std::str::FromStr for Namespace {
 /// assert_eq!(read.evse_id, "DE*ABC*E123");
 /// # }
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AttributKey<T: ?Sized> {
     namespace: Namespace,
     key: &'static str,
@@ -287,6 +286,33 @@ impl<T: ?Sized> AttributKey<T> {
     #[must_use]
     pub fn name(&self) -> String {
         self.namespace.name(self.key)
+    }
+}
+
+// Written out, because `derive` would ask the same of `T`, which is only a marker.
+impl<T: ?Sized> Clone for AttributKey<T> {
+    fn clone(&self) -> Self {
+        Self::new(self.namespace.clone(), self.key)
+    }
+}
+
+impl<T: ?Sized> PartialEq for AttributKey<T> {
+    fn eq(&self, other: &Self) -> bool {
+        (&self.namespace, self.key) == (&other.namespace, other.key)
+    }
+}
+
+impl<T: ?Sized> Eq for AttributKey<T> {}
+
+impl<T: ?Sized> std::hash::Hash for AttributKey<T> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        (&self.namespace, self.key).hash(state);
+    }
+}
+
+impl<T: ?Sized> std::fmt::Debug for AttributKey<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "AttributKey({:?})", self.name())
     }
 }
 
@@ -368,10 +394,9 @@ pub trait HasZusatzAttribute {
 ///
 /// # Ordering and duplicates
 ///
-/// The list is a `Vec` and stays one: entries keep insertion order, and a `set_*`
-/// replaces the **first** entry with that name rather than appending a second.
-/// A payload that arrived with duplicates keeps them; [`zusatz_attribut`] reads
-/// the first, which is what a reader that ignores the problem would also see.
+/// Entries keep their order. A document can carry a name twice;
+/// [`zusatz_attribut`] reads the first. Setting or removing a name acts on every
+/// entry that has it, so an older value cannot come back.
 ///
 /// [`zusatz_attribut`]: ZusatzAttributeExt::zusatz_attribut
 pub trait ZusatzAttributeExt: HasZusatzAttribute {
@@ -417,10 +442,9 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
         }
     }
 
-    /// Sets an attribute to a string value, replacing the first entry with that
-    /// name.
+    /// Sets an attribute to a string value.
     ///
-    /// Returns the entry that was replaced, if there was one.
+    /// Returns the value it had, as an entry, if it had one.
     fn set_zusatz_attribut(
         &mut self,
         name: impl Into<String>,
@@ -438,30 +462,34 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
         })
     }
 
-    /// Inserts `attribut`, replacing the first existing entry with the same name.
+    /// Puts `attribut` in the place of the first entry with its name and drops any
+    /// later one, or appends it. Returns the first.
     ///
-    /// The low-level primitive the `set_*` methods are built on. An attribute with
-    /// no `name` is appended, never matched — BO4E leaves the field optional, and
-    /// two nameless entries are not "the same" one.
+    /// The `set_*` methods are built on this. An attribute without a `name` is
+    /// always appended.
     fn put_zusatz_attribut(&mut self, attribut: ZusatzAttribut) -> Option<ZusatzAttribut> {
         let slot = self
             .zusatz_attribute_field_mut()
             .get_or_insert_with(Vec::new);
-        if let Some(name) = attribut.name.as_deref() {
-            if let Some(existing) = slot.iter_mut().find(|a| a.name.as_deref() == Some(name)) {
-                return Some(std::mem::replace(existing, attribut));
-            }
-        }
-        slot.push(attribut);
-        None
+        let first = slot
+            .iter()
+            .position(|a| a.name.is_some() && a.name == attribut.name);
+        let Some(first) = first else {
+            slot.push(attribut);
+            return None;
+        };
+        let mut index = 0;
+        slot.retain(|a| {
+            index += 1;
+            index <= first + 1 || a.name != attribut.name
+        });
+        Some(std::mem::replace(&mut slot[first], attribut))
     }
 
-    /// Removes the first attribute with this name and returns it.
+    /// Removes every attribute with this name and returns the first.
     ///
-    /// Leaves the field as `Some(vec![])` rather than `None` when the last entry
-    /// goes: BO4E treats an absent list and an empty one alike, and re-`None`ing
-    /// would make `remove` visible in the serialised output of a document that
-    /// never had the attribute.
+    /// The field is `None` once its last entry is removed. Without a match
+    /// nothing changes.
     fn remove_zusatz_attribut(&mut self, name: &str) -> Option<ZusatzAttribut> {
         take(self.zusatz_attribute_field_mut(), |n| n == name)
             .into_iter()
@@ -546,7 +574,13 @@ pub trait ZusatzAttributeExt: HasZusatzAttribute {
         &self,
         key: &AttributKey<T>,
     ) -> Option<Result<T, serde_json::Error>> {
-        self.zusatz_attribut_as(&key.name())
+        let wert = self
+            .zusatz_attribute_in(&key.namespace)
+            .find(|(k, _)| *k == key.key)?
+            .1
+            .wert
+            .as_ref()?;
+        Some(T::deserialize(wert))
     }
 
     /// Writes the value behind a typed key, replacing any existing entry.
@@ -571,11 +605,13 @@ fn take(
     field: &mut Option<Vec<ZusatzAttribut>>,
     matches: impl Fn(&str) -> bool,
 ) -> Vec<ZusatzAttribut> {
-    let (taken, kept) = std::mem::take(field)
-        .unwrap_or_default()
-        .into_iter()
-        .partition(|a| a.name.as_deref().is_some_and(&matches));
-    *field = Some(kept).filter(|k: &Vec<_>| !k.is_empty());
+    let matches = |a: &ZusatzAttribut| a.name.as_deref().is_some_and(&matches);
+    // An empty list stays one: a caller who removed nothing changed nothing.
+    if !field.iter().flatten().any(matches) {
+        return Vec::new();
+    }
+    let (taken, kept): (Vec<_>, Vec<_>) = field.take().into_iter().flatten().partition(matches);
+    *field = Some(kept).filter(|k| !k.is_empty());
     taken
 }
 
@@ -716,6 +752,41 @@ mod tests {
         assert!(malo.remove_zusatz_attribut("nope").is_none());
         assert!(malo.remove_zusatz_attribute_in(&HEMS).is_empty());
         assert!(malo.zusatz_attribute_field().is_none());
+
+        malo.zusatz_attribute = Some(Vec::new());
+        assert!(malo.remove_zusatz_attribut("nope").is_none());
+        assert_eq!(malo.zusatz_attribute, Some(Vec::new()));
+    }
+
+    #[test]
+    fn setting_a_name_replaces_every_attribute_of_that_name() {
+        let mut malo = Marktlokation::default();
+        for (name, wert) in [("id", "a"), ("x", "y"), ("id", "b")] {
+            malo.zusatz_attribute
+                .get_or_insert_with(Vec::new)
+                .push(ZusatzAttribut {
+                    name: Some(name.into()),
+                    wert: Some(wert.into()),
+                    ..Default::default()
+                });
+        }
+        let old = malo.set_zusatz_attribut("id", "new").unwrap();
+        assert_eq!(old.wert, Some("a".into()));
+        let names: Vec<_> = malo
+            .zusatz_attribute()
+            .map(|a| a.name.as_deref().unwrap())
+            .collect();
+        assert_eq!(names, ["id", "x"]);
+        assert_eq!(malo.zusatz_attribut_str("id"), Some("new"));
+    }
+
+    /// The value type is a marker and owes the key nothing.
+    #[test]
+    fn a_key_is_clone_whatever_its_value_is() {
+        struct Opaque;
+        let key = AttributKey::<Opaque>::new(HEMS, "k");
+        assert_eq!(key.clone(), key);
+        assert_eq!(format!("{key:?}"), r#"AttributKey("hems:k")"#);
     }
 
     /// A nameless entry is never treated as "the same" as another nameless one.

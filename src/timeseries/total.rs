@@ -13,6 +13,9 @@ pub enum TotalError {
     /// There are no entries.
     #[error("the series has no entries")]
     Empty,
+    /// The period does not end after it starts.
+    #[error("the period does not end after it starts")]
+    EmptyPeriod,
     /// The series does not say what unit its values are in.
     #[error("the series states no unit")]
     NoUnit,
@@ -70,6 +73,9 @@ pub(super) fn total<S: Bo4eTimeSeries + ?Sized>(
     series: &S,
     period: Option<Range<OffsetDateTime>>,
 ) -> Result<(Decimal, Mengeneinheit), TotalError> {
+    if period.as_ref().is_some_and(Range::is_empty) {
+        return Err(TotalError::EmptyPeriod);
+    }
     if series.messart() == Some(&Messart::Maximalwert) {
         return Err(TotalError::PeakValues);
     }

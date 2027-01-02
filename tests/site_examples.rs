@@ -249,7 +249,7 @@ fn docs_decimal_wire_spellings() {
         "decimals must serialize as JSON strings"
     );
 
-    // Read from a number too, the way go-bo4e writes them.
+    // Read from a number too, the way BO4E-dotnet writes them.
     let n = Menge::from_json(r#"{"wert":119.50}"#).expect("number form");
     assert!(n.wert.is_some());
 }

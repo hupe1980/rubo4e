@@ -164,7 +164,10 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub verbrauchsaufteilung: Option<rust_decimal::Decimal>,
@@ -182,7 +185,10 @@ pub struct Bilanzierung {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub verbrauchsaufteilung: Option<String>,
@@ -306,160 +312,116 @@ impl std::fmt::Display for Bilanzierung {
     }
 }
 impl crate::Bo4eStrict for Bilanzierung {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.abwicklungsmodell {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "abwicklungsmodell"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("abwicklungsmodell"), out);
         }
         if let Some(v) = &self.aggregationsverantwortung {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "aggregationsverantwortung"),
+                &path.field("aggregationsverantwortung"),
                 out,
             );
         }
         if let Some(items) = &self.details_prognosegrundlage {
-            let child = crate::strict::field_path(path, "detailsPrognosegrundlage");
+            let child = path.field("detailsPrognosegrundlage");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.fallgruppenzuordnung {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "fallgruppenzuordnung"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("fallgruppenzuordnung"), out);
         }
         if let Some(v) = &self.grund_wahlrecht_prognosegrundlage {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "grundWahlrechtPrognosegrundlage"),
+                &path.field("grundWahlrechtPrognosegrundlage"),
                 out,
             );
         }
         if let Some(v) = &self.jahresverbrauchsprognose {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "jahresverbrauchsprognose"),
+                &path.field("jahresverbrauchsprognose"),
                 out,
             );
         }
         if let Some(v) = &self.kundenwert {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "kundenwert"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("kundenwert"), out);
         }
         if let Some(items) = &self.lastprofil {
-            let child = crate::strict::field_path(path, "lastprofil");
+            let child = path.field("lastprofil");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.prognosegrundlage {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "prognosegrundlage"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("prognosegrundlage"), out);
         }
         if let Some(v) = &self.temperatur_arbeit {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "temperaturArbeit"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("temperaturArbeit"), out);
         }
         if let Some(v) = &self.wahlrecht_prognosegrundlage {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "wahlrechtPrognosegrundlage"),
+                &path.field("wahlrechtPrognosegrundlage"),
                 out,
             );
         }
         if let Some(v) = &self.zeitreihentyp {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zeitreihentyp"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zeitreihentyp"), out);
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Bilanzierung {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(v) = &self.jahresverbrauchsprognose {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "jahresverbrauchsprognose"),
+                &path.field("jahresverbrauchsprognose"),
                 out,
             );
         }
         if let Some(v) = &self.kundenwert {
-            crate::json::Bo4eExtensions::collect_extension_paths(
-                v,
-                &crate::strict::field_path(path, "kundenwert"),
-                out,
-            );
+            crate::json::Bo4eExtensions::collect_extension_paths(v, &path.field("kundenwert"), out);
         }
         if let Some(items) = &self.lastprofil {
-            let child = crate::strict::field_path(path, "lastprofil");
+            let child = path.field("lastprofil");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.temperatur_arbeit {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "temperaturArbeit"),
+                &path.field("temperaturArbeit"),
                 out,
             );
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

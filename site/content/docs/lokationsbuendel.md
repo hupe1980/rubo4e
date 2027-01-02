@@ -167,7 +167,9 @@ What it finds:
 | `AnzahlVerletzt` | the count is outside `Starr`/`Flexibel` bounds — including zero where one is required |
 | `AnzahlUngleich` | two object codes the structure requires equally often are not (structures 006, 007, 008 and 016) |
 
-Object-level checks still run when the structure code is missing.
+Object-level checks still run when the structure code is missing. Each defect is
+reported once: an object whose code is unreadable may be the one a count is short of,
+so the count is not reported as well.
 
 ### `audit_buendel()` is not `validate()`
 

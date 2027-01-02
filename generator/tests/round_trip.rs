@@ -5,7 +5,6 @@
 //! the output, the snapshot files in `tests/snapshots/` must be updated to
 //! match — making diffs explicit and reviewable.
 
-use std::collections::BTreeSet;
 use std::path::Path;
 
 use bo4e_generator::{emitter, parser};
@@ -527,88 +526,15 @@ fn an_unknown_schema_construct_stops_generation() {
             r#"{"type":"object","additionalProperties":false}"#,
             "additionalProperties",
         ),
+        (r#"{"type":["string","null"]}"#, "type"),
+        (r#"{"type":"decimal"}"#, "decimal"),
+        (r#"{"type":"string","format":"duration"}"#, "duration"),
+        (r#"{"type":"number","format":"float"}"#, "float"),
+        (r#"{"type":"string","enum":["A"]}"#, "enum"),
+        (r#"{"type":"object","properties":{}}"#, "properties"),
+        (r#"{"type":"string","const":"A"}"#, "constant"),
     ] {
         let error = parse(&property(bad)).expect_err(bad);
         assert!(error.contains(names), "{error}");
-    }
-}
-
-// ─── Schema `format` coverage ────────────────────────────────────────────────
-
-/// Every `"format"` the schema uses must be one the parser has a considered
-/// position on.
-///
-/// The parser's `match` ends in a catch-all that maps an unrecognised format to
-/// `String`. That is the right default — a Rust type narrower than the schema
-/// cannot read what the rest of the ecosystem emits — but it is a *silent* one:
-/// a release that starts annotating a field `"format": "uri"` or `"duration"`
-/// would map it to `String` with nobody deciding that it should.
-///
-/// So the set is pinned. A new format fails here, and the fix is to either map
-/// it or add it to this list with a reason.
-#[test]
-fn v202607_every_schema_format_has_a_decision() {
-    /// `(format, what the parser does with it)`.
-    const KNOWN: &[(&str, &str)] = &[
-        ("date-time", "time::OffsetDateTime"),
-        ("date", "time::Date"),
-        (
-            "time",
-            "String — BO4E's times carry a UTC offset and `time` has no \
-             offset-bearing time-of-day type; parsed on demand by \
-             Zeitraum::startuhrzeit_parsed",
-        ),
-        (
-            "decimal",
-            "rust_decimal::Decimal — reached via \"type\": \"number\", not via the \
-             format annotation",
-        ),
-    ];
-
-    let mut found: BTreeSet<String> = BTreeSet::new();
-    for dir in ["bo", "com", "enum"] {
-        let path = pinned_schema_root().join(dir);
-        if !path.exists() {
-            continue;
-        }
-        for entry in std::fs::read_dir(&path).expect("readable") {
-            let file = entry.expect("entry").path();
-            if file.extension().is_none_or(|e| e != "json") {
-                continue;
-            }
-            let doc: serde_json::Value =
-                serde_json::from_str(&std::fs::read_to_string(&file).expect("readable"))
-                    .expect("valid JSON");
-            collect_formats(&doc, &mut found);
-        }
-    }
-
-    assert!(!found.is_empty(), "the schema uses no formats at all?");
-    let known: BTreeSet<&str> = KNOWN.iter().map(|&(f, _)| f).collect();
-    let unknown: Vec<&String> = found
-        .iter()
-        .filter(|f| !known.contains(f.as_str()))
-        .collect();
-    assert!(
-        unknown.is_empty(),
-        "the schema uses format(s) {unknown:?} that `resolve_field_type` has no \
-         considered position on — they currently fall through to `String`. Map \
-         them in `generator/src/parser.rs`, or add them to KNOWN with the reason."
-    );
-}
-
-/// Every `"format"` string anywhere in `value`, however deeply nested.
-fn collect_formats(value: &serde_json::Value, out: &mut BTreeSet<String>) {
-    match value {
-        serde_json::Value::Object(map) => {
-            if let Some(f) = map.get("format").and_then(serde_json::Value::as_str) {
-                out.insert(f.to_owned());
-            }
-            for v in map.values() {
-                collect_formats(v, out);
-            }
-        }
-        serde_json::Value::Array(items) => items.iter().for_each(|v| collect_formats(v, out)),
-        _ => {}
     }
 }

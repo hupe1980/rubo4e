@@ -77,13 +77,18 @@ impl std::fmt::Display for ZusatzAttribut {
 }
 impl crate::Bo4eStrict for ZusatzAttribut {
     #[allow(unused_variables)]
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {}
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
+    }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for ZusatzAttribut {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
     }
 }

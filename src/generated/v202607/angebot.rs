@@ -235,122 +235,98 @@ impl std::fmt::Display for Angebot {
     }
 }
 impl crate::Bo4eStrict for Angebot {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.angebotsgeber {
-            crate::Bo4eStrict::collect_unknown_enums(
-                &**v,
-                &crate::strict::field_path(path, "angebotsgeber"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(&**v, &path.field("angebotsgeber"), out);
         }
         if let Some(v) = &self.angebotsnehmer {
-            crate::Bo4eStrict::collect_unknown_enums(
-                &**v,
-                &crate::strict::field_path(path, "angebotsnehmer"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(&**v, &path.field("angebotsnehmer"), out);
         }
         if let Some(v) = &self.sparte {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "sparte"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("sparte"), out);
         }
         if let Some(v) = &self.unterzeichner_angebotsgeber {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
-                &crate::strict::field_path(path, "unterzeichnerAngebotsgeber"),
+                &path.field("unterzeichnerAngebotsgeber"),
                 out,
             );
         }
         if let Some(v) = &self.unterzeichner_angebotsnehmer {
             crate::Bo4eStrict::collect_unknown_enums(
                 &**v,
-                &crate::strict::field_path(path, "unterzeichnerAngebotsnehmer"),
+                &path.field("unterzeichnerAngebotsnehmer"),
                 out,
             );
         }
         if let Some(items) = &self.varianten {
-            let child = crate::strict::field_path(path, "varianten");
+            let child = path.field("varianten");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Angebot {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(v) = &self.angebotsgeber {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 &**v,
-                &crate::strict::field_path(path, "angebotsgeber"),
+                &path.field("angebotsgeber"),
                 out,
             );
         }
         if let Some(v) = &self.angebotsnehmer {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 &**v,
-                &crate::strict::field_path(path, "angebotsnehmer"),
+                &path.field("angebotsnehmer"),
                 out,
             );
         }
         if let Some(v) = &self.unterzeichner_angebotsgeber {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 &**v,
-                &crate::strict::field_path(path, "unterzeichnerAngebotsgeber"),
+                &path.field("unterzeichnerAngebotsgeber"),
                 out,
             );
         }
         if let Some(v) = &self.unterzeichner_angebotsnehmer {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 &**v,
-                &crate::strict::field_path(path, "unterzeichnerAngebotsnehmer"),
+                &path.field("unterzeichnerAngebotsnehmer"),
                 out,
             );
         }
         if let Some(items) = &self.varianten {
-            let child = crate::strict::field_path(path, "varianten");
+            let child = path.field("varianten");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

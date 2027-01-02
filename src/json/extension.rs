@@ -1,6 +1,7 @@
 //! Fields a document carries that the schema does not define.
 
 use super::value;
+use crate::strict::Path;
 use serde_json::Value;
 
 /// The most fields outside the schema that one struct may carry.
@@ -260,7 +261,7 @@ pub struct UnknownFieldError {
     /// Dotted, with array indices in brackets, relative to the value that was
     /// checked — `kostenbloecke[0].kostenblockBEZEICHNUNG`. A key that is not a
     /// plain identifier is bracket-quoted; see
-    /// [`extension_path`](crate::strict::extension_path).
+    /// [`Path::extension`].
     pub paths: Vec<String>,
 }
 
@@ -268,10 +269,10 @@ impl std::fmt::Display for UnknownFieldError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{} field(s) are not defined by this BO4E schema version: {}",
-            self.paths.len(),
-            self.paths.join(", ")
-        )
+            "{} field(s) are not defined by this BO4E schema version: ",
+            self.paths.len()
+        )?;
+        crate::strict::write_some(f, &self.paths, |f, path| f.write_str(path))
     }
 }
 
@@ -343,20 +344,19 @@ impl From<UnknownFieldError> for garde::Error {
 /// in its own can implement this so its wrappers join the same walk.
 pub trait Bo4eExtensions {
     /// Appends, to `out`, the JSON-path of every extension field in `self`
-    /// (recursively). `path` is the path of `self` relative to the root of the
-    /// check (`""` at the top level).
+    /// (recursively). `path` is where `self` sits in the document.
     ///
     /// The low-level primitive; prefer
     /// [`ensure_no_extension_data`](Bo4eExtensions::ensure_no_extension_data) or
     /// [`extension_paths`](Bo4eExtensions::extension_paths) unless you are
     /// composing the walk yourself.
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>);
+    fn collect_extension_paths(&self, path: &Path<'_>, out: &mut Vec<String>);
 
     /// Returns the JSON-paths of every field, at any depth, that BO4E does not
     /// define. Empty when the value uses only schema fields.
     fn extension_paths(&self) -> Vec<String> {
         let mut out = Vec::new();
-        self.collect_extension_paths("", &mut out);
+        self.collect_extension_paths(&Path::Root, &mut out);
         out
     }
 

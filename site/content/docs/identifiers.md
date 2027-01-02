@@ -23,7 +23,7 @@ All of them work the same way:
 | Create | `new`, `FromStr`, `TryFrom<&str>`, `TryFrom<String>`, `Deserialize` (feature `serde`); all run the same check |
 | Compute the check digit | `from_base`, where the identifier has one |
 | Read | `as_str`, `Display`, `Deref<Target = str>`, `AsRef<str>`, `Borrow<str>`, `Into<String>`, `Serialize` |
-| Compare | `==` with a `&str`; `Eq`, `Ord`, `Hash` |
+| Compare | `==` with `str`, `&str` and `String`, from either side; `Eq`, `Ord`, `Hash` |
 | Store | `Copy`, at most 35 bytes, never on the heap |
 
 An ID that no published document defines has no type here. A Tranche is identified by
@@ -198,8 +198,8 @@ assert!(PaketId::from_base("P800000001").is_err()); // §7.2 fixes position 2 to
 ```
 
 > **Note:** Do not confuse `NeloId` with `EicCode`. EIC codes (16 chars, e.g.
-> `10YDE-EON------1`) identify Bilanzierungsgebiete / Regelzonen and appear on
-> `Marktlokation.marktgebiet`. NeLo-IDs identify the grid location itself.
+> `10YDE-EON------1`) identify areas and parties; that one is a Regelzone, as in
+> `Marktlokation.regelzone`. A NeLo-ID identifies the grid location itself.
 
 ## EicCode — Energy Identification Code
 
@@ -211,7 +211,7 @@ assert!(PaketId::from_base("P800000001").is_err()); // §7.2 fixes position 2 to
 |----------|---------|
 | 1–2 | Local Issuing Office (LIO) identifier, `[A-Z0-9]` |
 | 3 | EIC type character — one of `A`, `T`, `V`, `W`, `X`, `Y`, `Z` |
-| 4–15 | LIO-assigned body, `[A-Z0-9]` or `-` as right padding |
+| 4–15 | LIO-assigned body, `[A-Z0-9-]` |
 | 16 | Check character |
 
 ### Check-character algorithm

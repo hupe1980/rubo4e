@@ -164,93 +164,69 @@ impl std::fmt::Display for SteuerbareRessource {
     }
 }
 impl crate::Bo4eStrict for SteuerbareRessource {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.eigenschaft_msb_lokation {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "eigenschaftMsbLokation"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("eigenschaftMsbLokation"), out);
         }
         if let Some(items) = &self.konfigurationsprodukte {
-            let child = crate::strict::field_path(path, "konfigurationsprodukte");
+            let child = path.field("konfigurationsprodukte");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.lokationszuordnungen {
-            let child = crate::strict::field_path(path, "lokationszuordnungen");
+            let child = path.field("lokationszuordnungen");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    &**item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(&**item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.steuerkanal_leistungsbeschreibung {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "steuerkanalLeistungsbeschreibung"),
+                &path.field("steuerkanalLeistungsbeschreibung"),
                 out,
             );
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for SteuerbareRessource {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(items) = &self.konfigurationsprodukte {
-            let child = crate::strict::field_path(path, "konfigurationsprodukte");
+            let child = path.field("konfigurationsprodukte");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.lokationszuordnungen {
-            let child = crate::strict::field_path(path, "lokationszuordnungen");
+            let child = path.field("lokationszuordnungen");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    &**item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(&**item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

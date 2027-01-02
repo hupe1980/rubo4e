@@ -247,150 +247,98 @@ impl std::fmt::Display for Tarifkosten {
     }
 }
 impl crate::Bo4eStrict for Tarifkosten {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.anbieter {
-            crate::Bo4eStrict::collect_unknown_enums(
-                &**v,
-                &crate::strict::field_path(path, "anbieter"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(&**v, &path.field("anbieter"), out);
         }
         if let Some(v) = &self.energiemix {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "energiemix"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("energiemix"), out);
         }
         if let Some(v) = &self.kosten {
-            crate::Bo4eStrict::collect_unknown_enums(
-                &**v,
-                &crate::strict::field_path(path, "kosten"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(&**v, &path.field("kosten"), out);
         }
         if let Some(items) = &self.kundentypen {
-            let child = crate::strict::field_path(path, "kundentypen");
+            let child = path.field("kundentypen");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.registeranzahl {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "registeranzahl"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("registeranzahl"), out);
         }
         if let Some(v) = &self.sparte {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "sparte"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("sparte"), out);
         }
         if let Some(items) = &self.tarifmerkmale {
-            let child = crate::strict::field_path(path, "tarifmerkmale");
+            let child = path.field("tarifmerkmale");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.tariftyp {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "tariftyp"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("tariftyp"), out);
         }
         if let Some(v) = &self.vertragskonditionen {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "vertragskonditionen"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("vertragskonditionen"), out);
         }
         if let Some(v) = &self.zeitliche_gueltigkeit {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zeitlicheGueltigkeit"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zeitlicheGueltigkeit"), out);
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Tarifkosten {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(v) = &self.anbieter {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 &**v,
-                &crate::strict::field_path(path, "anbieter"),
+                &path.field("anbieter"),
                 out,
             );
         }
         if let Some(v) = &self.energiemix {
-            crate::json::Bo4eExtensions::collect_extension_paths(
-                v,
-                &crate::strict::field_path(path, "energiemix"),
-                out,
-            );
+            crate::json::Bo4eExtensions::collect_extension_paths(v, &path.field("energiemix"), out);
         }
         if let Some(v) = &self.kosten {
-            crate::json::Bo4eExtensions::collect_extension_paths(
-                &**v,
-                &crate::strict::field_path(path, "kosten"),
-                out,
-            );
+            crate::json::Bo4eExtensions::collect_extension_paths(&**v, &path.field("kosten"), out);
         }
         if let Some(v) = &self.vertragskonditionen {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "vertragskonditionen"),
+                &path.field("vertragskonditionen"),
                 out,
             );
         }
         if let Some(v) = &self.zeitliche_gueltigkeit {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "zeitlicheGueltigkeit"),
+                &path.field("zeitlicheGueltigkeit"),
                 out,
             );
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

@@ -435,11 +435,15 @@ pub mod bo4e_enum_sealed {
 #[cfg_attr(docsrs, doc(cfg(feature = "versioned")))]
 pub trait Bo4eStrict {
     /// Appends every unknown value in `self` to `out`. `path` is where `self`
-    /// sits in the document, `""` for the document itself.
+    /// sits in the document, [`Path::Root`](strict::Path::Root) for the document.
     ///
     /// For composing the walk; to run it, use
     /// [`ensure_known_enums`](Bo4eStrict::ensure_known_enums).
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<strict::UnknownEnumValue>);
+    fn collect_unknown_enums(
+        &self,
+        path: &strict::Path<'_>,
+        out: &mut Vec<strict::UnknownEnumValue>,
+    );
 
     /// Refuses a document that holds a value the schema does not define.
     ///
@@ -447,7 +451,7 @@ pub trait Bo4eStrict {
     /// [`StrictError`](strict::StrictError), which lists every such value.
     fn ensure_known_enums(&self) -> Result<(), strict::StrictError> {
         let mut found = Vec::new();
-        self.collect_unknown_enums("", &mut found);
+        self.collect_unknown_enums(&strict::Path::Root, &mut found);
         if found.is_empty() {
             Ok(())
         } else {

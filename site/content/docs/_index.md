@@ -28,12 +28,13 @@ Released and in use, and before 1.0: a minor release may change the API, as the
 
 - Output of BO4E-python, go-bo4e and BO4E-dotnet is read, with a pinned result for
   each document.
+- BO4E-python reads every type as rubo4e writes it, and finds the same values.
 - Unknown fields and enum values are written back unchanged.
 - Every rule of `.validate()` quotes a sentence that is in the schema.
 - Every accepted identifier matches the pattern published for it.
 
 **Not proven:**
 
-- That BO4E-python, go-bo4e or BO4E-dotnet read what rubo4e writes. The tests check
-  the format, and do not run those libraries.
+- That go-bo4e or BO4E-dotnet read what rubo4e writes. Both implement an older model
+  than the published schema.
 - A second schema series next to `v202607`. BO4E has not published one.

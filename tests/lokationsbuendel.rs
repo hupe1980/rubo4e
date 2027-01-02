@@ -196,28 +196,29 @@ fn a_code_from_another_structure_is_reported() {
     }));
 }
 
+/// The unreadable code may be the one a count is short of, so the shortfall is
+/// left out until more is missing than unreadable codes can explain.
 #[test]
-fn a_bad_check_digit_is_reported_once_and_not_counted() {
+fn a_bad_check_digit_is_reported_once() {
     let mut zuordnung = conformant_standard_bundle();
     zuordnung.marktlokationen = Some(vec![malo("9992000001017")]); // last digit wrong
 
     let report = zuordnung.audit_buendel();
-    assert!(report
-        .befunde
-        .iter()
-        .any(|b| matches!(b, Befund::ObjektcodeUngueltig { index: 0, .. })));
-    // Exactly one shortfall for the MaLo, not a second complaint about the same
-    // object.
-    assert_eq!(
-        report
-            .befunde
-            .iter()
-            .filter(
-                |b| matches!(b, Befund::AnzahlVerletzt { code, .. } if code == MALO_VERBRAUCH_E1)
-            )
-            .count(),
-        1
+    assert!(
+        matches!(
+            report.befunde.as_slice(),
+            [Befund::ObjektcodeUngueltig { index: 0, .. }]
+        ),
+        "{report}"
     );
+
+    // The Messlokation is missing for certain: no code of that type is in doubt.
+    zuordnung.messlokationen = None;
+    let report = zuordnung.audit_buendel();
+    assert_eq!(report.befunde.len(), 2, "{report}");
+    assert!(report.befunde.iter().any(
+        |b| matches!(b, Befund::AnzahlVerletzt { code, .. } if code == MELO_NETZUEBERGABE_VERBRAUCH)
+    ));
 }
 
 /// Object-level checks that do not need the structure still run when the

@@ -62,6 +62,10 @@ pub enum ConsumptionError {
         /// Which reading.
         index: usize,
     },
+    /// A unit such as `KW` or `PROZENT`: the difference of two states is no
+    /// consumption.
+    #[error("a register in {0} does not count a consumption")]
+    UnitWithoutConsumption(Mengeneinheit),
     /// The register cannot show this state: it is negative or has more digits
     /// than `vorkommastelle`.
     #[error("the register cannot show {stand} (reading {index})")]
@@ -191,6 +195,9 @@ impl Zaehlwerk {
         let messwerte = messwerte.into_iter().enumerate();
         refuse_exchange(messwerte.clone())?;
         let (readings, einheit) = self.resolve(messwerte)?;
+        if let Some(unit) = einheit.as_ref().filter(|unit| !unit.is_extensive()) {
+            return Err(ConsumptionError::UnitWithoutConsumption(unit.clone()));
+        }
         let [first, .., last] = readings.as_slice() else {
             return Err(ConsumptionError::TooFewReadings {
                 count: readings.len(),

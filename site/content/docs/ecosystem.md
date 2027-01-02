@@ -14,10 +14,11 @@ framework-specific glue; see [Design Boundary](@/docs/architecture.md#design-bou
 **Feature flag:** `schemars`  
 **Dependency:** `schemars = "1"`
 
-Derives `JsonSchema` on all types.
+Derives `JsonSchema` on all types. Without `versioned` that is the identifiers alone;
+the same holds for `utoipa` below.
 
 ```sh
-cargo add rubo4e --features schemars
+cargo add rubo4e --features versioned,schemars
 ```
 
 ```rust
@@ -48,7 +49,7 @@ schemars = { version = "1", features = ["rust_decimal1"] }
 Derives `ToSchema` on all BO, COM, enum, and identifier types.
 
 ```sh
-cargo add rubo4e --features utoipa
+cargo add rubo4e --features versioned,utoipa
 ```
 
 ```rust
@@ -92,7 +93,7 @@ use sqlx::Row as _;
 // Write: the wire string.
 sqlx::query("INSERT INTO malo (id, sparte) VALUES ($1, $2)")
     .bind(malo_id.as_ref())          // &str
-    .bind(sparte.as_wire())          // &'static str
+    .bind(sparte.as_wire())          // &str
     .execute(&pool).await?;
 
 // Read: parse, which validates exactly as the constructor does.
@@ -100,13 +101,13 @@ let id: MaloId = row.try_get::<&str, _>("id")?.parse()?;
 let sparte: Sparte = row.try_get::<&str, _>("sparte")?.parse()?;   // strict
 
 // Lenient, for rows a newer schema version may have written:
-let sparte: Sparte = serde_json::from_value(s.into())?;   // Sparte::Unknown keeps the value
+let sparte = Sparte::from_wire_lenient(row.try_get("sparte")?);   // Sparte::Unknown keeps the value
 ```
 
 Reading an identifier back validates it, so a bad value in the table is an error.
 
 An enum has two ways back. `parse()` accepts only what the schema defines, which suits a
-column your application wrote. `Deserialize` keeps an unknown value as `Unknown(…)`.
+column your application wrote. `from_wire_lenient` keeps an unknown value as `Unknown(…)`.
 
 To keep a `CHECK (col IN (...))` constraint in step with an enum, generate or test
 it from `VARIANTS` — see
@@ -186,7 +187,7 @@ let range   = z.as_inclusive_range();  // Option<RangeInclusive<Date>>  — both
 let bounds  = z.bounds();              // (Option<Date>, Option<Date>)  — either may be open
 let days    = z.whole_days();          // Option<i64>                   — January is 31
 let active  = z.contains(some_date);   // bool                          — end date included
-let dauer   = z.dauer_parsed();            // Option<Result<time::Duration, _>>
+let dauer   = z.dauer_parsed();        // Option<Result<time::Duration, _>>
 ```
 
 **Interval conventions are not uniform in BO4E:**
@@ -218,7 +219,7 @@ let switch = umschaltzeit.umschaltzeit_parsed();
 ```
 
 **`dauer_parsed()`** refuses `P1Y` and `P1M` (their length depends on a start date);
-weeks and below are exact. See
+weeks and below are exact, and `P0Y0M0DT15M` is 15 minutes. See
 [`iso8601_duration`](https://docs.rs/rubo4e/latest/rubo4e/iso8601_duration/).
 
 **The time-of-day accessors** return the UTC offset as an `Option`, because BO4E does not

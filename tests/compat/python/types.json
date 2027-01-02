@@ -1,0 +1,4915 @@
+{
+ "Adresse": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ADRESSE",
+  "postleitzahl": "text",
+  "ort": "text",
+  "ortsteil": "text",
+  "strasse": "text",
+  "hausnummer": "text",
+  "postfach": "text",
+  "adresszusatz": "text",
+  "coErgaenzung": "text",
+  "landescode": "ZW"
+ },
+ "Angebot": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "ANGEBOT",
+  "angebotsnummer": "text",
+  "angebotsdatum": "2026-03-29T01:30:00Z",
+  "sparte": "STROM_UND_GAS",
+  "angebotsgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "angebotsnehmer": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "varianten": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ANGEBOTSVARIANTE",
+    "angebotsstatus": "ERLEDIGT",
+    "erstellungsdatum": "2026-03-29T01:30:00Z",
+    "bindefrist": "2026-03-29T01:30:00Z",
+    "teile": null,
+    "gesamtmenge": null,
+    "gesamtkosten": null
+   }
+  ],
+  "anfragereferenz": "text",
+  "bindefrist": "2026-03-29T01:30:00Z",
+  "unterzeichnerAngebotsnehmer": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "PERSON",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "kontaktwege": null,
+   "geburtsdatum": "2026-03-29",
+   "kommentar": "text",
+   "zustaendigkeiten": null,
+   "adresse": null
+  },
+  "unterzeichnerAngebotsgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "PERSON",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "kontaktwege": null,
+   "geburtsdatum": "2026-03-29",
+   "kommentar": "text",
+   "zustaendigkeiten": null,
+   "adresse": null
+  }
+ },
+ "Angebotsposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ANGEBOTSPOSITION",
+  "positionsbezeichnung": "text",
+  "positionspreis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "positionsmenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "positionskosten": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  }
+ },
+ "Angebotsteil": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ANGEBOTSTEIL",
+  "positionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ANGEBOTSPOSITION",
+    "positionsbezeichnung": "text",
+    "positionspreis": null,
+    "positionsmenge": null,
+    "positionskosten": null
+   }
+  ],
+  "anfrageSubreferenz": "text",
+  "lieferstellenangebotsteil": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "MARKTLOKATION",
+    "marktlokationsId": "51238696781",
+    "sparte": "STROM_UND_GAS",
+    "energierichtung": "EINSP",
+    "bilanzierungsmethode": "IMS",
+    "netzebene": "ND",
+    "verbrauchsart": "WS",
+    "netzbetreibercodenr": "9900000000003",
+    "gebietstyp": "VERSORGUNGSGEBIET",
+    "netzgebietsnr": "text",
+    "bilanzierungsgebiet": "text",
+    "grundversorgercodenr": "9900000000003",
+    "gasqualitaet": "L_GAS",
+    "endkunde": null,
+    "lokationsadresse": null,
+    "geoadresse": null,
+    "katasterinformation": null,
+    "kundengruppen": [
+     "WAERMEPUMPE"
+    ],
+    "regelzone": "10YDE-EON------1",
+    "marktgebiet": "10YDE-EON------1",
+    "zaehlwerke": null,
+    "verbrauchsmengen": null,
+    "zaehlwerkeDerBeteiligtenMarktrolle": null,
+    "lokationszuordnungen": null,
+    "lokationsbuendelObjektcode": "text"
+   }
+  ],
+  "gesamtmengeangebotsteil": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "gesamtkostenangebotsteil": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "lieferzeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  }
+ },
+ "Angebotsvariante": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ANGEBOTSVARIANTE",
+  "angebotsstatus": "ERLEDIGT",
+  "erstellungsdatum": "2026-03-29T01:30:00Z",
+  "bindefrist": "2026-03-29T01:30:00Z",
+  "teile": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ANGEBOTSTEIL",
+    "positionen": null,
+    "anfrageSubreferenz": "text",
+    "lieferstellenangebotsteil": null,
+    "gesamtmengeangebotsteil": null,
+    "gesamtkostenangebotsteil": null,
+    "lieferzeitraum": null
+   }
+  ],
+  "gesamtmenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "gesamtkosten": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  }
+ },
+ "AufAbschlag": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "AUFABSCHLAG",
+  "bezeichnung": "text",
+  "staffeln": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISSTAFFEL",
+    "bezeichnung": "text",
+    "preis": "12.340",
+    "staffelgrenzeVon": "12.340",
+    "staffelgrenzeBis": "12.340",
+    "sigmoidparameter": null,
+    "artikelId": "text"
+   }
+  ],
+  "beschreibung": "text",
+  "aufAbschlagstyp": "ABSOLUT",
+  "aufAbschlagsziel": "GESAMTPREIS",
+  "einheit": "CT",
+  "website": "text",
+  "gueltigkeitszeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  }
+ },
+ "Ausschreibung": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "AUSSCHREIBUNG",
+  "ausschreibungsnummer": "text",
+  "ausschreibungstyp": "EUROPAWEIT",
+  "ausschreibungsstatus": "PHASE4",
+  "istKostenpflichtig": true,
+  "veroeffentlichungszeitpunkt": "2026-03-29T01:30:00Z",
+  "ausschreibender": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "abgabefrist": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "bindefrist": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "lose": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "AUSSCHREIBUNGSLOS",
+    "losnummer": "text",
+    "bezeichnung": "text",
+    "preismodell": "TRANCHE",
+    "energieart": "STROM_UND_GAS",
+    "wunschRechnungslegung": "VORKASSE",
+    "wunschVertragsform": "FAX",
+    "betreutDurch": "text",
+    "anzahlLieferstellen": 7,
+    "lieferstellen": null,
+    "lieferzeitraum": null,
+    "bemerkung": "text",
+    "gesamtMenge": null,
+    "wunschMindestmenge": null,
+    "wunschMaximalmenge": null,
+    "wiederholungsintervall": null,
+    "wunschKuendingungsfrist": null,
+    "wunschZahlungsziel": null
+   }
+  ],
+  "ausschreibungportal": "DTAD",
+  "webseite": "text"
+ },
+ "Ausschreibungsdetail": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "AUSSCHREIBUNGSDETAIL",
+  "marktlokationsId": "51238696781",
+  "netzebeneLieferung": "text",
+  "netzebeneMessung": "text",
+  "marktlokationsadresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ADRESSE",
+   "postleitzahl": "text",
+   "ort": "text",
+   "ortsteil": "text",
+   "strasse": "text",
+   "hausnummer": "text",
+   "postfach": "text",
+   "adresszusatz": "text",
+   "coErgaenzung": "text",
+   "landescode": "ZW"
+  },
+  "lieferzeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "netzbetreiber": "text",
+  "kunde": "text",
+  "zaehlernummer": "text",
+  "marktlokationsbezeichnung": "text",
+  "zaehlertechnik": "WASSERZAEHLER",
+  "istLastgangVorhanden": true,
+  "prognoseJahresarbeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "prognoseArbeitLieferzeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "prognoseLeistung": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "rechnungsadresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ADRESSE",
+   "postleitzahl": "text",
+   "ort": "text",
+   "ortsteil": "text",
+   "strasse": "text",
+   "hausnummer": "text",
+   "postfach": "text",
+   "adresszusatz": "text",
+   "coErgaenzung": "text",
+   "landescode": "ZW"
+  }
+ },
+ "Ausschreibungslos": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "AUSSCHREIBUNGSLOS",
+  "losnummer": "text",
+  "bezeichnung": "text",
+  "preismodell": "TRANCHE",
+  "energieart": "STROM_UND_GAS",
+  "wunschRechnungslegung": "VORKASSE",
+  "wunschVertragsform": "FAX",
+  "betreutDurch": "text",
+  "anzahlLieferstellen": 7,
+  "lieferstellen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "AUSSCHREIBUNGSDETAIL",
+    "marktlokationsId": "51238696781",
+    "netzebeneLieferung": "text",
+    "netzebeneMessung": "text",
+    "marktlokationsadresse": null,
+    "lieferzeitraum": null,
+    "netzbetreiber": "text",
+    "kunde": "text",
+    "zaehlernummer": "text",
+    "marktlokationsbezeichnung": "text",
+    "zaehlertechnik": "WASSERZAEHLER",
+    "istLastgangVorhanden": true,
+    "prognoseJahresarbeit": null,
+    "prognoseArbeitLieferzeitraum": null,
+    "prognoseLeistung": null,
+    "rechnungsadresse": null
+   }
+  ],
+  "lieferzeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "bemerkung": "text",
+  "gesamtMenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "wunschMindestmenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "wunschMaximalmenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "wiederholungsintervall": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "wunschKuendingungsfrist": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "wunschZahlungsziel": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  }
+ },
+ "Betrag": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "BETRAG",
+  "wert": "12.340",
+  "waehrung": "ZWL"
+ },
+ "Bilanzierung": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "BILANZIERUNG",
+  "marktlokationsId": "51238696781",
+  "lastprofil": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "LASTPROFIL",
+    "bezeichnung": "text",
+    "profilschar": "text",
+    "verfahren": "ANALYTISCH",
+    "istEinspeisung": true,
+    "tagesparameter": null,
+    "profilart": "ART_TAGESPARAMETERABHAENGIGES_EINSPEISEPROFIL",
+    "herausgeber": "text"
+   }
+  ],
+  "bilanzierungsbeginn": "2026-03-29T01:30:00Z",
+  "bilanzierungsende": "2026-03-29T01:30:00Z",
+  "bilanzkreis": "text",
+  "jahresverbrauchsprognose": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "temperaturArbeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "kundenwert": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "verbrauchsaufteilung": "12.340",
+  "zeitreihentyp": "SES_TES",
+  "aggregationsverantwortung": "VNB",
+  "prognosegrundlage": "PROFILE",
+  "detailsPrognosegrundlage": [
+   "TLP_TEP"
+  ],
+  "wahlrechtPrognosegrundlage": "NICHT_WEGEN_ENWG",
+  "fallgruppenzuordnung": "GABI_RLM_IM_NOMINIERUNGSERSATZVERFAHREN",
+  "prioritaet": 7,
+  "grundWahlrechtPrognosegrundlage": "NICHT_WEGEN_ENWG",
+  "abwicklungsmodell": "MODELL_2"
+ },
+ "Buendelvertrag": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "BUENDELVERTRAG",
+  "vertragsnummer": "text",
+  "vertragsart": "BUENDELVERTRAG",
+  "vertragsstatus": "BEENDET",
+  "sparte": "STROM_UND_GAS",
+  "vertragsbeginn": "2026-03-29T01:30:00Z",
+  "vertragsende": "2026-03-29T01:30:00Z",
+  "vertragspartner1": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "vertragspartner2": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "einzelvertraege": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "VERTRAG",
+    "vertragsnummer": "text",
+    "vertragsart": "BUENDELVERTRAG",
+    "vertragsstatus": "BEENDET",
+    "sparte": "STROM_UND_GAS",
+    "vertragsbeginn": "2026-03-29T01:30:00Z",
+    "vertragsende": "2026-03-29T01:30:00Z",
+    "vertragspartner1": null,
+    "vertragspartner2": null,
+    "vertragsteile": null,
+    "beschreibung": "text",
+    "vertragskonditionen": null,
+    "unterzeichnervp1": null,
+    "unterzeichnervp2": null
+   }
+  ],
+  "vertragskonditionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "VERTRAGSKONDITIONEN",
+    "beschreibung": "text",
+    "anzahlAbschlaege": "12.340",
+    "vertragslaufzeit": null,
+    "kuendigungsfrist": null,
+    "vertragsverlaengerung": null,
+    "abschlagszyklus": null
+   }
+  ],
+  "unterzeichnervp1": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "UNTERSCHRIFT",
+    "name": "text",
+    "ort": "text",
+    "datum": "2026-03-29T01:30:00Z"
+   }
+  ],
+  "unterzeichnervp2": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "UNTERSCHRIFT",
+    "name": "text",
+    "ort": "text",
+    "datum": "2026-03-29T01:30:00Z"
+   }
+  ],
+  "beschreibung": "text"
+ },
+ "Dienstleistung": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "DIENSTLEISTUNG",
+  "dienstleistungstyp": "INKASSOKOSTEN",
+  "bezeichnung": "text"
+ },
+ "EinheitsPreisposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "EINHEITSPREISPOSITION",
+  "bezeichnung": "text",
+  "preisreferenz": "PAUSCHAL",
+  "preis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  }
+ },
+ "Energieherkunft": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ENERGIEHERKUNFT",
+  "erzeugungsart": "KLIMANEUTRALES_GAS",
+  "anteilProzent": "12.340"
+ },
+ "Energiemenge": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "ENERGIEMENGE",
+  "obisKennzahl": "1-0:1.8.0",
+  "beschreibung": "text",
+  "zeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "menge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  }
+ },
+ "Energiemix": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ENERGIEMIX",
+  "energiemixnummer": 7,
+  "energieart": "STROM_UND_GAS",
+  "bezeichnung": "text",
+  "gueltigkeitsjahr": 7,
+  "anteil": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ENERGIEHERKUNFT",
+    "erzeugungsart": "KLIMANEUTRALES_GAS",
+    "anteilProzent": "12.340"
+   }
+  ],
+  "bemerkung": "text",
+  "co2Emission": "12.340",
+  "atommuell": "12.340",
+  "oekozertifikate": [
+   "TUEV_SUED_EE02"
+  ],
+  "oekolabel": [
+   "WATERGREEN_PLUS"
+  ],
+  "istInOekoTopTen": true,
+  "website": "text"
+ },
+ "Fremdkosten": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "FREMDKOSTEN",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "summeKosten": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "kostenbloecke": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "FREMDKOSTENBLOCK",
+    "kostenblockbezeichnung": "text",
+    "kostenpositionen": null,
+    "summeKostenblock": null
+   }
+  ]
+ },
+ "Fremdkostenblock": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "FREMDKOSTENBLOCK",
+  "kostenblockbezeichnung": "text",
+  "kostenpositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "FREMDKOSTENPOSITION",
+    "positionstitel": "text",
+    "betragKostenposition": null,
+    "artikelbezeichnung": "text",
+    "einzelpreis": null,
+    "von": "2026-03-29T01:30:00Z",
+    "bis": "2026-03-29T01:30:00Z",
+    "menge": null,
+    "zeitmenge": null,
+    "artikeldetail": "text",
+    "marktpartnername": "text",
+    "marktpartnercode": "text",
+    "gebietcodeEic": "10YDE-EON------1",
+    "linkPreisblatt": "text"
+   }
+  ],
+  "summeKostenblock": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  }
+ },
+ "Fremdkostenposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "FREMDKOSTENPOSITION",
+  "positionstitel": "text",
+  "betragKostenposition": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "artikelbezeichnung": "text",
+  "einzelpreis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "von": "2026-03-29T01:30:00Z",
+  "bis": "2026-03-29T01:30:00Z",
+  "menge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "zeitmenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "artikeldetail": "text",
+  "marktpartnername": "text",
+  "marktpartnercode": "text",
+  "gebietcodeEic": "10YDE-EON------1",
+  "linkPreisblatt": "text"
+ },
+ "Geokoordinaten": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "GEOKOORDINATEN",
+  "breitengrad": "12.340",
+  "laengengrad": "12.340"
+ },
+ "Geraet": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "GERAET",
+  "geraetenummer": "text",
+  "bezeichnung": "text",
+  "geraeteklasse": "ZAEHLEINRICHTUNG",
+  "geraetetyp": "ZUSTANDS_MU"
+ },
+ "Geschaeftspartner": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "GESCHAEFTSPARTNER",
+  "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+  "individuelleAnrede": "text",
+  "titel": "PROF_DR",
+  "vorname": "text",
+  "nachname": "text",
+  "ansprechpartner": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "PERSON",
+    "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+    "individuelleAnrede": "text",
+    "titel": "PROF_DR",
+    "vorname": "text",
+    "nachname": "text",
+    "kontaktwege": null,
+    "geburtsdatum": "2026-03-29",
+    "kommentar": "text",
+    "zustaendigkeiten": null,
+    "adresse": null
+   }
+  ],
+  "organisationstyp": "STAATLICHE_BEHOERDE",
+  "organisationsname": "text",
+  "kontaktwege": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "KONTAKTWEG",
+    "kontaktart": "SMS",
+    "beschreibung": "text",
+    "kontaktwert": "text",
+    "istBevorzugterKontaktweg": true
+   }
+  ],
+  "geschaeftspartnerrollen": [
+   "MARKTPARTNER"
+  ],
+  "handelsregisternummer": "text",
+  "amtsgericht": "text",
+  "umsatzsteuerId": "text",
+  "glaeubigerId": "text",
+  "website": "text",
+  "adresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ADRESSE",
+   "postleitzahl": "text",
+   "ort": "text",
+   "ortsteil": "text",
+   "strasse": "text",
+   "hausnummer": "text",
+   "postfach": "text",
+   "adresszusatz": "text",
+   "coErgaenzung": "text",
+   "landescode": "ZW"
+  }
+ },
+ "Katasteradresse": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "KATASTERADRESSE",
+  "gemarkungFlur": "text",
+  "flurstueck": "text"
+ },
+ "Konfigurationsprodukt": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "KONFIGURATIONSPRODUKT",
+  "produktcode": "text",
+  "leistungskurvendefinition": "text",
+  "schaltzeitdefinition": "text",
+  "marktpartner": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  }
+ },
+ "Kontaktweg": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "KONTAKTWEG",
+  "kontaktart": "SMS",
+  "beschreibung": "text",
+  "kontaktwert": "text",
+  "istBevorzugterKontaktweg": true
+ },
+ "Konzessionsabgabe": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "KONZESSIONSABGABE",
+  "satz": "TSS",
+  "kosten": "12.340",
+  "kategorie": "text"
+ },
+ "Kosten": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "KOSTEN",
+  "kostenklasse": "ENERGIEVERSORGUNGSKOSTEN",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "kostenbloecke": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "KOSTENBLOCK",
+    "kostenblockbezeichnung": "text",
+    "summeKostenblock": null,
+    "kostenpositionen": null
+   }
+  ],
+  "summeKosten": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "BETRAG",
+    "wert": "12.340",
+    "waehrung": "ZWL"
+   }
+  ]
+ },
+ "Kostenblock": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "KOSTENBLOCK",
+  "kostenblockbezeichnung": "text",
+  "summeKostenblock": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "kostenpositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "KOSTENPOSITION",
+    "positionstitel": "text",
+    "betragKostenposition": null,
+    "artikelbezeichnung": "text",
+    "einzelpreis": null,
+    "von": "2026-03-29T01:30:00Z",
+    "bis": "2026-03-29T01:30:00Z",
+    "menge": null,
+    "zeitmenge": null,
+    "artikeldetail": "text"
+   }
+  ]
+ },
+ "Kostenposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "KOSTENPOSITION",
+  "positionstitel": "text",
+  "betragKostenposition": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "artikelbezeichnung": "text",
+  "einzelpreis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "von": "2026-03-29T01:30:00Z",
+  "bis": "2026-03-29T01:30:00Z",
+  "menge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "zeitmenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "artikeldetail": "text"
+ },
+ "Lastgang": {
+  "version": null,
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "LASTGANG",
+  "sparte": "STROM_UND_GAS",
+  "messgroesse": "DIMENSIONSLOS",
+  "marktlokation": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTLOKATION",
+   "marktlokationsId": "51238696781",
+   "sparte": "STROM_UND_GAS",
+   "energierichtung": "EINSP",
+   "bilanzierungsmethode": "IMS",
+   "netzebene": "ND",
+   "verbrauchsart": "WS",
+   "netzbetreibercodenr": "9900000000003",
+   "gebietstyp": "VERSORGUNGSGEBIET",
+   "netzgebietsnr": "text",
+   "bilanzierungsgebiet": "text",
+   "grundversorgercodenr": "9900000000003",
+   "gasqualitaet": "L_GAS",
+   "endkunde": null,
+   "lokationsadresse": null,
+   "geoadresse": null,
+   "katasterinformation": null,
+   "kundengruppen": [
+    "WAERMEPUMPE"
+   ],
+   "regelzone": "10YDE-EON------1",
+   "marktgebiet": "10YDE-EON------1",
+   "zaehlwerke": null,
+   "verbrauchsmengen": null,
+   "zaehlwerkeDerBeteiligtenMarktrolle": null,
+   "lokationszuordnungen": null,
+   "lokationsbuendelObjektcode": "text"
+  },
+  "messlokation": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MESSLOKATION",
+   "messlokationsId": "DE0000000000000000000000000000001",
+   "sparte": "STROM_UND_GAS",
+   "netzebeneMessung": "ND",
+   "messgebietnr": "text",
+   "geraete": null,
+   "messdienstleistung": null,
+   "messlokationszaehler": null,
+   "grundzustaendigerMsbCodenr": "9900000000003",
+   "grundzustaendigerMsbimCodenr": "9900000000003",
+   "messadresse": null,
+   "geoadresse": null,
+   "katasterinformation": null,
+   "lokationszuordnungen": null,
+   "lokationsbuendelObjektcode": "text"
+  },
+  "werte": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZEITREIHENWERT",
+    "zeitraum": null,
+    "wert": "12.340",
+    "status": "FEHLT",
+    "statuszusatz": "ZG3_UMSTELLUNGGASQUALITAET"
+   }
+  ],
+  "obisKennzahl": "1-0:1.8.0",
+  "zeitIntervallLaenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  }
+ },
+ "Lastprofil": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "LASTPROFIL",
+  "bezeichnung": "text",
+  "profilschar": "text",
+  "verfahren": "ANALYTISCH",
+  "istEinspeisung": true,
+  "tagesparameter": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "TAGESPARAMETER",
+   "klimazone": "text",
+   "temperaturmessstelle": "text",
+   "dienstanbieter": "text",
+   "herausgeber": "text"
+  },
+  "profilart": "ART_TAGESPARAMETERABHAENGIGES_EINSPEISEPROFIL",
+  "herausgeber": "text"
+ },
+ "LastvariablePreisposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "LASTVARIABLEPREISPOSITION",
+  "bezeichnung": "text",
+  "preisreferenz": "PAUSCHAL",
+  "preisWaehrungseinheit": "CT",
+  "preisBezugseinheit": "DIMENSIONSLOS",
+  "staffelgrenzeneinheit": "DIMENSIONSLOS",
+  "tarifkalkulationsmethode": "PAKETPREIS",
+  "preisstaffeln": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISSTAFFEL",
+    "bezeichnung": "text",
+    "preis": "12.340",
+    "staffelgrenzeVon": "12.340",
+    "staffelgrenzeBis": "12.340",
+    "sigmoidparameter": null,
+    "artikelId": "text"
+   }
+  ]
+ },
+ "Lokationszuordnung": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "LOKATIONSZUORDNUNG",
+  "marktlokationen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "MARKTLOKATION",
+    "marktlokationsId": "51238696781",
+    "sparte": "STROM_UND_GAS",
+    "energierichtung": "EINSP",
+    "bilanzierungsmethode": "IMS",
+    "netzebene": "ND",
+    "verbrauchsart": "WS",
+    "netzbetreibercodenr": "9900000000003",
+    "gebietstyp": "VERSORGUNGSGEBIET",
+    "netzgebietsnr": "text",
+    "bilanzierungsgebiet": "text",
+    "grundversorgercodenr": "9900000000003",
+    "gasqualitaet": "L_GAS",
+    "endkunde": null,
+    "lokationsadresse": null,
+    "geoadresse": null,
+    "katasterinformation": null,
+    "kundengruppen": [
+     "WAERMEPUMPE"
+    ],
+    "regelzone": "10YDE-EON------1",
+    "marktgebiet": "10YDE-EON------1",
+    "zaehlwerke": null,
+    "verbrauchsmengen": null,
+    "zaehlwerkeDerBeteiligtenMarktrolle": null,
+    "lokationszuordnungen": null,
+    "lokationsbuendelObjektcode": "text"
+   }
+  ],
+  "messlokationen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "MESSLOKATION",
+    "messlokationsId": "DE0000000000000000000000000000001",
+    "sparte": "STROM_UND_GAS",
+    "netzebeneMessung": "ND",
+    "messgebietnr": "text",
+    "geraete": null,
+    "messdienstleistung": null,
+    "messlokationszaehler": null,
+    "grundzustaendigerMsbCodenr": "9900000000003",
+    "grundzustaendigerMsbimCodenr": "9900000000003",
+    "messadresse": null,
+    "geoadresse": null,
+    "katasterinformation": null,
+    "lokationszuordnungen": null,
+    "lokationsbuendelObjektcode": "text"
+   }
+  ],
+  "netzlokationen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "NETZLOKATION",
+    "netzlokationsId": "E1234567891",
+    "sparte": "STROM_UND_GAS",
+    "netzanschlussleistung": null,
+    "grundzustaendigerMsbCodenr": "9900000000003",
+    "steuerkanal": true,
+    "obiskennzahl": "1-0:1.8.0",
+    "verwendungszweck": null,
+    "konfigurationsprodukte": null,
+    "eigenschaftMsbLokation": "UENB",
+    "lokationszuordnungen": null,
+    "lokationsbuendelObjektcode": "text"
+   }
+  ],
+  "technischeRessourcen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "TECHNISCHERESSOURCE",
+    "technischeRessourceId": "D1234567892",
+    "vorgelagerteMesslokationId": "DE0000000000000000000000000000001",
+    "zugeordneteMarktlokationId": "51238696781",
+    "zugeordneteSteuerbareRessourceId": "C1234567893",
+    "nennleistungaufnahme": null,
+    "nennleistungabgabe": null,
+    "speicherkapazitaet": null,
+    "technischeRessourceNutzung": "SPEICHER",
+    "technischeRessourceVerbrauchsart": "STRASSENBELEUCHTUNG",
+    "waermenutzung": "DIREKTHEIZUNG",
+    "emobilitaetsart": "LADEPARK",
+    "erzeugungsart": "KLIMANEUTRALES_GAS",
+    "speicherart": "SONSTIGE_SPEICHERART",
+    "lokationszuordnungen": null,
+    "lokationsbuendelObjektcode": "text",
+    "istFernschaltbar": true,
+    "istUnterbrechbar": true
+   }
+  ],
+  "steuerbareRessourcen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "STEUERBARERESSOURCE",
+    "steuerbareRessourceId": "C1234567893",
+    "steuerkanalLeistungsbeschreibung": "GESTUFT",
+    "zugeordneteMsbCodenummer": "9900000000003",
+    "konfigurationsprodukte": null,
+    "eigenschaftMsbLokation": "UENB",
+    "lokationszuordnungen": null,
+    "lokationsbuendelObjektcode": "text"
+   }
+  ],
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "zuordnungstyp": "text",
+  "lokationsbuendelcode": "text"
+ },
+ "MarktgebietInfo": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "MARKTGEBIETINFO",
+  "marktgebiet": "text",
+  "marktgebietcode": "text"
+ },
+ "Marktlokation": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "MARKTLOKATION",
+  "marktlokationsId": "51238696781",
+  "sparte": "STROM_UND_GAS",
+  "energierichtung": "EINSP",
+  "bilanzierungsmethode": "IMS",
+  "netzebene": "ND",
+  "verbrauchsart": "WS",
+  "netzbetreibercodenr": "9900000000003",
+  "gebietstyp": "VERSORGUNGSGEBIET",
+  "netzgebietsnr": "text",
+  "bilanzierungsgebiet": "text",
+  "grundversorgercodenr": "9900000000003",
+  "gasqualitaet": "L_GAS",
+  "endkunde": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "lokationsadresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ADRESSE",
+   "postleitzahl": "text",
+   "ort": "text",
+   "ortsteil": "text",
+   "strasse": "text",
+   "hausnummer": "text",
+   "postfach": "text",
+   "adresszusatz": "text",
+   "coErgaenzung": "text",
+   "landescode": "ZW"
+  },
+  "geoadresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "GEOKOORDINATEN",
+   "breitengrad": "12.340",
+   "laengengrad": "12.340"
+  },
+  "katasterinformation": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "KATASTERADRESSE",
+   "gemarkungFlur": "text",
+   "flurstueck": "text"
+  },
+  "kundengruppen": [
+   "WAERMEPUMPE"
+  ],
+  "regelzone": "10YDE-EON------1",
+  "marktgebiet": "10YDE-EON------1",
+  "zaehlwerke": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZAEHLWERK",
+    "zaehlwerkId": "text",
+    "bezeichnung": "text",
+    "richtung": "EINSP",
+    "obisKennzahl": "1-0:1.8.0",
+    "wandlerfaktor": "12.340",
+    "einheit": "DIMENSIONSLOS",
+    "istSchwachlastfaehig": true,
+    "verwendungszwecke": null,
+    "verbrauchsart": "WS",
+    "waermenutzung": "DIREKTHEIZUNG",
+    "konzessionsabgabe": null,
+    "istSteuerbefreit": true,
+    "vorkommastelle": 7,
+    "nachkommastelle": 7,
+    "istAbrechnungsrelevant": true,
+    "anzahlAblesungen": 7,
+    "zaehlzeitregister": null,
+    "messwerte": null
+   }
+  ],
+  "verbrauchsmengen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "ENERGIEMENGE",
+    "obisKennzahl": "1-0:1.8.0",
+    "beschreibung": "text",
+    "zeitraum": null,
+    "menge": null
+   }
+  ],
+  "zaehlwerkeDerBeteiligtenMarktrolle": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZAEHLWERK",
+    "zaehlwerkId": "text",
+    "bezeichnung": "text",
+    "richtung": "EINSP",
+    "obisKennzahl": "1-0:1.8.0",
+    "wandlerfaktor": "12.340",
+    "einheit": "DIMENSIONSLOS",
+    "istSchwachlastfaehig": true,
+    "verwendungszwecke": null,
+    "verbrauchsart": "WS",
+    "waermenutzung": "DIREKTHEIZUNG",
+    "konzessionsabgabe": null,
+    "istSteuerbefreit": true,
+    "vorkommastelle": 7,
+    "nachkommastelle": 7,
+    "istAbrechnungsrelevant": true,
+    "anzahlAblesungen": 7,
+    "zaehlzeitregister": null,
+    "messwerte": null
+   }
+  ],
+  "lokationszuordnungen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "LOKATIONSZUORDNUNG",
+    "marktlokationen": null,
+    "messlokationen": null,
+    "netzlokationen": null,
+    "technischeRessourcen": null,
+    "steuerbareRessourcen": null,
+    "gueltigkeit": null,
+    "zuordnungstyp": "text",
+    "lokationsbuendelcode": "text"
+   }
+  ],
+  "lokationsbuendelObjektcode": "text"
+ },
+ "Marktteilnehmer": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "MARKTTEILNEHMER",
+  "marktrolle": "UENB",
+  "rollencodenummer": "9900000000003",
+  "rollencodetyp": "GLN",
+  "sparte": "STROM_UND_GAS",
+  "makoadresse": [
+   "text"
+  ],
+  "geschaeftspartner": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  }
+ },
+ "Menge": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "MENGE",
+  "wert": "12.340",
+  "einheit": "DIMENSIONSLOS"
+ },
+ "Messlokation": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "MESSLOKATION",
+  "messlokationsId": "DE0000000000000000000000000000001",
+  "sparte": "STROM_UND_GAS",
+  "netzebeneMessung": "ND",
+  "messgebietnr": "text",
+  "geraete": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "GERAET",
+    "geraetenummer": "text",
+    "bezeichnung": "text",
+    "geraeteklasse": "ZAEHLEINRICHTUNG",
+    "geraetetyp": "ZUSTANDS_MU"
+   }
+  ],
+  "messdienstleistung": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "DIENSTLEISTUNG",
+    "dienstleistungstyp": "INKASSOKOSTEN",
+    "bezeichnung": "text"
+   }
+  ],
+  "messlokationszaehler": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "ZAEHLER",
+    "zaehlernummer": "text",
+    "sparte": "STROM_UND_GAS",
+    "zaehlerauspraegung": "ZWEIRICHTUNGSZAEHLER",
+    "zaehlertyp": "WASSERZAEHLER",
+    "zaehlwerke": null,
+    "registeranzahl": "MEHRTARIF",
+    "zaehlerkonstante": "12.340",
+    "eichungBis": "2026-03-29T01:30:00Z",
+    "letzteEichung": "2026-03-29T01:30:00Z",
+    "zaehlerhersteller": null,
+    "istFernauslesbar": true,
+    "zaehlertypSpezifikation": "MME_MEDA",
+    "befestigungsart": "ZWEISTUTZEN",
+    "zaehlergroesse": "G16000",
+    "geraete": null
+   }
+  ],
+  "grundzustaendigerMsbCodenr": "9900000000003",
+  "grundzustaendigerMsbimCodenr": "9900000000003",
+  "messadresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ADRESSE",
+   "postleitzahl": "text",
+   "ort": "text",
+   "ortsteil": "text",
+   "strasse": "text",
+   "hausnummer": "text",
+   "postfach": "text",
+   "adresszusatz": "text",
+   "coErgaenzung": "text",
+   "landescode": "ZW"
+  },
+  "geoadresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "GEOKOORDINATEN",
+   "breitengrad": "12.340",
+   "laengengrad": "12.340"
+  },
+  "katasterinformation": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "KATASTERADRESSE",
+   "gemarkungFlur": "text",
+   "flurstueck": "text"
+  },
+  "lokationszuordnungen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "LOKATIONSZUORDNUNG",
+    "marktlokationen": null,
+    "messlokationen": null,
+    "netzlokationen": null,
+    "technischeRessourcen": null,
+    "steuerbareRessourcen": null,
+    "gueltigkeit": null,
+    "zuordnungstyp": "text",
+    "lokationsbuendelcode": "text"
+   }
+  ],
+  "lokationsbuendelObjektcode": "text"
+ },
+ "Messwert": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "MESSWERT",
+  "messwertstatus": "FEHLT",
+  "messwertstatuszusatz": "ZG3_UMSTELLUNGGASQUALITAET",
+  "zeitpunkt": "2026-03-29T01:30:00Z",
+  "wert": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  }
+ },
+ "Netzlokation": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "NETZLOKATION",
+  "netzlokationsId": "E1234567891",
+  "sparte": "STROM_UND_GAS",
+  "netzanschlussleistung": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "grundzustaendigerMsbCodenr": "9900000000003",
+  "steuerkanal": true,
+  "obiskennzahl": "1-0:1.8.0",
+  "verwendungszweck": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "VERWENDUNGSZWECKPROMARKTROLLE",
+   "marktrolle": "UENB",
+   "zwecke": [
+    "ERMITTLUNG_AUSGEGLICHENHEIT_BILANZKREIS"
+   ]
+  },
+  "konfigurationsprodukte": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "KONFIGURATIONSPRODUKT",
+    "produktcode": "text",
+    "leistungskurvendefinition": "text",
+    "schaltzeitdefinition": "text",
+    "marktpartner": null
+   }
+  ],
+  "eigenschaftMsbLokation": "UENB",
+  "lokationszuordnungen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "LOKATIONSZUORDNUNG",
+    "marktlokationen": null,
+    "messlokationen": null,
+    "netzlokationen": null,
+    "technischeRessourcen": null,
+    "steuerbareRessourcen": null,
+    "gueltigkeit": null,
+    "zuordnungstyp": "text",
+    "lokationsbuendelcode": "text"
+   }
+  ],
+  "lokationsbuendelObjektcode": "text"
+ },
+ "Person": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "PERSON",
+  "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+  "individuelleAnrede": "text",
+  "titel": "PROF_DR",
+  "vorname": "text",
+  "nachname": "text",
+  "kontaktwege": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "KONTAKTWEG",
+    "kontaktart": "SMS",
+    "beschreibung": "text",
+    "kontaktwert": "text",
+    "istBevorzugterKontaktweg": true
+   }
+  ],
+  "geburtsdatum": "2026-03-29",
+  "kommentar": "text",
+  "zustaendigkeiten": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZUSTAENDIGKEIT",
+    "themengebiet": "BEWEGUNGSDATEN",
+    "position": "text",
+    "abteilung": "text"
+   }
+  ],
+  "adresse": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ADRESSE",
+   "postleitzahl": "text",
+   "ort": "text",
+   "ortsteil": "text",
+   "strasse": "text",
+   "hausnummer": "text",
+   "postfach": "text",
+   "adresszusatz": "text",
+   "coErgaenzung": "text",
+   "landescode": "ZW"
+  }
+ },
+ "Preis": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "PREIS",
+  "wert": "12.340",
+  "einheit": "CT",
+  "bezugswert": "DIMENSIONSLOS",
+  "status": "ENDGUELTIG"
+ },
+ "Preisblatt": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "PREISBLATT",
+  "bezeichnung": "text",
+  "sparte": "STROM_UND_GAS",
+  "preisstatus": "ENDGUELTIG",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "preispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISPOSITION",
+    "berechnungsmethode": "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK",
+    "leistungstyp": "DIENSTLEISTUNG",
+    "leistungsbezeichnung": "text",
+    "preiseinheit": "CT",
+    "bezugsgroesse": "DIMENSIONSLOS",
+    "preisstaffeln": null,
+    "zeitbasis": "DIMENSIONSLOS",
+    "tarifzeit": "TZ_NT",
+    "bdewArtikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+    "zonungsgroesse": "ANZAHL",
+    "freimengeBlindarbeit": "12.340",
+    "freimengeLeistungsfaktor": "12.340",
+    "gruppenartikelId": "text"
+   }
+  ],
+  "herausgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  }
+ },
+ "PreisblattDienstleistung": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "PREISBLATTDIENSTLEISTUNG",
+  "bezeichnung": "text",
+  "sparte": "STROM_UND_GAS",
+  "preisstatus": "ENDGUELTIG",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "preispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISPOSITION",
+    "berechnungsmethode": "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK",
+    "leistungstyp": "DIENSTLEISTUNG",
+    "leistungsbezeichnung": "text",
+    "preiseinheit": "CT",
+    "bezugsgroesse": "DIMENSIONSLOS",
+    "preisstaffeln": null,
+    "zeitbasis": "DIMENSIONSLOS",
+    "tarifzeit": "TZ_NT",
+    "bdewArtikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+    "zonungsgroesse": "ANZAHL",
+    "freimengeBlindarbeit": "12.340",
+    "freimengeLeistungsfaktor": "12.340",
+    "gruppenartikelId": "text"
+   }
+  ],
+  "herausgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "bilanzierungsmethode": "IMS",
+  "basisdienstleistung": "INKASSOKOSTEN",
+  "geraetedetails": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GERAET",
+   "geraetenummer": "text",
+   "bezeichnung": "text",
+   "geraeteklasse": "ZAEHLEINRICHTUNG",
+   "geraetetyp": "ZUSTANDS_MU"
+  },
+  "inklusiveDienstleistungen": [
+   "INKASSOKOSTEN"
+  ]
+ },
+ "PreisblattHardware": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "PREISBLATTHARDWARE",
+  "bezeichnung": "text",
+  "sparte": "STROM_UND_GAS",
+  "preisstatus": "ENDGUELTIG",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "preispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISPOSITION",
+    "berechnungsmethode": "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK",
+    "leistungstyp": "DIENSTLEISTUNG",
+    "leistungsbezeichnung": "text",
+    "preiseinheit": "CT",
+    "bezugsgroesse": "DIMENSIONSLOS",
+    "preisstaffeln": null,
+    "zeitbasis": "DIMENSIONSLOS",
+    "tarifzeit": "TZ_NT",
+    "bdewArtikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+    "zonungsgroesse": "ANZAHL",
+    "freimengeBlindarbeit": "12.340",
+    "freimengeLeistungsfaktor": "12.340",
+    "gruppenartikelId": "text"
+   }
+  ],
+  "herausgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "bilanzierungsmethode": "IMS",
+  "messebene": "ND",
+  "basisgeraet": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GERAET",
+   "geraetenummer": "text",
+   "bezeichnung": "text",
+   "geraeteklasse": "ZAEHLEINRICHTUNG",
+   "geraetetyp": "ZUSTANDS_MU"
+  },
+  "inklusiveDienstleistungen": [
+   "INKASSOKOSTEN"
+  ],
+  "inklusiveGeraete": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "GERAET",
+    "geraetenummer": "text",
+    "bezeichnung": "text",
+    "geraeteklasse": "ZAEHLEINRICHTUNG",
+    "geraetetyp": "ZUSTANDS_MU"
+   }
+  ]
+ },
+ "PreisblattKonzessionsabgabe": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "PREISBLATTKONZESSIONSABGABE",
+  "bezeichnung": "text",
+  "sparte": "STROM_UND_GAS",
+  "preisstatus": "ENDGUELTIG",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "preispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISPOSITION",
+    "berechnungsmethode": "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK",
+    "leistungstyp": "DIENSTLEISTUNG",
+    "leistungsbezeichnung": "text",
+    "preiseinheit": "CT",
+    "bezugsgroesse": "DIMENSIONSLOS",
+    "preisstaffeln": null,
+    "zeitbasis": "DIMENSIONSLOS",
+    "tarifzeit": "TZ_NT",
+    "bdewArtikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+    "zonungsgroesse": "ANZAHL",
+    "freimengeBlindarbeit": "12.340",
+    "freimengeLeistungsfaktor": "12.340",
+    "gruppenartikelId": "text"
+   }
+  ],
+  "herausgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "kundengruppeKA": "SONDER_TSS"
+ },
+ "PreisblattMessung": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "PREISBLATTMESSUNG",
+  "bezeichnung": "text",
+  "sparte": "STROM_UND_GAS",
+  "preisstatus": "ENDGUELTIG",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "preispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISPOSITION",
+    "berechnungsmethode": "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK",
+    "leistungstyp": "DIENSTLEISTUNG",
+    "leistungsbezeichnung": "text",
+    "preiseinheit": "CT",
+    "bezugsgroesse": "DIMENSIONSLOS",
+    "preisstaffeln": null,
+    "zeitbasis": "DIMENSIONSLOS",
+    "tarifzeit": "TZ_NT",
+    "bdewArtikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+    "zonungsgroesse": "ANZAHL",
+    "freimengeBlindarbeit": "12.340",
+    "freimengeLeistungsfaktor": "12.340",
+    "gruppenartikelId": "text"
+   }
+  ],
+  "herausgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "bilanzierungsmethode": "IMS",
+  "messebene": "ND",
+  "zaehler": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "ZAEHLER",
+   "zaehlernummer": "text",
+   "sparte": "STROM_UND_GAS",
+   "zaehlerauspraegung": "ZWEIRICHTUNGSZAEHLER",
+   "zaehlertyp": "WASSERZAEHLER",
+   "zaehlwerke": null,
+   "registeranzahl": "MEHRTARIF",
+   "zaehlerkonstante": "12.340",
+   "eichungBis": "2026-03-29T01:30:00Z",
+   "letzteEichung": "2026-03-29T01:30:00Z",
+   "zaehlerhersteller": null,
+   "istFernauslesbar": true,
+   "zaehlertypSpezifikation": "MME_MEDA",
+   "befestigungsart": "ZWEISTUTZEN",
+   "zaehlergroesse": "G16000",
+   "geraete": null
+  },
+  "inklusiveDienstleistungen": [
+   "INKASSOKOSTEN"
+  ],
+  "inklusiveGeraete": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "GERAET",
+    "geraetenummer": "text",
+    "bezeichnung": "text",
+    "geraeteklasse": "ZAEHLEINRICHTUNG",
+    "geraetetyp": "ZUSTANDS_MU"
+   }
+  ]
+ },
+ "PreisblattNetznutzung": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "PREISBLATTNETZNUTZUNG",
+  "bezeichnung": "text",
+  "sparte": "STROM_UND_GAS",
+  "preisstatus": "ENDGUELTIG",
+  "gueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "preispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISPOSITION",
+    "berechnungsmethode": "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK",
+    "leistungstyp": "DIENSTLEISTUNG",
+    "leistungsbezeichnung": "text",
+    "preiseinheit": "CT",
+    "bezugsgroesse": "DIMENSIONSLOS",
+    "preisstaffeln": null,
+    "zeitbasis": "DIMENSIONSLOS",
+    "tarifzeit": "TZ_NT",
+    "bdewArtikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+    "zonungsgroesse": "ANZAHL",
+    "freimengeBlindarbeit": "12.340",
+    "freimengeLeistungsfaktor": "12.340",
+    "gruppenartikelId": "text"
+   }
+  ],
+  "herausgeber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "bilanzierungsmethode": "IMS",
+  "netzebene": "ND",
+  "kundengruppe": "SLP_G_HKO"
+ },
+ "Preisgarantie": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "PREISGARANTIE",
+  "preisgarantietyp": "NUR_ENERGIEPREIS",
+  "zeitlicheGueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "beschreibung": "text"
+ },
+ "Preisposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "PREISPOSITION",
+  "berechnungsmethode": "VERBRAUCH_UEBER_SLP_GRENZE_FUNKTIONSBEZOGEN_WEITERE_BERECHNUNG_ALS_LGK",
+  "leistungstyp": "DIENSTLEISTUNG",
+  "leistungsbezeichnung": "text",
+  "preiseinheit": "CT",
+  "bezugsgroesse": "DIMENSIONSLOS",
+  "preisstaffeln": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISSTAFFEL",
+    "bezeichnung": "text",
+    "preis": "12.340",
+    "staffelgrenzeVon": "12.340",
+    "staffelgrenzeBis": "12.340",
+    "sigmoidparameter": null,
+    "artikelId": "text"
+   }
+  ],
+  "zeitbasis": "DIMENSIONSLOS",
+  "tarifzeit": "TZ_NT",
+  "bdewArtikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+  "zonungsgroesse": "ANZAHL",
+  "freimengeBlindarbeit": "12.340",
+  "freimengeLeistungsfaktor": "12.340",
+  "gruppenartikelId": "text"
+ },
+ "Preisstaffel": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "PREISSTAFFEL",
+  "bezeichnung": "text",
+  "preis": "12.340",
+  "staffelgrenzeVon": "12.340",
+  "staffelgrenzeBis": "12.340",
+  "sigmoidparameter": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "SIGMOIDPARAMETER",
+   "A": "12.340",
+   "B": "12.340",
+   "C": "12.340",
+   "D": "12.340"
+  },
+  "artikelId": "text"
+ },
+ "Rechnung": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "RECHNUNG",
+  "rechnungsnummer": "text",
+  "rechnungsdatum": "2026-03-29T01:30:00Z",
+  "faelligkeitsdatum": "2026-03-29T01:30:00Z",
+  "rechnungstyp": "ZUSAETZLICHE_13TE_RECHNUNG",
+  "rechnungsperiode": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "rechnungsersteller": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "rechnungsempfaenger": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "gesamtnetto": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "gesamtsteuer": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "gesamtbrutto": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "zuZahlen": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "zaehler": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "ZAEHLER",
+    "zaehlernummer": "text",
+    "sparte": "STROM_UND_GAS",
+    "zaehlerauspraegung": "ZWEIRICHTUNGSZAEHLER",
+    "zaehlertyp": "WASSERZAEHLER",
+    "zaehlwerke": null,
+    "registeranzahl": "MEHRTARIF",
+    "zaehlerkonstante": "12.340",
+    "eichungBis": "2026-03-29T01:30:00Z",
+    "letzteEichung": "2026-03-29T01:30:00Z",
+    "zaehlerhersteller": null,
+    "istFernauslesbar": true,
+    "zaehlertypSpezifikation": "MME_MEDA",
+    "befestigungsart": "ZWEISTUTZEN",
+    "zaehlergroesse": "G16000",
+    "geraete": null
+   }
+  ],
+  "zukuenftigerAbschlag": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "kaeuferreferenz": "text",
+  "rechnungspositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "RECHNUNGSPOSITION",
+    "positionsnummer": 7,
+    "lieferungszeitraum": null,
+    "positionstext": "text",
+    "positionsMenge": null,
+    "einzelpreis": null,
+    "gesamtpreis": null,
+    "artikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+    "artikelId": "text",
+    "steuerbetrag": null,
+    "zeiteinheit": "DIMENSIONSLOS",
+    "zeitbezogeneMenge": null
+   }
+  ],
+  "rechnungstitel": "text",
+  "rechnungsstatus": "BEZAHLT",
+  "originalRechnungsnummer": "text",
+  "vorauszahlungen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "VORAUSZAHLUNG",
+    "betrag": null,
+    "datum": "2026-03-29T01:30:00Z",
+    "referenz": "text"
+   }
+  ],
+  "rabattNetto": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "steuerbetraege": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "STEUERBETRAG",
+    "steuerart": "VST",
+    "steuersatz": "12.340",
+    "basiswert": "12.340",
+    "steuerwert": "12.340",
+    "waehrungscode": "ZWL"
+   }
+  ],
+  "sparte": "STROM_UND_GAS",
+  "netznutzungrechnungsart": "SELBSTAUSGESTELLT",
+  "netznutzungrechnungstyp": "MEHRMINDERMENGENRECHNUNG",
+  "istOriginal": true,
+  "istSimuliert": true,
+  "istStorno": true,
+  "marktlokation": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTLOKATION",
+   "marktlokationsId": "51238696781",
+   "sparte": "STROM_UND_GAS",
+   "energierichtung": "EINSP",
+   "bilanzierungsmethode": "IMS",
+   "netzebene": "ND",
+   "verbrauchsart": "WS",
+   "netzbetreibercodenr": "9900000000003",
+   "gebietstyp": "VERSORGUNGSGEBIET",
+   "netzgebietsnr": "text",
+   "bilanzierungsgebiet": "text",
+   "grundversorgercodenr": "9900000000003",
+   "gasqualitaet": "L_GAS",
+   "endkunde": null,
+   "lokationsadresse": null,
+   "geoadresse": null,
+   "katasterinformation": null,
+   "kundengruppen": [
+    "WAERMEPUMPE"
+   ],
+   "regelzone": "10YDE-EON------1",
+   "marktgebiet": "10YDE-EON------1",
+   "zaehlwerke": null,
+   "verbrauchsmengen": null,
+   "zaehlwerkeDerBeteiligtenMarktrolle": null,
+   "lokationszuordnungen": null,
+   "lokationsbuendelObjektcode": "text"
+  },
+  "messlokation": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MESSLOKATION",
+   "messlokationsId": "DE0000000000000000000000000000001",
+   "sparte": "STROM_UND_GAS",
+   "netzebeneMessung": "ND",
+   "messgebietnr": "text",
+   "geraete": null,
+   "messdienstleistung": null,
+   "messlokationszaehler": null,
+   "grundzustaendigerMsbCodenr": "9900000000003",
+   "grundzustaendigerMsbimCodenr": "9900000000003",
+   "messadresse": null,
+   "geoadresse": null,
+   "katasterinformation": null,
+   "lokationszuordnungen": null,
+   "lokationsbuendelObjektcode": "text"
+  },
+  "teilrechnungen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "RECHNUNG",
+    "rechnungsnummer": "text",
+    "rechnungsdatum": "2026-03-29T01:30:00Z",
+    "faelligkeitsdatum": "2026-03-29T01:30:00Z",
+    "rechnungstyp": "ZUSAETZLICHE_13TE_RECHNUNG",
+    "rechnungsperiode": null,
+    "rechnungsersteller": null,
+    "rechnungsempfaenger": null,
+    "gesamtnetto": null,
+    "gesamtsteuer": null,
+    "gesamtbrutto": null,
+    "zuZahlen": null,
+    "zaehler": null,
+    "zukuenftigerAbschlag": null,
+    "kaeuferreferenz": "text",
+    "rechnungspositionen": null,
+    "rechnungstitel": "text",
+    "rechnungsstatus": "BEZAHLT",
+    "originalRechnungsnummer": "text",
+    "vorauszahlungen": null,
+    "rabattNetto": null,
+    "steuerbetraege": null,
+    "sparte": "STROM_UND_GAS",
+    "netznutzungrechnungsart": "SELBSTAUSGESTELLT",
+    "netznutzungrechnungstyp": "MEHRMINDERMENGENRECHNUNG",
+    "istOriginal": true,
+    "istSimuliert": true,
+    "istStorno": true,
+    "marktlokation": null,
+    "messlokation": null,
+    "teilrechnungen": null,
+    "zahlungsinformationen": null,
+    "vertrag": null,
+    "messstellenbetreiber": null,
+    "netzbetreiber": null,
+    "anfangszaehlerstand": null,
+    "endzaehlerstand": null,
+    "aktuellerVerbrauch": null,
+    "jahresverbrauch": null,
+    "vorjahresverbrauch": null,
+    "fremdkosten": null,
+    "referenzverbraeuche": null
+   }
+  ],
+  "zahlungsinformationen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZAHLUNGSINFORMATION",
+    "zahlungsart": "UEBERWEISUNG",
+    "iban": "text",
+    "bic": "text",
+    "kontoinhaber": "text",
+    "betreff": "text",
+    "sepaReferenz": "text"
+   }
+  ],
+  "vertrag": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "VERTRAG",
+   "vertragsnummer": "text",
+   "vertragsart": "BUENDELVERTRAG",
+   "vertragsstatus": "BEENDET",
+   "sparte": "STROM_UND_GAS",
+   "vertragsbeginn": "2026-03-29T01:30:00Z",
+   "vertragsende": "2026-03-29T01:30:00Z",
+   "vertragspartner1": null,
+   "vertragspartner2": null,
+   "vertragsteile": null,
+   "beschreibung": "text",
+   "vertragskonditionen": null,
+   "unterzeichnervp1": null,
+   "unterzeichnervp2": null
+  },
+  "messstellenbetreiber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "netzbetreiber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "anfangszaehlerstand": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "ENERGIEMENGE",
+   "obisKennzahl": "1-0:1.8.0",
+   "beschreibung": "text",
+   "zeitraum": null,
+   "menge": null
+  },
+  "endzaehlerstand": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "ENERGIEMENGE",
+   "obisKennzahl": "1-0:1.8.0",
+   "beschreibung": "text",
+   "zeitraum": null,
+   "menge": null
+  },
+  "aktuellerVerbrauch": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "ENERGIEMENGE",
+   "obisKennzahl": "1-0:1.8.0",
+   "beschreibung": "text",
+   "zeitraum": null,
+   "menge": null
+  },
+  "jahresverbrauch": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "ENERGIEMENGE",
+   "obisKennzahl": "1-0:1.8.0",
+   "beschreibung": "text",
+   "zeitraum": null,
+   "menge": null
+  },
+  "vorjahresverbrauch": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "ENERGIEMENGE",
+   "obisKennzahl": "1-0:1.8.0",
+   "beschreibung": "text",
+   "zeitraum": null,
+   "menge": null
+  },
+  "fremdkosten": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "FREMDKOSTEN",
+   "gueltigkeit": null,
+   "summeKosten": null,
+   "kostenbloecke": null
+  },
+  "referenzverbraeuche": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "ENERGIEMENGE",
+    "obisKennzahl": "1-0:1.8.0",
+    "beschreibung": "text",
+    "zeitraum": null,
+    "menge": null
+   }
+  ]
+ },
+ "Rechnungsposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "RECHNUNGSPOSITION",
+  "positionsnummer": 7,
+  "lieferungszeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "positionstext": "text",
+  "positionsMenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "einzelpreis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "gesamtpreis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "artikelnummer": "AUSGLEICHSENERGIE_UNTERDECKUNG",
+  "artikelId": "text",
+  "steuerbetrag": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "STEUERBETRAG",
+   "steuerart": "VST",
+   "steuersatz": "12.340",
+   "basiswert": "12.340",
+   "steuerwert": "12.340",
+   "waehrungscode": "ZWL"
+  },
+  "zeiteinheit": "DIMENSIONSLOS",
+  "zeitbezogeneMenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  }
+ },
+ "Region": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "REGION",
+  "bezeichnung": "text",
+  "beschreibung": "text",
+  "regionsoperationen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "REGIONSOPERATION",
+    "regionsoperator": "DIVISION",
+    "prioritaet": 7,
+    "bezeichnung": "text",
+    "bezeichnung2": "text",
+    "wertVon": "text",
+    "wertBis": "text",
+    "radiusInKm": "12.340",
+    "regionskriterium": "PLZ_BEREICH"
+   }
+  ]
+ },
+ "Regionsoperation": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "REGIONSOPERATION",
+  "regionsoperator": "DIVISION",
+  "prioritaet": 7,
+  "bezeichnung": "text",
+  "bezeichnung2": "text",
+  "wertVon": "text",
+  "wertBis": "text",
+  "radiusInKm": "12.340",
+  "regionskriterium": "PLZ_BEREICH"
+ },
+ "Regionspreis": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "REGIONSPREIS",
+  "regionszeitscheiben": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "REGIONSZEITSCHEIBE",
+    "region": null,
+    "zeitscheibengueltigkeit": null
+   }
+  ],
+  "tarifpreiszeitscheiben": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "TARIFPREISZEITSCHEIBE",
+    "zeitscheibengueltigkeit": null,
+    "einheitsPreispositionen": null,
+    "zeitvariablePreispositionen": null,
+    "lastvariablePreispositionen": null,
+    "relativePreispositionen": null
+   }
+  ]
+ },
+ "Regionszeitscheibe": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "REGIONSZEITSCHEIBE",
+  "region": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "REGION",
+   "bezeichnung": "text",
+   "beschreibung": "text",
+   "regionsoperationen": null
+  },
+  "zeitscheibengueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  }
+ },
+ "RelativePreisposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "RELATIVEPREISPOSITION",
+  "bezeichnung": "text",
+  "idReferenz": "text",
+  "wert": "12.340"
+ },
+ "Sigmoidparameter": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "SIGMOIDPARAMETER",
+  "A": "12.340",
+  "B": "12.340",
+  "C": "12.340",
+  "D": "12.340"
+ },
+ "Standorteigenschaften": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "STANDORTEIGENSCHAFTEN",
+  "eigenschaftenStrom": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "STANDORTEIGENSCHAFTENSTROM",
+    "bilanzierungsgebietEic": "10YDE-EON------1",
+    "regelzone": "text",
+    "regelzoneEic": "10YDE-EON------1"
+   }
+  ],
+  "eigenschaftenGas": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "STANDORTEIGENSCHAFTENGAS",
+   "netzkontonummern": [
+    "text"
+   ],
+   "marktgebiete": null
+  }
+ },
+ "StandorteigenschaftenGas": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "STANDORTEIGENSCHAFTENGAS",
+  "netzkontonummern": [
+   "text"
+  ],
+  "marktgebiete": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "MARKTGEBIETINFO",
+    "marktgebiet": "text",
+    "marktgebietcode": "text"
+   }
+  ]
+ },
+ "StandorteigenschaftenStrom": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "STANDORTEIGENSCHAFTENSTROM",
+  "bilanzierungsgebietEic": "10YDE-EON------1",
+  "regelzone": "text",
+  "regelzoneEic": "10YDE-EON------1"
+ },
+ "SteuerbareRessource": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "STEUERBARERESSOURCE",
+  "steuerbareRessourceId": "C1234567893",
+  "steuerkanalLeistungsbeschreibung": "GESTUFT",
+  "zugeordneteMsbCodenummer": "9900000000003",
+  "konfigurationsprodukte": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "KONFIGURATIONSPRODUKT",
+    "produktcode": "text",
+    "leistungskurvendefinition": "text",
+    "schaltzeitdefinition": "text",
+    "marktpartner": null
+   }
+  ],
+  "eigenschaftMsbLokation": "UENB",
+  "lokationszuordnungen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "LOKATIONSZUORDNUNG",
+    "marktlokationen": null,
+    "messlokationen": null,
+    "netzlokationen": null,
+    "technischeRessourcen": null,
+    "steuerbareRessourcen": null,
+    "gueltigkeit": null,
+    "zuordnungstyp": "text",
+    "lokationsbuendelcode": "text"
+   }
+  ],
+  "lokationsbuendelObjektcode": "text"
+ },
+ "Steuerbetrag": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "STEUERBETRAG",
+  "steuerart": "VST",
+  "steuersatz": "12.340",
+  "basiswert": "12.340",
+  "steuerwert": "12.340",
+  "waehrungscode": "ZWL"
+ },
+ "Tagesparameter": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "TAGESPARAMETER",
+  "klimazone": "text",
+  "temperaturmessstelle": "text",
+  "dienstanbieter": "text",
+  "herausgeber": "text"
+ },
+ "Tarif": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "TARIF",
+  "bezeichnung": "text",
+  "anbietername": "text",
+  "sparte": "STROM_UND_GAS",
+  "kundentypen": [
+   "WAERMEPUMPE"
+  ],
+  "registeranzahl": "MEHRTARIF",
+  "tariftyp": "SONDERTARIF",
+  "tarifmerkmale": [
+   "ONLINE"
+  ],
+  "anbieter": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "website": "text",
+  "bemerkung": "text",
+  "zeitlicheGueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "energiemix": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ENERGIEMIX",
+    "energiemixnummer": 7,
+    "energieart": "STROM_UND_GAS",
+    "bezeichnung": "text",
+    "gueltigkeitsjahr": 7,
+    "anteil": null,
+    "bemerkung": "text",
+    "co2Emission": "12.340",
+    "atommuell": "12.340",
+    "oekozertifikate": [
+     "TUEV_SUED_EE02"
+    ],
+    "oekolabel": [
+     "WATERGREEN_PLUS"
+    ],
+    "istInOekoTopTen": true,
+    "website": "text"
+   }
+  ],
+  "vertragskonditionen": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "VERTRAGSKONDITIONEN",
+   "beschreibung": "text",
+   "anzahlAbschlaege": "12.340",
+   "vertragslaufzeit": null,
+   "kuendigungsfrist": null,
+   "vertragsverlaengerung": null,
+   "abschlagszyklus": null
+  },
+  "anwendungVon": "2026-03-29T01:30:00Z",
+  "regionspreise": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "REGIONSPREIS",
+    "regionszeitscheiben": null,
+    "tarifpreiszeitscheiben": null
+   }
+  ],
+  "dynamischePreispositionQuelle": "text",
+  "beschreibung": "text",
+  "zeitraumVermarktung": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "zeitraumBelieferbarkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "preisgarantie": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREISGARANTIE",
+   "preisgarantietyp": "NUR_ENERGIEPREIS",
+   "zeitlicheGueltigkeit": null,
+   "beschreibung": "text"
+  },
+  "berechnungsparameter": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "TARIFBERECHNUNGSPARAMETER",
+   "berechnungsmethode": "PAKETPREIS",
+   "istMesspreisInGrundpreisEnthalten": true,
+   "istMesspreisZuBeruecksichtigen": true,
+   "messpreistyp": "AUFSCHLAG_TARIFSCHALTUNG",
+   "kwInklusive": "12.340",
+   "kwWeitereMengen": "12.340",
+   "hoechstpreisNT": null,
+   "hoechstpreisHT": null,
+   "mindestpreis": null,
+   "zusatzpreise": null
+  },
+  "tarifeinschraenkung": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "TARIFEINSCHRAENKUNG",
+   "zusatzprodukte": [
+    "text"
+   ],
+   "voraussetzungen": [
+    "UMSTELLUNG_ENERGIEART"
+   ],
+   "einschraenkungzaehler": null,
+   "einschraenkungleistung": null
+  }
+ },
+ "Tarifberechnungsparameter": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "TARIFBERECHNUNGSPARAMETER",
+  "berechnungsmethode": "PAKETPREIS",
+  "istMesspreisInGrundpreisEnthalten": true,
+  "istMesspreisZuBeruecksichtigen": true,
+  "messpreistyp": "AUFSCHLAG_TARIFSCHALTUNG",
+  "kwInklusive": "12.340",
+  "kwWeitereMengen": "12.340",
+  "hoechstpreisNT": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "hoechstpreisHT": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "mindestpreis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "zusatzpreise": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "TARIFPREIS",
+    "wert": "12.340",
+    "einheit": "CT",
+    "bezugswert": "DIMENSIONSLOS",
+    "status": "ENDGUELTIG",
+    "preistyp": "PROVISION",
+    "beschreibung": "text"
+   }
+  ]
+ },
+ "Tarifeinschraenkung": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "TARIFEINSCHRAENKUNG",
+  "zusatzprodukte": [
+   "text"
+  ],
+  "voraussetzungen": [
+   "UMSTELLUNG_ENERGIEART"
+  ],
+  "einschraenkungzaehler": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "GERAET",
+    "geraetenummer": "text",
+    "bezeichnung": "text",
+    "geraeteklasse": "ZAEHLEINRICHTUNG",
+    "geraetetyp": "ZUSTANDS_MU"
+   }
+  ],
+  "einschraenkungleistung": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "MENGE",
+    "wert": "12.340",
+    "einheit": "DIMENSIONSLOS"
+   }
+  ]
+ },
+ "Tarifinfo": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "TARIFINFO",
+  "bezeichnung": "text",
+  "anbietername": "text",
+  "sparte": "STROM_UND_GAS",
+  "kundentypen": [
+   "WAERMEPUMPE"
+  ],
+  "registeranzahl": "MEHRTARIF",
+  "tariftyp": "SONDERTARIF",
+  "tarifmerkmale": [
+   "ONLINE"
+  ],
+  "anbieter": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "website": "text",
+  "bemerkung": "text",
+  "zeitlicheGueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "energiemix": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ENERGIEMIX",
+   "energiemixnummer": 7,
+   "energieart": "STROM_UND_GAS",
+   "bezeichnung": "text",
+   "gueltigkeitsjahr": 7,
+   "anteil": null,
+   "bemerkung": "text",
+   "co2Emission": "12.340",
+   "atommuell": "12.340",
+   "oekozertifikate": [
+    "TUEV_SUED_EE02"
+   ],
+   "oekolabel": [
+    "WATERGREEN_PLUS"
+   ],
+   "istInOekoTopTen": true,
+   "website": "text"
+  },
+  "vertragskonditionen": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "VERTRAGSKONDITIONEN",
+   "beschreibung": "text",
+   "anzahlAbschlaege": "12.340",
+   "vertragslaufzeit": null,
+   "kuendigungsfrist": null,
+   "vertragsverlaengerung": null,
+   "abschlagszyklus": null
+  },
+  "anwendungVon": "2026-03-29T01:30:00Z"
+ },
+ "Tarifkosten": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "TARIFKOSTEN",
+  "bezeichnung": "text",
+  "anbietername": "text",
+  "sparte": "STROM_UND_GAS",
+  "kundentypen": [
+   "WAERMEPUMPE"
+  ],
+  "registeranzahl": "MEHRTARIF",
+  "tariftyp": "SONDERTARIF",
+  "tarifmerkmale": [
+   "ONLINE"
+  ],
+  "anbieter": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "website": "text",
+  "bemerkung": "text",
+  "zeitlicheGueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "energiemix": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ENERGIEMIX",
+   "energiemixnummer": 7,
+   "energieart": "STROM_UND_GAS",
+   "bezeichnung": "text",
+   "gueltigkeitsjahr": 7,
+   "anteil": null,
+   "bemerkung": "text",
+   "co2Emission": "12.340",
+   "atommuell": "12.340",
+   "oekozertifikate": [
+    "TUEV_SUED_EE02"
+   ],
+   "oekolabel": [
+    "WATERGREEN_PLUS"
+   ],
+   "istInOekoTopTen": true,
+   "website": "text"
+  },
+  "vertragskonditionen": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "VERTRAGSKONDITIONEN",
+   "beschreibung": "text",
+   "anzahlAbschlaege": "12.340",
+   "vertragslaufzeit": null,
+   "kuendigungsfrist": null,
+   "vertragsverlaengerung": null,
+   "abschlagszyklus": null
+  },
+  "anwendungVon": "2026-03-29T01:30:00Z",
+  "kosten": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "KOSTEN",
+   "kostenklasse": "ENERGIEVERSORGUNGSKOSTEN",
+   "gueltigkeit": null,
+   "kostenbloecke": null,
+   "summeKosten": null
+  }
+ },
+ "Tarifpreis": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "TARIFPREIS",
+  "wert": "12.340",
+  "einheit": "CT",
+  "bezugswert": "DIMENSIONSLOS",
+  "status": "ENDGUELTIG",
+  "preistyp": "PROVISION",
+  "beschreibung": "text"
+ },
+ "Tarifpreisblatt": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "TARIFPREISBLATT",
+  "bezeichnung": "text",
+  "anbietername": "text",
+  "sparte": "STROM_UND_GAS",
+  "kundentypen": [
+   "WAERMEPUMPE"
+  ],
+  "registeranzahl": "MEHRTARIF",
+  "tariftyp": "SONDERTARIF",
+  "tarifmerkmale": [
+   "ONLINE"
+  ],
+  "anbieter": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "website": "text",
+  "bemerkung": "text",
+  "zeitlicheGueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "energiemix": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ENERGIEMIX",
+   "energiemixnummer": 7,
+   "energieart": "STROM_UND_GAS",
+   "bezeichnung": "text",
+   "gueltigkeitsjahr": 7,
+   "anteil": null,
+   "bemerkung": "text",
+   "co2Emission": "12.340",
+   "atommuell": "12.340",
+   "oekozertifikate": [
+    "TUEV_SUED_EE02"
+   ],
+   "oekolabel": [
+    "WATERGREEN_PLUS"
+   ],
+   "istInOekoTopTen": true,
+   "website": "text"
+  },
+  "vertragskonditionen": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "VERTRAGSKONDITIONEN",
+   "beschreibung": "text",
+   "anzahlAbschlaege": "12.340",
+   "vertragslaufzeit": null,
+   "kuendigungsfrist": null,
+   "vertragsverlaengerung": null,
+   "abschlagszyklus": null
+  },
+  "anwendungVon": "2026-03-29T01:30:00Z",
+  "preisstand": "2026-03-29T01:30:00Z",
+  "tarifpreise": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "TARIFPREISPOSITION",
+    "preistyp": "PROVISION",
+    "einheit": "CT",
+    "bezugseinheit": "DIMENSIONSLOS",
+    "preisstaffeln": null,
+    "mengeneinheitstaffel": "DIMENSIONSLOS"
+   }
+  ],
+  "berechnungsparameter": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "TARIFBERECHNUNGSPARAMETER",
+   "berechnungsmethode": "PAKETPREIS",
+   "istMesspreisInGrundpreisEnthalten": true,
+   "istMesspreisZuBeruecksichtigen": true,
+   "messpreistyp": "AUFSCHLAG_TARIFSCHALTUNG",
+   "kwInklusive": "12.340",
+   "kwWeitereMengen": "12.340",
+   "hoechstpreisNT": null,
+   "hoechstpreisHT": null,
+   "mindestpreis": null,
+   "zusatzpreise": null
+  },
+  "tarifeinschraenkung": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "TARIFEINSCHRAENKUNG",
+   "zusatzprodukte": [
+    "text"
+   ],
+   "voraussetzungen": [
+    "UMSTELLUNG_ENERGIEART"
+   ],
+   "einschraenkungzaehler": null,
+   "einschraenkungleistung": null
+  },
+  "preisgarantie": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREISGARANTIE",
+   "preisgarantietyp": "NUR_ENERGIEPREIS",
+   "zeitlicheGueltigkeit": null,
+   "beschreibung": "text"
+  },
+  "tarifAufAbschlaege": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "AUFABSCHLAG",
+    "bezeichnung": "text",
+    "staffeln": null,
+    "beschreibung": "text",
+    "aufAbschlagstyp": "ABSOLUT",
+    "aufAbschlagsziel": "GESAMTPREIS",
+    "einheit": "CT",
+    "website": "text",
+    "gueltigkeitszeitraum": null
+   }
+  ]
+ },
+ "Tarifpreisposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "TARIFPREISPOSITION",
+  "preistyp": "PROVISION",
+  "einheit": "CT",
+  "bezugseinheit": "DIMENSIONSLOS",
+  "preisstaffeln": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "PREISSTAFFEL",
+    "bezeichnung": "text",
+    "preis": "12.340",
+    "staffelgrenzeVon": "12.340",
+    "staffelgrenzeBis": "12.340",
+    "sigmoidparameter": null,
+    "artikelId": "text"
+   }
+  ],
+  "mengeneinheitstaffel": "DIMENSIONSLOS"
+ },
+ "Tarifpreiszeitscheibe": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "TARIFPREISZEITSCHEIBE",
+  "zeitscheibengueltigkeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "einheitsPreispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "EINHEITSPREISPOSITION",
+    "bezeichnung": "text",
+    "preisreferenz": "PAUSCHAL",
+    "preis": null
+   }
+  ],
+  "zeitvariablePreispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZEITVARIABLEPREISPOSITION",
+    "bezeichnung": "text",
+    "preisreferenz": "PAUSCHAL",
+    "preis": null,
+    "zaehlzeitdefinition": null,
+    "zaehlzeitregister": "text"
+   }
+  ],
+  "lastvariablePreispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "LASTVARIABLEPREISPOSITION",
+    "bezeichnung": "text",
+    "preisreferenz": "PAUSCHAL",
+    "preisWaehrungseinheit": "CT",
+    "preisBezugseinheit": "DIMENSIONSLOS",
+    "staffelgrenzeneinheit": "DIMENSIONSLOS",
+    "tarifkalkulationsmethode": "PAKETPREIS",
+    "preisstaffeln": null
+   }
+  ],
+  "relativePreispositionen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "RELATIVEPREISPOSITION",
+    "bezeichnung": "text",
+    "idReferenz": "text",
+    "wert": "12.340"
+   }
+  ]
+ },
+ "TechnischeRessource": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "TECHNISCHERESSOURCE",
+  "technischeRessourceId": "D1234567892",
+  "vorgelagerteMesslokationId": "DE0000000000000000000000000000001",
+  "zugeordneteMarktlokationId": "51238696781",
+  "zugeordneteSteuerbareRessourceId": "C1234567893",
+  "nennleistungaufnahme": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "nennleistungabgabe": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "speicherkapazitaet": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "technischeRessourceNutzung": "SPEICHER",
+  "technischeRessourceVerbrauchsart": "STRASSENBELEUCHTUNG",
+  "waermenutzung": "DIREKTHEIZUNG",
+  "emobilitaetsart": "LADEPARK",
+  "erzeugungsart": "KLIMANEUTRALES_GAS",
+  "speicherart": "SONSTIGE_SPEICHERART",
+  "lokationszuordnungen": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "LOKATIONSZUORDNUNG",
+    "marktlokationen": null,
+    "messlokationen": null,
+    "netzlokationen": null,
+    "technischeRessourcen": null,
+    "steuerbareRessourcen": null,
+    "gueltigkeit": null,
+    "zuordnungstyp": "text",
+    "lokationsbuendelcode": "text"
+   }
+  ],
+  "lokationsbuendelObjektcode": "text",
+  "istFernschaltbar": true,
+  "istUnterbrechbar": true
+ },
+ "Umschaltzeit": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "UMSCHALTZEIT",
+  "umschaltzeit": "06:00:00Z",
+  "registercode": "text"
+ },
+ "Unterschrift": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "UNTERSCHRIFT",
+  "name": "text",
+  "ort": "text",
+  "datum": "2026-03-29T01:30:00Z"
+ },
+ "Vertrag": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "VERTRAG",
+  "vertragsnummer": "text",
+  "vertragsart": "BUENDELVERTRAG",
+  "vertragsstatus": "BEENDET",
+  "sparte": "STROM_UND_GAS",
+  "vertragsbeginn": "2026-03-29T01:30:00Z",
+  "vertragsende": "2026-03-29T01:30:00Z",
+  "vertragspartner1": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "vertragspartner2": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "vertragsteile": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "VERTRAGSTEIL",
+    "vertragsteilbeginn": "2026-03-29T01:30:00Z",
+    "vertragsteilende": "2026-03-29T01:30:00Z",
+    "lokation": "text",
+    "vertraglichFixierteMenge": null,
+    "minimaleAbnahmemenge": null,
+    "maximaleAbnahmemenge": null
+   }
+  ],
+  "beschreibung": "text",
+  "vertragskonditionen": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "VERTRAGSKONDITIONEN",
+   "beschreibung": "text",
+   "anzahlAbschlaege": "12.340",
+   "vertragslaufzeit": null,
+   "kuendigungsfrist": null,
+   "vertragsverlaengerung": null,
+   "abschlagszyklus": null
+  },
+  "unterzeichnervp1": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "UNTERSCHRIFT",
+    "name": "text",
+    "ort": "text",
+    "datum": "2026-03-29T01:30:00Z"
+   }
+  ],
+  "unterzeichnervp2": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "UNTERSCHRIFT",
+    "name": "text",
+    "ort": "text",
+    "datum": "2026-03-29T01:30:00Z"
+   }
+  ]
+ },
+ "Vertragskonditionen": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "VERTRAGSKONDITIONEN",
+  "beschreibung": "text",
+  "anzahlAbschlaege": "12.340",
+  "vertragslaufzeit": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "kuendigungsfrist": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "vertragsverlaengerung": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "abschlagszyklus": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  }
+ },
+ "Vertragsteil": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "VERTRAGSTEIL",
+  "vertragsteilbeginn": "2026-03-29T01:30:00Z",
+  "vertragsteilende": "2026-03-29T01:30:00Z",
+  "lokation": "text",
+  "vertraglichFixierteMenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "minimaleAbnahmemenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  },
+  "maximaleAbnahmemenge": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "MENGE",
+   "wert": "12.340",
+   "einheit": "DIMENSIONSLOS"
+  }
+ },
+ "VerwendungszweckProMarktrolle": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "VERWENDUNGSZWECKPROMARKTROLLE",
+  "marktrolle": "UENB",
+  "zwecke": [
+   "ERMITTLUNG_AUSGEGLICHENHEIT_BILANZKREIS"
+  ]
+ },
+ "Vorauszahlung": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "VORAUSZAHLUNG",
+  "betrag": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "BETRAG",
+   "wert": "12.340",
+   "waehrung": "ZWL"
+  },
+  "datum": "2026-03-29T01:30:00Z",
+  "referenz": "text"
+ },
+ "Zaehler": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "ZAEHLER",
+  "zaehlernummer": "text",
+  "sparte": "STROM_UND_GAS",
+  "zaehlerauspraegung": "ZWEIRICHTUNGSZAEHLER",
+  "zaehlertyp": "WASSERZAEHLER",
+  "zaehlwerke": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZAEHLWERK",
+    "zaehlwerkId": "text",
+    "bezeichnung": "text",
+    "richtung": "EINSP",
+    "obisKennzahl": "1-0:1.8.0",
+    "wandlerfaktor": "12.340",
+    "einheit": "DIMENSIONSLOS",
+    "istSchwachlastfaehig": true,
+    "verwendungszwecke": null,
+    "verbrauchsart": "WS",
+    "waermenutzung": "DIREKTHEIZUNG",
+    "konzessionsabgabe": null,
+    "istSteuerbefreit": true,
+    "vorkommastelle": 7,
+    "nachkommastelle": 7,
+    "istAbrechnungsrelevant": true,
+    "anzahlAblesungen": 7,
+    "zaehlzeitregister": null,
+    "messwerte": null
+   }
+  ],
+  "registeranzahl": "MEHRTARIF",
+  "zaehlerkonstante": "12.340",
+  "eichungBis": "2026-03-29T01:30:00Z",
+  "letzteEichung": "2026-03-29T01:30:00Z",
+  "zaehlerhersteller": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "GESCHAEFTSPARTNER",
+   "anrede": "GRUNDSTUECKSGEMEINSCHAFT",
+   "individuelleAnrede": "text",
+   "titel": "PROF_DR",
+   "vorname": "text",
+   "nachname": "text",
+   "ansprechpartner": null,
+   "organisationstyp": "STAATLICHE_BEHOERDE",
+   "organisationsname": "text",
+   "kontaktwege": null,
+   "geschaeftspartnerrollen": [
+    "MARKTPARTNER"
+   ],
+   "handelsregisternummer": "text",
+   "amtsgericht": "text",
+   "umsatzsteuerId": "text",
+   "glaeubigerId": "text",
+   "website": "text",
+   "adresse": null
+  },
+  "istFernauslesbar": true,
+  "zaehlertypSpezifikation": "MME_MEDA",
+  "befestigungsart": "ZWEISTUTZEN",
+  "zaehlergroesse": "G16000",
+  "geraete": [
+   {
+    "_version": "202607.1.0",
+    "zusatzAttribute": null,
+    "_id": "text",
+    "_typ": "GERAET",
+    "geraetenummer": "text",
+    "bezeichnung": "text",
+    "geraeteklasse": "ZAEHLEINRICHTUNG",
+    "geraetetyp": "ZUSTANDS_MU"
+   }
+  ]
+ },
+ "Zaehlwerk": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZAEHLWERK",
+  "zaehlwerkId": "text",
+  "bezeichnung": "text",
+  "richtung": "EINSP",
+  "obisKennzahl": "1-0:1.8.0",
+  "wandlerfaktor": "12.340",
+  "einheit": "DIMENSIONSLOS",
+  "istSchwachlastfaehig": true,
+  "verwendungszwecke": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "VERWENDUNGSZWECKPROMARKTROLLE",
+    "marktrolle": "UENB",
+    "zwecke": [
+     "ERMITTLUNG_AUSGEGLICHENHEIT_BILANZKREIS"
+    ]
+   }
+  ],
+  "verbrauchsart": "WS",
+  "waermenutzung": "DIREKTHEIZUNG",
+  "konzessionsabgabe": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "KONZESSIONSABGABE",
+   "satz": "TSS",
+   "kosten": "12.340",
+   "kategorie": "text"
+  },
+  "istSteuerbefreit": true,
+  "vorkommastelle": 7,
+  "nachkommastelle": 7,
+  "istAbrechnungsrelevant": true,
+  "anzahlAblesungen": 7,
+  "zaehlzeitregister": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZAEHLZEITREGISTER",
+   "zaehlzeitDefinition": "text",
+   "zaehlzeitRegister": "text",
+   "istSchwachlastfaehig": true
+  },
+  "messwerte": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "MESSWERT",
+    "messwertstatus": "FEHLT",
+    "messwertstatuszusatz": "ZG3_UMSTELLUNGGASQUALITAET",
+    "zeitpunkt": "2026-03-29T01:30:00Z",
+    "wert": null
+   }
+  ]
+ },
+ "Zaehlzeitdefinition": {
+  "_version": "202607.1.0",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "ZAEHLZEITDEFINITION",
+  "urheber": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "MARKTTEILNEHMER",
+   "marktrolle": "UENB",
+   "rollencodenummer": "9900000000003",
+   "rollencodetyp": "GLN",
+   "sparte": "STROM_UND_GAS",
+   "makoadresse": [
+    "text"
+   ],
+   "geschaeftspartner": null
+  },
+  "feiertagskalender": "text",
+  "saisonprofil": "text",
+  "saisons": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZAEHLZEITSAISON",
+    "bezeichnung": "text",
+    "tagtypen": null
+   }
+  ]
+ },
+ "Zaehlzeitregister": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZAEHLZEITREGISTER",
+  "zaehlzeitDefinition": "text",
+  "zaehlzeitRegister": "text",
+  "istSchwachlastfaehig": true
+ },
+ "Zaehlzeitsaison": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZAEHLZEITSAISON",
+  "bezeichnung": "text",
+  "tagtypen": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZAEHLZEITTAGTYP",
+    "tagtyp": "SONNTAGS",
+    "umschaltzeiten": null
+   }
+  ]
+ },
+ "Zaehlzeittagtyp": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZAEHLZEITTAGTYP",
+  "tagtyp": "SONNTAGS",
+  "umschaltzeiten": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "UMSCHALTZEIT",
+    "umschaltzeit": "06:00:00Z",
+    "registercode": "text"
+   }
+  ]
+ },
+ "Zahlungsinformation": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZAHLUNGSINFORMATION",
+  "zahlungsart": "UEBERWEISUNG",
+  "iban": "text",
+  "bic": "text",
+  "kontoinhaber": "text",
+  "betreff": "text",
+  "sepaReferenz": "text"
+ },
+ "Zeitraum": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZEITRAUM",
+  "startdatum": "2026-03-29",
+  "enddatum": "2026-03-29",
+  "startuhrzeit": "06:00:00Z",
+  "enduhrzeit": "06:00:00Z",
+  "dauer": "text"
+ },
+ "Zeitreihe": {
+  "version": null,
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_id": "text",
+  "_typ": "ZEITREIHE",
+  "bezeichnung": "text",
+  "messgroesse": "FREQUENZ",
+  "messart": "MAXIMALWERT",
+  "medium": "DAMPF",
+  "einheit": "DIMENSIONSLOS",
+  "werte": [
+   {
+    "_version": "202607.1.0",
+    "_id": "text",
+    "zusatzAttribute": null,
+    "_typ": "ZEITREIHENWERT",
+    "zeitraum": null,
+    "wert": "12.340",
+    "status": "FEHLT",
+    "statuszusatz": "ZG3_UMSTELLUNGGASQUALITAET"
+   }
+  ],
+  "beschreibung": "text",
+  "wertherkunft": "FEHLT"
+ },
+ "Zeitreihenwert": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZEITREIHENWERT",
+  "zeitraum": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "ZEITRAUM",
+   "startdatum": "2026-03-29",
+   "enddatum": "2026-03-29",
+   "startuhrzeit": "06:00:00Z",
+   "enduhrzeit": "06:00:00Z",
+   "dauer": "text"
+  },
+  "wert": "12.340",
+  "status": "FEHLT",
+  "statuszusatz": "ZG3_UMSTELLUNGGASQUALITAET"
+ },
+ "ZeitvariablePreisposition": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZEITVARIABLEPREISPOSITION",
+  "bezeichnung": "text",
+  "preisreferenz": "PAUSCHAL",
+  "preis": {
+   "_version": "202607.1.0",
+   "_id": "text",
+   "zusatzAttribute": null,
+   "_typ": "PREIS",
+   "wert": "12.340",
+   "einheit": "CT",
+   "bezugswert": "DIMENSIONSLOS",
+   "status": "ENDGUELTIG"
+  },
+  "zaehlzeitdefinition": {
+   "_version": "202607.1.0",
+   "zusatzAttribute": null,
+   "_id": "text",
+   "_typ": "ZAEHLZEITDEFINITION",
+   "urheber": null,
+   "feiertagskalender": "text",
+   "saisonprofil": "text",
+   "saisons": null
+  },
+  "zaehlzeitregister": "text"
+ },
+ "ZusatzAttribut": {
+  "name": "text",
+  "wert": "text"
+ },
+ "Zustaendigkeit": {
+  "_version": "202607.1.0",
+  "_id": "text",
+  "zusatzAttribute": [
+   {
+    "name": "text",
+    "wert": "text"
+   }
+  ],
+  "_typ": "ZUSTAENDIGKEIT",
+  "themengebiet": "BEWEGUNGSDATEN",
+  "position": "text",
+  "abteilung": "text"
+ }
+}

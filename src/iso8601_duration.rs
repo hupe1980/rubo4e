@@ -69,7 +69,7 @@ pub enum Iso8601DurationError {
 /// # Errors
 ///
 /// - [`Iso8601DurationError::CalendarComponent`] for `Y` or `M` in the date part
-///   — see the [module docs](self) for why those are refused rather than
+///   with a number other than zero — see the [module docs](self) for why those are refused rather than
 ///   approximated. Note that `M` *after* the `T` is minutes and parses normally.
 /// - [`Iso8601DurationError::Malformed`] for anything that is not a duration.
 /// - [`Iso8601DurationError::OutOfRange`] if the value overflows.
@@ -154,9 +154,12 @@ impl Total {
                 .iter()
                 .position(|(u, _)| *u == unit)
                 .ok_or(malformed("an unknown, repeated or misplaced unit"))?;
-            let length = units[at]
-                .1
-                .ok_or(Iso8601DurationError::CalendarComponent { unit })?;
+            let length = match units[at].1 {
+                Some(length) => length,
+                // No months are no time; any other number of them has no length.
+                None if number.bytes().all(|b| matches!(b, b'0' | b'.' | b',')) => 0,
+                None => return Err(Iso8601DurationError::CalendarComponent { unit }),
+            };
             units = &units[at + 1..];
 
             self.nanos = scaled(number, length)?
@@ -261,9 +264,17 @@ mod tests {
         assert_eq!(parse("PT1.5H"), Ok(Duration::minutes(90)));
     }
 
-    /// ISO 8601 allows a fraction on the smallest component only. Accepting one
-    /// anywhere would make `P1.5DT1H` mean something no other implementation
-    /// reads the same way.
+    /// Writers that print every component send `P0Y0M0DT15M`.
+    #[test]
+    fn no_years_and_no_months_are_no_time() {
+        assert_eq!(parse("P0Y0M0DT15M"), Ok(Duration::minutes(15)));
+        assert_eq!(parse("P0Y"), Ok(Duration::ZERO));
+        assert_eq!(
+            parse("P0Y1M"),
+            Err(Iso8601DurationError::CalendarComponent { unit: 'M' })
+        );
+    }
+
     /// A double would give 0.3 s as 300 000 000.000 000 04 ns and lose the last
     /// digits of a long duration.
     #[test]
@@ -276,6 +287,9 @@ mod tests {
         assert_eq!(parse("PT0.0000000019S"), Ok(Duration::nanoseconds(1)));
     }
 
+    /// ISO 8601 allows a fraction on the smallest component only. Accepting one
+    /// anywhere would make `P1.5DT1H` mean something no other implementation
+    /// reads the same way.
     #[test]
     fn a_fraction_is_only_allowed_on_the_last_component() {
         assert_eq!(parse("P1.5D"), Ok(Duration::hours(36)));

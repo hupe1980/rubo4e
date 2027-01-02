@@ -68,8 +68,8 @@ jobs:
         run: cargo test --workspace --no-default-features --features versioned,json,schemars,utoipa
 
       # Another crate in the build can turn these on for everyone.
-      - name: Tests (serde_json with arbitrary_precision and preserve_order)
-        run: cargo test --all-features --features serde_json/arbitrary_precision,serde_json/preserve_order --lib --tests
+      - name: Tests (features of dependencies that another crate turns on)
+        run: cargo test --all-features --features serde_json/arbitrary_precision,serde_json/preserve_order,rust_decimal/serde-float --lib --tests
 
       - name: Docs-backed examples
         run: |
@@ -104,6 +104,8 @@ jobs:
           - versioned
           # Realistic combinations.
           - versioned,json
+          - versioned,time
+          - versioned,time,decimal
           - versioned,json,time,decimal
           - versioned,validate
           # The combination the cross-field validators actually run under: their
@@ -146,6 +148,19 @@ jobs:
       # is an unchecked promise that any new std API silently breaks.
       - name: Check on MSRV
         run: cargo check --workspace --all-features
+
+  compat-python:
+    name: BO4E-python reads what rubo4e writes, and the reverse
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7
+      - uses: taiki-e/install-action@b36b4e6350e00acc48a8ae693c5e5a637a0b4786 # v2.91.11
+        with:
+          tool: just
+      - run: just compat-python
 
   codegen:
     name: Generated code is in sync

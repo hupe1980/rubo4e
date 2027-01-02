@@ -95,7 +95,11 @@ impl MaloId {
     /// - [`IdentifierError::InvalidFormat`] if the first digit is `0`.
     /// - [`IdentifierError::InvalidChecksum`] if the check digit does not match.
     pub fn new(s: &str) -> Result<Self, IdentifierError> {
-        Self(numeric_id(s)?).assigned()
+        // Before the checksum: of the two reasons, this one says what is wrong.
+        if s.len() == 11 && s.starts_with('0') && s.bytes().all(|b| b.is_ascii_digit()) {
+            return Err(unassigned());
+        }
+        Ok(Self(numeric_id(s)?))
     }
 
     /// Builds the ID from its first 10 digits by appending the check digit.
@@ -109,17 +113,11 @@ impl MaloId {
     /// # Errors
     /// As [`new`](Self::new), for 10 digits and without the checksum.
     pub fn from_base(base: &str) -> Result<Self, IdentifierError> {
-        Self(numeric_from_base(base)?).assigned()
-    }
-
-    /// §3.2: no office issues IDs beginning with `0`.
-    fn assigned(self) -> Result<Self, IdentifierError> {
-        if self.starts_with('0') {
-            return Err(IdentifierError::InvalidFormat {
-                description: "the first digit (Vergabestelle) must be 1-9".into(),
-            });
+        let id = Self(numeric_from_base(base)?);
+        if id.starts_with('0') {
+            return Err(unassigned());
         }
-        Ok(self)
+        Ok(id)
     }
 
     /// Returns the issuing office encoded in the first digit (§3.2).
@@ -141,6 +139,13 @@ impl MaloId {
     }
 }
 
+/// §3.2: no office issues IDs beginning with `0`.
+fn unassigned() -> IdentifierError {
+    IdentifierError::InvalidFormat {
+        description: "the first digit (Vergabestelle) must be 1-9".into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,10 +160,16 @@ mod tests {
     ///   [BO4E-python](https://github.com/bo4e/BO4E-python) in its
     ///   `validate_marktlokations_id` tests.
     ///
+    /// - `20072281644` is printed in the BDEW codelist of Lokationsbündelstrukturen
+    ///   v1.0.
+    ///
     /// These pin the algorithm to an external source, so a regression cannot be
     /// masked by generating expectations from the code under test.
-    const EXTERNAL_VECTORS: &[(&str, &str)] =
-        &[("4137355924", "41373559241"), ("5123869678", "51238696781")];
+    const EXTERNAL_VECTORS: &[(&str, &str)] = &[
+        ("4137355924", "41373559241"),
+        ("5123869678", "51238696781"),
+        ("2007228164", "20072281644"),
+    ];
 
     #[test]
     fn external_reference_vectors_validate() {

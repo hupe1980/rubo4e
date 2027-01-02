@@ -10,6 +10,83 @@ also carries a **Schema deltas** section (see [Versioning](https://hupe1980.gith
 so downstream guards (SQL `CHECK` lists, variant-count assertions, coverage
 tests) can be updated deliberately instead of discovering drift at runtime.
 
+## [0.18.0] — 2027-01-02
+
+A wrong total is found however it is written, and limits, amounts and checks hold in
+every build. Changes that alter what a program does without a compile error are marked
+**silent**.
+
+### Security
+
+- **silent** `from_json` also limits the entries of all objects and arrays
+  (`JsonOptions::max_values`, 1 000 000). A 16 MB array of zeros used to take 537 MB.
+- **silent** The default nesting limit is 64 levels (was 128). A document under 2 KB
+  could overflow the 2 MB stack of a thread in a debug build.
+- `StrictError` and `UnknownFieldError` show 20 findings in their message. The error
+  still holds all of them.
+- A field name chosen by the sender is escaped in paths, so it cannot start a new line
+  in a log.
+
+### Validation
+
+Every change here is **silent**.
+
+- Totals and products are compared to the smallest unit of their currency. A total of
+  `300` accepted parts of 299.60, because it was compared at the decimals it states, and
+  a JSON number loses trailing zeros. `300`, `300.0` and `300.00` now give the same
+  answer. This affects `.validate()` and the quality rules.
+- New rules: `gesamtkosten` and `gesamtmenge` of an `Angebotsvariante` are the sums of
+  its `teile`; `minimaleAbnahmemenge` and `staffelgrenzeVon` are not above their upper
+  bound; a `RelativePreisposition` does not refer to itself.
+- `quality::rechnung_netto_matches_positions` and `rechnung_steuer_matches_positions` no
+  longer skip an invoice for an empty `teilrechnungen` or a discount of zero.
+
+### JSON
+
+- **silent** Amounts are written as strings also when another crate in the build enables
+  `rust_decimal/serde-float`. They became rounded numbers.
+- Small decimals as Python writes them (`"3.333…E-7"`, 34 places) are rounded to 28
+  places. They made the whole document unreadable.
+- `ensure_known_enums` and `ensure_no_extension_data` allocate nothing for a document
+  without findings: 0.1 ms instead of 4.5 ms for a year of quarter-hours.
+  `to_json_canonical` takes 19 ms instead of 32.
+
+### Time series *(breaking)*
+
+- `total_over` with a period that does not end after it starts is
+  `TotalError::EmptyPeriod`, and its audit is not complete.
+- `IntervalReading` has `messart`. **silent** A peak (`MAXIMALWERT`) has no `quantity()`
+  and no `to_energiemenge()`, and `from_intervals` writes `messart` back. Peaks mixed
+  with means, peaks in a `Lastgang`, and an interval that does not go forward are a
+  `SeriesError`.
+- `Zaehlwerk::consumption` refuses a register in a unit such as `KW`
+  (`ConsumptionError::UnitWithoutConsumption`).
+- `Zeitraum::contains_instant` returns `Option<bool>`: `None` when the period does not
+  say. It answered `true` for a `Zeitraum` of two dates, whatever the instant.
+
+### Identifiers, attributes and bundles
+
+- Identifiers compare with `String`, and with text on the left side.
+- `Zaehlpunkt` and `Zaehlpunktart` have a JSON Schema and an OpenAPI schema.
+- A MaLo-ID that starts with `0` is `InvalidFormat`, whatever its check digit.
+- **silent** `set_zusatz_attribut` leaves one entry of its name; it kept later duplicates.
+- `AttributKey<T>` is `Clone`, `Eq` and `Hash` for every `T`.
+- **silent** `audit_buendel` reports an unreadable object code once, and not as a missing
+  object too.
+- **silent** `iso8601_duration::parse` reads `P0Y0M0DT15M`, and `offset_time::parse`
+  refuses `6:30`.
+
+### Removed *(breaking)*
+
+| Removed | Use instead |
+|---|---|
+| `strict::field_path`, `index_path`, `extension_path` | `strict::Path`: `path.field(name)`, `path.index(i)`, `path.extension(key)` |
+| `&str` in `collect_unknown_enums`, `collect_extension_paths`, `UnknownEnumValue::new` | `&strict::Path`, starting at `Path::Root` |
+
+### Schema deltas
+
+- Schema version unchanged: **v202607.1.0**. No enum membership or codelist changes.
+
 ## [0.17.0] — 2027-01-01
 
 Documents and numbers that were silently changed are now kept or refused, and the
@@ -126,6 +203,36 @@ Every change to a rule here is **silent**.
 - `Menge::convert_to` works for a unit and itself, and among `MONAT`, `QUARTAL`,
   `HALBJAHR` and `JAHR`.
 - `time_serde`, `decimal_serde` and `schema_helpers` are private.
+
+### Removed *(breaking)*
+
+Besides what the sections above name:
+
+| Removed | Use instead |
+|---|---|
+| `Lastgang::new`, `Tarif::new` | a struct literal with `..Default::default()`, or the builder |
+| `Rechnung::is_storno`, `is_original` | `ist_storno == Some(true)`, `ist_original == Some(true)` |
+| `Rechnung::period_start`, `period_end` | `rechnungsperiode`, then `Zeitraum::bounds()` |
+| `Rechnungsposition::lieferung_von_date`, `lieferung_bis_date`, `lieferungszeitraum_contains` | `lieferungszeitraum`, then `Zeitraum::bounds()` or `contains(date)` |
+| `PreisblattNetznutzung::validity`, `is_valid_at` | `gueltigkeit`, then `Zeitraum::bounds()` or `contains(date)` |
+| `check_digit(base)` on every identifier, `EicCode::compute_check_char` | `from_base(base)`; the check digit is its last character |
+| `EicCode::type_char` | `eic_type().as_char()` |
+| `to_eic_code` on `BilanzkreisId`, `BilanzierungsgebietId` | `EicCode::from(id)` |
+| `is_german` on `MeloId`, `Zaehlpunktbezeichnung`, `Iban`, `Bic` | `country_code() == "DE"` |
+| `Bic::institution_code`, `location_code` | `party_prefix()`, `party_suffix()` |
+| `MarktpartnerId::unb_agency_code` | `authority().unb_agency_code()` |
+| `MarktpartnerId::to_i64` | none: an integer loses the leading zeros |
+| `Bo4eTimeSeries::placed`, `usable_intervals` | `intervals()`, filtered with `IntervalReading::is_usable` |
+| `Bo4eTimeSeries::span`, `all_values_usable` | `audit()`: its `period`, `unusable` and `unplaced` |
+| `Bo4eTimeSeries::sum`, `integrated_unit` | `total()`, which returns the unit too |
+| `Bo4eTimeSeries::expected_interval` | `interval_length()` |
+| `IntervalReading::converted_to`, `with_index` | `quantity()` and `Mengeneinheit::conversion_factor`; none |
+| `Zaehlwerk::total_consumption` | `consumption()` |
+| `timeseries::Reading`, `PlacedValue` | `RegisterReading`, `IntervalReading` |
+| `garde::Validate` on the identifiers | nothing: one that exists is valid |
+| `IBAN_MIN_LEN`, `IBAN_MAX_LEN` | none: the length depends on the country |
+| `zusatz_attribut_in`, `zusatz_attribut_str_in`, `set_zusatz_attribut_in`, `remove_zusatz_attribut_in` | the same without `_in`, with `&namespace.name(key)`; or an `AttributKey` |
+| `has_zusatz_attribute_in`, `zusatz_attribut_namespaces` | `zusatz_attribute_in(&ns).next().is_some()`; `Namespace::split` on each name |
 
 ### Schema deltas
 

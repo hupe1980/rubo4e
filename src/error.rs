@@ -110,15 +110,10 @@ fn join_eic_types(types: &[EicType]) -> String {
     }
 }
 
-/// Error returned by an enum's `from_wire` **strict** parser when the input
-/// string does not correspond to any variant defined in this schema version.
+/// A text that is no value of the enum it was parsed as.
 ///
-/// Unlike the `serde` / `FromStr` deserialization path — which maps every
-/// unrecognized value to the forward-compatibility `Unknown` catch-all — the
-/// generated `T::from_wire` associated function returns this error for values
-/// that are not part of the current BO4E schema.  Use it at the ingest boundary
-/// to reject typos, legacy codes, or values from a newer schema, instead of
-/// having them silently degrade to `Unknown`.
+/// Returned by `from_wire` and `FromStr`, which are strict. Deserialization and
+/// `from_wire_lenient` keep such a text as `Unknown` instead.
 ///
 /// # Example
 /// ```
@@ -126,7 +121,6 @@ fn join_eic_types(types: &[EicType]) -> String {
 /// use rubo4e::current::Marktrolle;
 ///
 /// assert!(Marktrolle::from_wire("LF").is_ok());
-/// // Legacy / typo'd values are rejected rather than silently accepted:
 /// assert!(Marktrolle::from_wire("LFG").is_err());
 /// # }
 /// ```

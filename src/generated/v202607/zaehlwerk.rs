@@ -125,7 +125,10 @@ pub struct Zaehlwerk {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub wandlerfaktor: Option<rust_decimal::Decimal>,
@@ -137,7 +140,10 @@ pub struct Zaehlwerk {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub wandlerfaktor: Option<String>,
@@ -264,135 +270,91 @@ impl std::fmt::Display for Zaehlwerk {
     }
 }
 impl crate::Bo4eStrict for Zaehlwerk {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.einheit {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "einheit"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("einheit"), out);
         }
         if let Some(v) = &self.konzessionsabgabe {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "konzessionsabgabe"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("konzessionsabgabe"), out);
         }
         if let Some(items) = &self.messwerte {
-            let child = crate::strict::field_path(path, "messwerte");
+            let child = path.field("messwerte");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.richtung {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "richtung"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("richtung"), out);
         }
         if let Some(v) = &self.verbrauchsart {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "verbrauchsart"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("verbrauchsart"), out);
         }
         if let Some(items) = &self.verwendungszwecke {
-            let child = crate::strict::field_path(path, "verwendungszwecke");
+            let child = path.field("verwendungszwecke");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.waermenutzung {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "waermenutzung"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("waermenutzung"), out);
         }
         if let Some(v) = &self.zaehlzeitregister {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zaehlzeitregister"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zaehlzeitregister"), out);
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Zaehlwerk {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(v) = &self.konzessionsabgabe {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "konzessionsabgabe"),
+                &path.field("konzessionsabgabe"),
                 out,
             );
         }
         if let Some(items) = &self.messwerte {
-            let child = crate::strict::field_path(path, "messwerte");
+            let child = path.field("messwerte");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.verwendungszwecke {
-            let child = crate::strict::field_path(path, "verwendungszwecke");
+            let child = path.field("verwendungszwecke");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.zaehlzeitregister {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "zaehlzeitregister"),
+                &path.field("zaehlzeitregister"),
                 out,
             );
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

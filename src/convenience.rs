@@ -445,18 +445,14 @@ mod zeitraum_impl {
             Some(self.as_instant_range()?.map(|r| r.end - r.start))
         }
 
-        /// Returns `true` if `at` falls in `[start_instant, end_instant)`.
+        /// Whether `at` falls in `[start_instant, end_instant)`.
         ///
-        /// An **absent** boundary is open on that side, matching
-        /// [`contains`](Self::contains) on the date pair: a `Zeitraum` stating
-        /// only a start instant contains everything from it onwards, and one
-        /// stating no instants at all contains everything. Filter on
-        /// [`is_instant_range`](Self::is_instant_range) where a period must
-        /// actually be stated.
+        /// A boundary that is absent is open: a `Zeitraum` with only a start
+        /// contains everything from it on.
         ///
-        /// A **malformed** boundary answers `false`. Use
-        /// [`as_instant_range`](Self::as_instant_range) to tell it from a value
-        /// out of range.
+        /// `None` when the document does not say: no boundary is an instant, one
+        /// is a date without a time of day, or one cannot be read. For a period of
+        /// dates, ask [`contains`](Self::contains).
         ///
         /// ```
         /// # #[cfg(all(feature = "versioned", feature = "time"))] {
@@ -467,25 +463,31 @@ mod zeitraum_impl {
         ///     datetime!(2026-01-01 00:00 +01:00),
         ///     datetime!(2026-01-01 00:15 +01:00),
         /// );
-        /// assert!(slot.contains_instant(datetime!(2026-01-01 00:00 +01:00)));
-        /// assert!(!slot.contains_instant(datetime!(2026-01-01 00:15 +01:00)));
+        /// assert_eq!(slot.contains_instant(datetime!(2026-01-01 00:00 +01:00)), Some(true));
+        /// assert_eq!(slot.contains_instant(datetime!(2026-01-01 00:15 +01:00)), Some(false));
         /// // The same moment written in another offset compares equal.
-        /// assert!(slot.contains_instant(datetime!(2026-01-01 00:10 +01:00)));
+        /// assert_eq!(slot.contains_instant(datetime!(2025-12-31 23:10 UTC)), Some(true));
+        ///
+        /// // A day has no instants until somebody says in which time zone.
+        /// let day = Zeitraum {
+        ///     startdatum: Some(time::macros::date!(2026-01-01)),
+        ///     ..Default::default()
+        /// };
+        /// assert_eq!(day.contains_instant(datetime!(2030-01-01 00:00 UTC)), None);
         /// # }
         /// ```
         #[must_use]
-        pub fn contains_instant(&self, at: OffsetDateTime) -> bool {
-            let after_start = match self.start_instant() {
-                Some(Ok(s)) => at >= s,
-                Some(Err(_)) => return false,
-                None => true,
-            };
-            let before_end = match self.end_instant() {
-                Some(Ok(e)) => at < e,
-                Some(Err(_)) => return false,
-                None => true,
-            };
-            after_start && before_end
+        pub fn contains_instant(&self, at: OffsetDateTime) -> Option<bool> {
+            let start = self.start_instant().transpose().ok()?;
+            let end = self.end_instant().transpose().ok()?;
+            let start_is_partial =
+                start.is_none() && (self.startdatum.is_some() || self.startuhrzeit.is_some());
+            let end_is_partial =
+                end.is_none() && (self.enddatum.is_some() || self.enduhrzeit.is_some());
+            if start_is_partial || end_is_partial || (start.is_none() && end.is_none()) {
+                return None;
+            }
+            Some(start.is_none_or(|s| at >= s) && end.is_none_or(|e| at < e))
         }
 
         /// Builds a `Zeitraum` for the half-open instant range `[start, end)`.

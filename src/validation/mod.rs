@@ -158,10 +158,12 @@ macro_rules! impl_validators {
         pub mod $ver {
             //! The cross-field rules of one schema series. `.validate()` runs them.
             use crate::generated::$ver::*;
-            #[cfg(feature = "time")]
+            #[cfg(any(feature = "time", feature = "decimal"))]
             use crate::validation::rules::check_order;
             #[cfg(feature = "decimal")]
-            use crate::validation::rules::{check_product, check_sum, Amount, Product};
+            use crate::validation::rules::{
+                check_product, check_sum, check_total, Amount, Product,
+            };
 
             type Outcome = Result<(), garde::Error>;
 
@@ -291,9 +293,16 @@ macro_rules! impl_validators {
             }
 
             #[cfg(feature = "decimal")]
-            fn amount(b: &Option<Betrag>) -> Amount<&Waehrungscode> {
-                b.as_ref()
-                    .map_or((None, None), |b| (b.wert, b.waehrung.as_ref()))
+            fn amount(b: &Option<Betrag>) -> Amount<'_> {
+                b.as_ref().map_or((None, None), |b| {
+                    (b.wert, b.waehrung.as_ref().map(Waehrungscode::as_wire))
+                })
+            }
+
+            #[cfg(feature = "decimal")]
+            fn tax(s: &Steuerbetrag) -> Amount<'_> {
+                let currency = s.waehrungscode.as_ref().map(Waehrungscode::as_wire);
+                (s.steuerwert, currency)
             }
 
             /// `gesamtbrutto` is *"Die Summe aus Netto- und Steuerbetrag"*.
@@ -318,10 +327,7 @@ macro_rules! impl_validators {
                     "gesamtsteuer",
                     amount(&v.gesamtsteuer),
                     "steuerbetraege",
-                    v.steuerbetraege
-                        .iter()
-                        .flatten()
-                        .map(|s| (s.steuerwert, s.waehrungscode.as_ref())),
+                    v.steuerbetraege.iter().flatten().map(tax),
                 )
             }
 
@@ -371,6 +377,100 @@ macro_rules! impl_validators {
                 )
             }
 
+            /// `gesamtkosten` are *"Aufsummierte Kosten aller Angebotsteile"*.
+            #[cfg(feature = "decimal")]
+            pub fn validate_angebotsvariante_kosten(v: &Angebotsvariante, _: &()) -> Outcome {
+                check_sum(
+                    "gesamtkosten",
+                    amount(&v.gesamtkosten),
+                    "teile",
+                    v.teile
+                        .iter()
+                        .flatten()
+                        .map(|t| amount(&t.gesamtkostenangebotsteil)),
+                )
+            }
+
+            /// `gesamtmenge` is *"Aufsummierte Wirkarbeitsmenge aller
+            /// Angebotsteile"*. Skipped when a unit does not convert.
+            #[cfg(feature = "decimal")]
+            pub fn validate_angebotsvariante_menge(v: &Angebotsvariante, _: &()) -> Outcome {
+                let Some((total, unit)) = v
+                    .gesamtmenge
+                    .as_ref()
+                    .and_then(|m| Some((m.wert?, m.einheit.as_ref())))
+                else {
+                    return Ok(());
+                };
+                let parts: Option<Vec<_>> = v
+                    .teile
+                    .iter()
+                    .flatten()
+                    .map(|t| in_unit(t.gesamtmengeangebotsteil.as_ref()?, unit))
+                    .collect();
+                match parts {
+                    Some(parts) => check_total("gesamtmenge", total, 0, "teile", &parts),
+                    None => Ok(()),
+                }
+            }
+
+            /// The quantity as a number of `unit`.
+            #[cfg(feature = "decimal")]
+            fn in_unit(
+                menge: &Menge,
+                unit: Option<&Mengeneinheit>,
+            ) -> Option<rust_decimal::Decimal> {
+                let wert = menge.wert?;
+                match (menge.einheit.as_ref(), unit) {
+                    (None, None) => Some(wert),
+                    (Some(from), Some(to)) => {
+                        let (numerator, denominator) = from.ratio_to(to)?;
+                        wert.checked_mul(numerator)?.checked_div(denominator)
+                    }
+                    _ => None,
+                }
+            }
+
+            /// `minimaleAbnahmemenge` *"(inklusiv)"* not above
+            /// `maximaleAbnahmemenge` *"(exklusiv)"*. Skipped when the units do not
+            /// convert.
+            #[cfg(feature = "decimal")]
+            pub fn validate_vertragsteil_mengen(v: &Vertragsteil, _: &()) -> Outcome {
+                let (Some(min), Some(max)) = (&v.minimale_abnahmemenge, &v.maximale_abnahmemenge)
+                else {
+                    return Ok(());
+                };
+                let unit = max.einheit.as_ref();
+                check_order(
+                    ("minimaleAbnahmemenge", in_unit(min, unit)),
+                    ("maximaleAbnahmemenge", max.wert),
+                )
+            }
+
+            /// `staffelgrenzeVon`, *"Inklusiver unterer Wert"*, not above
+            /// `staffelgrenzeBis`, *"Exklusiver oberer Wert"*.
+            #[cfg(feature = "decimal")]
+            pub fn validate_preisstaffel_grenzen(v: &Preisstaffel, _: &()) -> Outcome {
+                check_order(
+                    ("staffelgrenzeVon", v.staffelgrenze_von),
+                    ("staffelgrenzeBis", v.staffelgrenze_bis),
+                )
+            }
+
+            /// `idReferenz` *"Referenziert auf eine andere Preisposition"*, so not
+            /// on its own `_id`.
+            pub fn validate_relative_preisposition_referenz(
+                v: &RelativePreisposition,
+                _: &(),
+            ) -> Outcome {
+                match (&v.id, &v.id_referenz) {
+                    (Some(id), Some(referenz)) if id == referenz => Err(garde::Error::new(
+                        format!("idReferenz {referenz:?} names this Preisposition itself"),
+                    )),
+                    _ => Ok(()),
+                }
+            }
+
             /// Price times quantity, in the units the document states.
             ///
             /// Skipped when the units leave the product open: no currency unit
@@ -414,6 +514,7 @@ macro_rules! impl_validators {
                 check_product(
                     name,
                     amount,
+                    Some("EUR"),
                     &Product {
                         price: p,
                         quantity: q,
@@ -577,6 +678,11 @@ macro_rules! impl_validators {
                     )
                 }
 
+                #[cfg(feature = "decimal")]
+                fn has_teilrechnungen(v: &Rechnung) -> bool {
+                    v.teilrechnungen.as_ref().is_some_and(|t| !t.is_empty())
+                }
+
                 /// `gesamtnetto` should be the sum of the positions' `gesamtpreis`.
                 ///
                 /// The schema says *"Die Summe der Nettobeträge der
@@ -588,7 +694,8 @@ macro_rules! impl_validators {
                 /// A [`garde::Error`] naming the sum and the stated total.
                 #[cfg(feature = "decimal")]
                 pub fn rechnung_netto_matches_positions(v: &Rechnung) -> Outcome {
-                    if v.teilrechnungen.is_some() || v.rabatt_netto.is_some() {
+                    let discount = v.rabatt_netto.as_ref().and_then(|b| b.wert);
+                    if has_teilrechnungen(v) || discount.is_some_and(|d| !d.is_zero()) {
                         return Ok(());
                     }
                     check_sum(
@@ -612,18 +719,17 @@ macro_rules! impl_validators {
                 /// A [`garde::Error`] naming the sum and the stated total.
                 #[cfg(feature = "decimal")]
                 pub fn rechnung_steuer_matches_positions(v: &Rechnung) -> Outcome {
-                    if v.teilrechnungen.is_some() {
+                    if has_teilrechnungen(v) {
                         return Ok(());
                     }
                     check_sum(
                         "gesamtsteuer",
                         amount(&v.gesamtsteuer),
                         "rechnungspositionen",
-                        v.rechnungspositionen.iter().flatten().map(|p| {
-                            p.steuerbetrag
-                                .as_ref()
-                                .map_or((None, None), |s| (s.steuerwert, s.waehrungscode.as_ref()))
-                        }),
+                        v.rechnungspositionen
+                            .iter()
+                            .flatten()
+                            .map(|p| p.steuerbetrag.as_ref().map_or((None, None), tax)),
                     )
                 }
 

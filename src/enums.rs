@@ -163,7 +163,7 @@ macro_rules! bo4e_enum {
         impl crate::Bo4eStrict for $name {
             fn collect_unknown_enums(
                 &self,
-                path: &str,
+                path: &crate::strict::Path<'_>,
                 out: &mut Vec<crate::strict::UnknownEnumValue>,
             ) {
                 if let Self::Unknown(value) = self {

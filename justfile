@@ -55,9 +55,22 @@ test-minimal-versioned:
 test-schema-fallback:
     cargo test --workspace --no-default-features --features versioned,json,schemars,utoipa
 
-# Test with the `serde_json` features another crate in the build can turn on.
-test-serde-json-features:
-    cargo test --all-features --features serde_json/arbitrary_precision,serde_json/preserve_order --lib --tests
+# Test with the features of dependencies that another crate in the build can turn on.
+test-foreign-features:
+    cargo test --all-features --features serde_json/arbitrary_precision,serde_json/preserve_order,rust_decimal/serde-float --lib --tests
+
+# Have BO4E-python write its documents again, and read the ones rubo4e writes.
+# Needs uv and network; the version is the one of the committed schema snapshot.
+compat-python:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tag="$(just pinned-tag)"
+    python=(uv run --no-project --with "bo4e==${tag#v}" python)
+    "${python[@]}" tests/compat/generate/python.py tests/compat/python
+    "${python[@]}" tests/compat/generate/python_types.py tests/compat/python
+    git diff --exit-code -- tests/compat/python
+    cargo test --all-features --test compat
+    "${python[@]}" tests/compat/generate/python_types.py --read target/tmp/types.json
 
 # Clippy with all features, deny all warnings
 lint:
@@ -133,9 +146,9 @@ fmt-check:
 fmt:
     cargo fmt --all
 
-# Full CI suite (mirrors .github/workflows/ci.yml). `check-msrv` is not included
-# because it installs a second toolchain; run it before a release.
-ci: fmt-check lint lint-features check-strict check-fuzz check-docs test-all test-minimal test-minimal-versioned test-schema-fallback test-serde-json-features check-docs-examples check-codegen-size check-docs-drift site-build deny-check
+# The checks of .github/workflows/ci.yml, except those that need the network or a
+# second toolchain: `check-msrv`, `compat-python` and the publish dry-run.
+ci: fmt-check lint lint-features check-strict check-fuzz check-docs test-all test-minimal test-minimal-versioned test-schema-fallback test-foreign-features check-docs-examples check-codegen-size check-docs-drift site-build deny-check
     @echo "All CI checks passed."
 
 # Fail if regenerating changes src/generated/ (compares against a snapshot, so
@@ -160,6 +173,12 @@ check-docs-drift:
 deny-check:
     cargo deny --workspace --all-features check
     cargo deny --manifest-path fuzz/Cargo.toml --all-features check advisories
+
+# List what the public API lost since a published version, for the CHANGELOG.
+# Needs cargo-public-api and a nightly toolchain. Usage: just api-removals 0.17.0
+api-removals version:
+    cargo public-api --all-features -sss diff "{{ version }}" \
+        | sed -n '/^Removed items/,/^Added items/p' | grep '^-' | sort -u || echo "nothing removed"
 
 # Run every fuzz target for SECONDS each, as the manually started CI job does (nightly toolchain)
 fuzz seconds="60":

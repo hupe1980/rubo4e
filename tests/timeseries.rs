@@ -527,3 +527,56 @@ fn a_missing_value_does_not_become_an_energiemenge() {
     assert!(missing.to_energiemenge().is_none());
     assert_eq!(missing.quantity(), None);
 }
+
+/// Nothing is missing from no time, so an empty period would pass every check.
+#[test]
+fn an_empty_or_reversed_period_is_refused() {
+    let lastgang = power(vec![value(quarter(0), 1)]);
+    for period in [T0..T0, T0 + QUARTER..T0] {
+        assert!(!lastgang.audit_over(period.clone()).is_complete());
+        assert_eq!(lastgang.total_over(period), Err(TotalError::EmptyPeriod));
+    }
+}
+
+/// A peak read from a series stays a peak on its own.
+#[test]
+fn a_peak_keeps_its_kind() {
+    let peaks = Zeitreihe {
+        einheit: Some(Mengeneinheit::Kw),
+        messart: Some(Messart::Maximalwert),
+        ..energy(vec![value(quarter(0), 7)])
+    };
+    let peak = peaks.intervals().next().unwrap();
+    assert_eq!(peak.quantity(), None);
+    assert!(peak.to_energiemenge().is_none());
+
+    assert_eq!(
+        Zeitreihe::from_intervals([peak.clone()]),
+        Ok(peaks.clone()),
+        "the kind is written back"
+    );
+    assert_eq!(
+        Lastgang::from_intervals(menge(1, Mengeneinheit::ViertelStunde), [peak.clone()]),
+        Err(SeriesError::PeakValues)
+    );
+    let mean = IntervalReading::new(quarter(1), Some(Decimal::ONE), Some(Mengeneinheit::Kw))
+        .with_messart(Messart::Mittelwert);
+    assert_eq!(
+        Zeitreihe::from_intervals([peak, mean]),
+        Err(SeriesError::Messart { index: 1 })
+    );
+}
+
+#[test]
+fn a_reading_that_does_not_go_forward_is_refused() {
+    let reading = |range| IntervalReading::new(range, Some(Decimal::ONE), Some(Mengeneinheit::Kwh));
+    let backwards = reading(Range {
+        start: T0 + QUARTER,
+        end: T0,
+    });
+    assert_eq!(backwards.quantity(), None);
+    assert_eq!(
+        Zeitreihe::from_intervals([reading(quarter(0)), backwards]),
+        Err(SeriesError::NotForward { index: 1 })
+    );
+}

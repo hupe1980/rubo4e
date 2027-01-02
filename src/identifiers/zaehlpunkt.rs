@@ -125,6 +125,16 @@ impl From<super::MeloId> for Zaehlpunktbezeichnung {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "SCREAMING_SNAKE_CASE"))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[cfg_attr(
+    feature = "schemars",
+    schemars(description = "Was ein Zählpunkt bezeichnet.")
+)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(
+    feature = "utoipa",
+    schema(description = "Was ein Zählpunkt bezeichnet.")
+)]
 #[non_exhaustive]
 pub enum Zaehlpunktart {
     /// An ordinary Messlokation — the one kind BO4E models, on
@@ -199,6 +209,16 @@ impl std::fmt::Display for Zaehlpunktart {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
+#[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
+#[cfg_attr(
+    feature = "schemars",
+    schemars(description = "Eine Zählpunktbezeichnung und was sie bezeichnet.")
+)]
+#[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(
+    feature = "utoipa",
+    schema(description = "Eine Zählpunktbezeichnung und was sie bezeichnet.")
+)]
 pub struct Zaehlpunkt {
     /// What this Zählpunkt names.
     pub art: Zaehlpunktart,

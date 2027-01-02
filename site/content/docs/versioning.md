@@ -62,7 +62,7 @@ use rubo4e::v202607::Vertrag;   // stays on this series
 
 The module path pins the series. Only the crate version pins the values: BO4E adds
 and removes enum values, and even types, inside a series. If a set of values must
-not change under you, pin the crate (`rubo4e = "=0.17.0"`) and upgrade deliberately.
+not change under you, pin the crate (`rubo4e = "=0.18.0"`) and upgrade deliberately.
 
 A test can guard a list you keep elsewhere, such as a SQL `CHECK`:
 

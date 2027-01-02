@@ -246,8 +246,12 @@ fn parse_field(
         .and_then(|v| v.as_str())
         .map(|s| s.to_owned());
 
+    if schema.get("const").is_some() && !json_name.starts_with('_') {
+        anyhow::bail!("{json_name}: no support for a constant field");
+    }
+
     // Resolve the schema's structural type first.
-    let schema_type = resolve_field_type(schema);
+    let schema_type = resolve_field_type(schema).with_context(|| json_name.to_owned())?;
 
     // Semantic inference enriches raw primitive types (string → identifier newtype,
     // number → Decimal, string → OffsetDateTime).  It never overrides a type the
@@ -299,10 +303,12 @@ fn is_nullable(schema: &Value) -> bool {
 
 // ─── Type resolution ──────────────────────────────────────────────────────────
 
-fn resolve_field_type(schema: &Value) -> FieldType {
+/// Maps a property to a type, or fails on a shape that has none yet: falling back
+/// to a wider type would hide what the schema says.
+fn resolve_field_type(schema: &Value) -> Result<FieldType> {
     // Handle `$ref` → extract type name from last path segment.
     if let Some(r) = schema.get("$ref").and_then(|v| v.as_str()) {
-        return ref_to_field_type(r);
+        return Ok(ref_to_field_type(r));
     }
 
     // `anyOf` with a single non-null variant → unwrap the variant.
@@ -316,13 +322,25 @@ fn resolve_field_type(schema: &Value) -> FieldType {
                 return resolve_field_type(non_null[0]);
             }
             if non_null.len() > 1 {
-                return FieldType::JsonValue; // true union — keep as serde_json::Value
+                return Ok(FieldType::JsonValue); // true union — keep as serde_json::Value
             }
         }
     }
 
-    match schema.get("type").and_then(|v| v.as_str()) {
-        Some("string") => match schema.get("format").and_then(|v| v.as_str()) {
+    for keyword in ["enum", "properties"] {
+        if schema.get(keyword).is_some() {
+            anyhow::bail!("no support for an inline {keyword:?}");
+        }
+    }
+
+    let format = schema.get("format").and_then(|v| v.as_str());
+    let kind = match schema.get("type") {
+        None => None,
+        Some(Value::String(kind)) => Some(kind.as_str()),
+        Some(other) => anyhow::bail!("no support for the type {other}"),
+    };
+    Ok(match kind {
+        Some("string") => match format {
             Some("date-time") => FieldType::Primitive(PrimitiveType::OffsetDateTime),
             Some("date") => FieldType::Primitive(PrimitiveType::Date),
             // `time` is a *deliberate* passthrough, not an oversight. BO4E's
@@ -330,27 +348,25 @@ fn resolve_field_type(schema: &Value) -> FieldType {
             // crate has no offset-bearing time-of-day type, so there is nothing
             // narrower than `String` to map it to without dropping the offset.
             // `Zeitraum::startuhrzeit_parsed` parses it on demand instead.
-            //
-            // Any *other* format falls through here too, which is the right
-            // default — but a silent one. `generator/tests/round_trip.rs` fails
-            // if the schema introduces a format this match has no considered
-            // position on, so the decision gets made rather than defaulted.
             Some("time") | None => FieldType::Primitive(PrimitiveType::String),
-            _ => FieldType::Primitive(PrimitiveType::String),
+            Some(other) => anyhow::bail!("no support for the string format {other:?}"),
         },
         Some("boolean") => FieldType::Primitive(PrimitiveType::Bool),
         Some("integer") => FieldType::Primitive(PrimitiveType::I64),
-        Some("number") => FieldType::Primitive(PrimitiveType::Decimal),
+        Some("number") if matches!(format, None | Some("decimal")) => {
+            FieldType::Primitive(PrimitiveType::Decimal)
+        }
         Some("array") => {
             let items = schema
                 .get("items")
                 .map(resolve_field_type)
+                .transpose()?
                 .unwrap_or(FieldType::JsonValue);
             FieldType::Array(Box::new(items))
         }
         Some("object") | None => FieldType::JsonValue,
-        _ => FieldType::JsonValue,
-    }
+        Some(other) => anyhow::bail!("no support for the type {other:?}, format {format:?}"),
+    })
 }
 
 fn ref_to_field_type(ref_str: &str) -> FieldType {

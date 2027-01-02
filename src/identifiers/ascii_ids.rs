@@ -96,8 +96,8 @@ resource_id! {
     /// ## Not to be confused with an EIC code
     ///
     /// `10YDE-EON------1` is an [`EicCode`](super::EicCode) for a control area, not
-    /// a NeLo-ID. EIC codes appear on `Marktlokation.marktgebiet`; NeLo-IDs identify
-    /// the grid location itself.
+    /// a NeLo-ID. It appears on `Marktlokation.regelzone`; a NeLo-ID identifies the
+    /// grid location itself.
     NeloId,
     prefix = "E",
     schema = NELO_ID,

@@ -241,185 +241,133 @@ impl std::fmt::Display for Ausschreibungslos {
     }
 }
 impl crate::Bo4eStrict for Ausschreibungslos {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.energieart {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "energieart"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("energieart"), out);
         }
         if let Some(v) = &self.gesamt_menge {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "gesamtMenge"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("gesamtMenge"), out);
         }
         if let Some(items) = &self.lieferstellen {
-            let child = crate::strict::field_path(path, "lieferstellen");
+            let child = path.field("lieferstellen");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.lieferzeitraum {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "lieferzeitraum"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("lieferzeitraum"), out);
         }
         if let Some(v) = &self.preismodell {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "preismodell"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("preismodell"), out);
         }
         if let Some(v) = &self.wiederholungsintervall {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "wiederholungsintervall"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("wiederholungsintervall"), out);
         }
         if let Some(v) = &self.wunsch_kuendingungsfrist {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "wunschKuendingungsfrist"),
+                &path.field("wunschKuendingungsfrist"),
                 out,
             );
         }
         if let Some(v) = &self.wunsch_maximalmenge {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "wunschMaximalmenge"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("wunschMaximalmenge"), out);
         }
         if let Some(v) = &self.wunsch_mindestmenge {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "wunschMindestmenge"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("wunschMindestmenge"), out);
         }
         if let Some(v) = &self.wunsch_rechnungslegung {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "wunschRechnungslegung"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("wunschRechnungslegung"), out);
         }
         if let Some(v) = &self.wunsch_vertragsform {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "wunschVertragsform"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("wunschVertragsform"), out);
         }
         if let Some(v) = &self.wunsch_zahlungsziel {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "wunschZahlungsziel"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("wunschZahlungsziel"), out);
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Ausschreibungslos {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(v) = &self.gesamt_menge {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "gesamtMenge"),
+                &path.field("gesamtMenge"),
                 out,
             );
         }
         if let Some(items) = &self.lieferstellen {
-            let child = crate::strict::field_path(path, "lieferstellen");
+            let child = path.field("lieferstellen");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.lieferzeitraum {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "lieferzeitraum"),
+                &path.field("lieferzeitraum"),
                 out,
             );
         }
         if let Some(v) = &self.wiederholungsintervall {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "wiederholungsintervall"),
+                &path.field("wiederholungsintervall"),
                 out,
             );
         }
         if let Some(v) = &self.wunsch_kuendingungsfrist {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "wunschKuendingungsfrist"),
+                &path.field("wunschKuendingungsfrist"),
                 out,
             );
         }
         if let Some(v) = &self.wunsch_maximalmenge {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "wunschMaximalmenge"),
+                &path.field("wunschMaximalmenge"),
                 out,
             );
         }
         if let Some(v) = &self.wunsch_mindestmenge {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "wunschMindestmenge"),
+                &path.field("wunschMindestmenge"),
                 out,
             );
         }
         if let Some(v) = &self.wunsch_zahlungsziel {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "wunschZahlungsziel"),
+                &path.field("wunschZahlungsziel"),
                 out,
             );
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

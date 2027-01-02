@@ -2,7 +2,7 @@
 
 use super::{is_usable, resolve, UnplacedReason, Wert};
 use crate::current::{
-    Energiemenge, Menge, Mengeneinheit, Messwertstatus, Messwertstatuszusatz, Zeitraum,
+    Energiemenge, Menge, Mengeneinheit, Messart, Messwertstatus, Messwertstatuszusatz, Zeitraum,
     Zeitreihenwert,
 };
 use crate::identifiers::ObisCode;
@@ -31,6 +31,8 @@ pub struct IntervalReading<'a> {
     pub status: Option<Messwertstatus>,
     /// The reason for the status.
     pub statuszusatz: Option<Messwertstatuszusatz>,
+    /// Whether the value is a mean, a peak, or the state at one instant.
+    pub messart: Option<Messart>,
     /// The register it belongs to.
     pub obis_kennzahl: Option<&'a ObisCode>,
 }
@@ -50,6 +52,7 @@ impl IntervalReading<'static> {
             einheit,
             status: None,
             statuszusatz: None,
+            messart: None,
             obis_kennzahl: None,
         }
     }
@@ -67,6 +70,13 @@ impl<'a> IntervalReading<'a> {
     #[must_use]
     pub fn with_statuszusatz(mut self, statuszusatz: Messwertstatuszusatz) -> Self {
         self.statuszusatz = Some(statuszusatz);
+        self
+    }
+
+    /// Sets how the value was formed.
+    #[must_use]
+    pub fn with_messart(mut self, messart: Messart) -> Self {
+        self.messart = Some(messart);
         self
     }
 
@@ -90,12 +100,17 @@ impl<'a> IntervalReading<'a> {
         is_usable(self.wert.as_ref(), self.status.as_ref())
     }
 
+    fn is_peak(&self) -> bool {
+        self.messart == Some(Messart::Maximalwert)
+    }
+
     /// What this reading adds to a total, by the rule of
     /// [`total`](super::Bo4eTimeSeries::total): a quantity such as `KWH` as it
     /// is, a power such as `KW` times the length of the interval.
     ///
-    /// `None` when the reading is not [usable](Self::is_usable), its unit has no
-    /// total, or the result is out of range.
+    /// `None` when the reading is not [usable](Self::is_usable), is a peak
+    /// (`MAXIMALWERT`), has a unit without a total or an interval that does not
+    /// end after it starts, or when the result is out of range.
     ///
     /// ```
     /// use rubo4e::{current::Mengeneinheit, timeseries::IntervalReading};
@@ -114,6 +129,9 @@ impl<'a> IntervalReading<'a> {
     #[cfg_attr(docsrs, doc(cfg(feature = "decimal")))]
     #[must_use]
     pub fn quantity(&self) -> Option<(rust_decimal::Decimal, Mengeneinheit)> {
+        if self.is_peak() || self.range.is_empty() {
+            return None;
+        }
         let wert = self.wert.filter(|_| self.is_usable())?;
         let (unit, integrate) = super::total::total_unit(self.einheit.as_ref()?)?;
         if !integrate {
@@ -139,12 +157,11 @@ impl<'a> IntervalReading<'a> {
 
     /// As an `Energiemenge`.
     ///
-    /// `None` when the reading is not [usable](Self::is_usable): an
-    /// `Energiemenge` has no status, so a missing value would turn into a
-    /// quantity.
+    /// `None` when the reading is not [usable](Self::is_usable) or is a peak: an
+    /// `Energiemenge` can say neither, so both would turn into a quantity.
     #[must_use]
     pub fn to_energiemenge(&self) -> Option<Energiemenge> {
-        self.is_usable().then(|| Energiemenge {
+        (self.is_usable() && !self.is_peak()).then(|| Energiemenge {
             menge: Some(Menge {
                 wert: self.wert.clone(),
                 einheit: self.einheit.clone(),
@@ -172,6 +189,7 @@ impl Energiemenge {
             einheit: menge.and_then(|m| m.einheit.clone()),
             status: None,
             statuszusatz: None,
+            messart: None,
             obis_kennzahl: self.obis_kennzahl.as_ref(),
         })
     }
@@ -179,7 +197,7 @@ impl Energiemenge {
 
 #[cfg(feature = "decimal")]
 mod building {
-    use super::{IntervalReading, Menge, Mengeneinheit, ObisCode, Zeitreihenwert};
+    use super::{IntervalReading, Menge, Mengeneinheit, Messart, ObisCode, Zeitreihenwert};
     use crate::current::{Lastgang, Zeitreihe};
 
     /// Why readings do not make one series.
@@ -206,6 +224,21 @@ mod building {
             /// The reading's position.
             index: usize,
         },
+        /// A reading was formed in another way than the first: a peak among means.
+        #[error("reading {index} has another messart than the first one")]
+        Messart {
+            /// The reading's position.
+            index: usize,
+        },
+        /// The readings are peaks, and a `Lastgang` has no field to say so.
+        #[error("the readings are peaks, which a Lastgang cannot state")]
+        PeakValues,
+        /// A reading's interval does not end after it starts.
+        #[error("the interval of reading {index} does not end after it starts")]
+        NotForward {
+            /// The reading's position.
+            index: usize,
+        },
         /// A converted value does not fit a `Decimal`.
         #[error("reading {index} is out of range in the unit of the first one")]
         Overflow {
@@ -222,10 +255,11 @@ mod building {
     struct Series {
         werte: Vec<Zeitreihenwert>,
         einheit: Option<Mengeneinheit>,
+        messart: Option<Messart>,
         obis_kennzahl: Option<ObisCode>,
     }
 
-    /// A series states its unit and register once, so all readings have to agree.
+    /// A series states its unit, kind and register once, so all readings have to agree.
     fn collect<'a>(
         readings: impl IntoIterator<Item = IntervalReading<'a>>,
     ) -> Result<Series, SeriesError> {
@@ -234,10 +268,17 @@ mod building {
             return Ok(Series::default());
         };
         let (expected, obis) = (first.einheit.clone(), first.obis_kennzahl);
+        let messart = first.messart.clone();
         let mut werte = Vec::with_capacity(readings.size_hint().0);
         for (index, reading) in readings {
             if reading.obis_kennzahl != obis {
                 return Err(SeriesError::Register { index });
+            }
+            if reading.messart != messart {
+                return Err(SeriesError::Messart { index });
+            }
+            if reading.range.is_empty() {
+                return Err(SeriesError::NotForward { index });
             }
             let mut value = reading.to_zeitreihenwert();
             if reading.einheit != expected {
@@ -263,6 +304,7 @@ mod building {
         Ok(Series {
             werte,
             einheit: expected,
+            messart,
             obis_kennzahl: obis.cloned(),
         })
     }
@@ -273,8 +315,9 @@ mod building {
         ///
         /// # Errors
         ///
-        /// A [`SeriesError`] when the readings have units that do not convert, or
-        /// belong to different registers.
+        /// A [`SeriesError`] when the readings do not make one series: units that
+        /// do not convert, different registers, peaks among means, or an interval
+        /// that does not end after it starts.
         ///
         /// ```
         /// use rubo4e::current::{Mengeneinheit, Zeitreihe};
@@ -301,6 +344,7 @@ mod building {
             let series = collect(readings)?;
             Ok(Self {
                 einheit: series.einheit,
+                messart: series.messart,
                 werte: Some(series.werte),
                 ..Default::default()
             })
@@ -314,12 +358,15 @@ mod building {
         ///
         /// # Errors
         ///
-        /// As [`Zeitreihe::from_intervals`].
+        /// As [`Zeitreihe::from_intervals`], and [`SeriesError::PeakValues`].
         pub fn from_intervals<'a>(
             zeit_intervall_laenge: Menge,
             readings: impl IntoIterator<Item = IntervalReading<'a>>,
         ) -> Result<Self, SeriesError> {
             let series = collect(readings)?;
+            if series.messart == Some(Messart::Maximalwert) {
+                return Err(SeriesError::PeakValues);
+            }
             Ok(Self {
                 zeit_intervall_laenge: Some(zeit_intervall_laenge),
                 messgroesse: series.einheit,

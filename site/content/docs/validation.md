@@ -80,7 +80,7 @@ None at all conforms. BO4E has no reference type, so a location referenced from
 a `Rechnung` or a `Vertrag` is a full `Marktlokation` carrying little more than
 its ID.
 
-### Order of dates
+### Order of bounds
 
 | Type | Rule |
 |---|---|
@@ -89,6 +89,13 @@ its ID.
 | `Kostenposition`, `Fremdkostenposition` | `von` ≤ `bis` |
 | `Zeitraum` with all four date and time fields | start instant ≤ end instant |
 | `Zeitraum` otherwise | `startdatum` ≤ `enddatum` |
+
+Two pairs of quantities have a lower and an upper bound as well:
+
+| Type | Rule |
+|---|---|
+| `Vertragsteil` | `minimaleAbnahmemenge` ≤ `maximaleAbnahmemenge`, units converted |
+| `Preisstaffel` | `staffelgrenzeVon` ≤ `staffelgrenzeBis` |
 
 Equal values pass everywhere. For a pair of dates, both *"inklusiv"*, they mean
 one day. For a pair of instants, whose end is *"exklusiv"*, they mean an empty
@@ -130,17 +137,24 @@ A position is **not** checked when the document leaves the product open:
 | `Rechnung` | `gesamtsteuer` | `steuerbetraege` | *"die Summe dieser Beträge ergibt den Wert für gesamtsteuer"* |
 | `Kostenblock`, `Fremdkostenblock` | `summeKostenblock` | `kostenpositionen` | *"Die Summe aller Kostenpositionen dieses Blocks"* |
 | `Fremdkosten` | `summeKosten` | `kostenbloecke` | *"Die Gesamtsumme über alle Kostenblöcke und -positionen"* |
+| `Angebotsvariante` | `gesamtkosten` | `teile` | *"Aufsummierte Kosten aller Angebotsteile"* |
+| `Angebotsvariante` | `gesamtmenge` | `teile` | *"Aufsummierte Wirkarbeitsmenge aller Angebotsteile"* |
 
 A sum is checked only when the total and **every** part state an amount; a list
 with one omitted is incomplete, not wrong. The total and its parts must share a
-currency. Amounts outside the sum may have another.
+currency. Amounts outside the sum may have another. Quantities are converted into
+the unit of the total, and not checked when one does not convert.
 
 ### Rounding
 
-A product or sum agrees with the stated amount when they differ by at most **half
-a unit in the last decimal place the amount states**. 947.5719 may be written as
-947.57, whichever way halves are rounded. An amount with 28 decimal places is
-compared exactly.
+An amount may be rounded to the **smallest unit of its currency**, whichever way
+halves go: a product of 947.5719 € may be stated as 947.57. The unit is the cent for
+the euro and for an amount without a currency, the whole yen, and a thousandth of a
+Kuwaiti dinar.
+
+Trailing zeros carry no meaning. `300`, `300.0` and `300.00` are one amount, and all of
+them contradict a sum of 299.60. Decimals beyond the cent do: 11.906 contradicts a sum
+of 11.905.
 
 ### Stornorechnung
 
@@ -151,12 +165,15 @@ der Originalrechnung"*.
 ### Price positions of a tariff
 
 Within one `Tarifpreiszeitscheibe`, no two price positions share an `_id`, since
-`idReferenz` points at it.
+`idReferenz` points at it. A `RelativePreisposition` does not point at itself:
+*"Referenziert auf eine andere Preisposition"*.
 
 ### Not checked
 
 - **`zuZahlen`**: its formula subtracts a `rabattBrutto` that v202607 does not
   have. Read `zu_zahlen.wert()` and check it against your own books.
+- **`rabattNetto`**: the schema does not say whether `gesamtnetto` is before or after
+  it, and defines `gesamtbrutto` without it.
 - **`Kosten.summeKosten`**: a list whose entries the schema does not explain.
 - **`dynamischePreispositionQuelle`**: to be set exactly for dynamic tariffs, but
   no field says whether a tariff is one.

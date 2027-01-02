@@ -60,8 +60,12 @@ spellings are read, but only the string is exact:
 | `"wert": "119.00"` | `119.00` |
 | `"wert": 119.00` | `119`: the same amount, without its two decimals |
 | `"wert": "12345678901234567890.12"` | exact |
+| `"wert": "3.3E-7"` | `0.00000033`, as Python writes small decimals |
 | `"wert": 12345678901234567890.12` | rounded to about 15 digits |
 | `"wert": 9007199254740993` | exact: whole numbers skip the `f64` |
+
+Places beyond the 28th are rounded. Writing gives a string in every build, also when
+another crate turns on `rust_decimal/serde-float`.
 
 Without the feature `decimal` the field is a `String` with the text as written.
 
@@ -86,11 +90,13 @@ The default suits input from outside:
 | | Default | Option |
 |---|---|---|
 | Size of the input | 16 MiB | `max_bytes` |
-| Nesting | 128 levels | `max_depth` (can only be lowered) |
+| Nesting | 64 levels | `max_depth` (up to 127) |
 | Objects and arrays in the document | 100 000 | `max_containers` |
+| Entries of all objects and arrays | 1 000 000 | `max_values` |
 | A field BO4E does not define | kept, and written back | `deny_unknown_fields(true)` |
 | An enum value BO4E does not define | kept, and written back | `deny_unknown_values(true)` |
-| `_typ` names another type | error | |
+| The `_typ` of the document names another type | error | |
+| The `_typ` of a component inside it does | kept | `deny_unknown_values(true)` |
 
 ```rust
 use rubo4e::json::{Bo4eJsonExt, JsonOptions};
@@ -102,11 +108,11 @@ let strict = JsonOptions::new()
 let malo = Marktlokation::from_json_with(&body, &strict)?;
 ```
 
-`max_containers` is what bounds memory. `{}` is two bytes on the wire and a whole
-struct once read, so a small document can be a large value. The default is enough
-for a year of quarter-hours (about 70 000 objects). A document that uses all of it
-can occupy about 200 MB, so lower it for an endpoint that only takes small
-documents.
+The last two counts bound memory, not the size: `{}` is two bytes on the wire and a
+whole struct once read. They are checked before anything is decoded. The defaults are
+enough for a year of quarter-hours, about 70 000 objects with 300 000 entries. A
+document that uses all of them can occupy about 200 MB, so lower them for an endpoint
+that only takes small documents.
 
 ### Any Geschäftsobjekt
 
@@ -245,8 +251,8 @@ any BO4E reader sees.
 
 - Name the prefix after your system or the source of the data: `[A-Za-z0-9_-]+`. There
   is no registry. `Namespace::new` checks one that arrives at run time.
-- `set_*` replaces the first entry of that name. Duplicates that arrived are kept, and
-  the getters read the first.
+- `set_*` leaves one entry of that name, in the place of the first. Until then,
+  duplicates that arrived are kept, and the getters read the first.
 - `remove_zusatz_attribute_in(&namespace)` removes the entries of one system, for
   example before a document goes to a partner.
 - A receiver may drop the list, so do not make it the only copy of a value.
@@ -283,5 +289,5 @@ BO4E has no field: the characteristic of a control channel, for example, is
 
 ## Performance
 
-Reading is one pass over the text. Measure it on your machine with
-`cargo bench --bench json_perf --all-features`.
+Reading is one pass over the text, and the strict checks allocate only for what they
+find. Measure it on your machine with `cargo bench --bench json_perf --all-features`.

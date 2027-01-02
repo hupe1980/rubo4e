@@ -622,10 +622,10 @@ mod recursion_tests {
         use rubo4e::json::Bo4eJsonExt;
 
         // Each Marktlokation → lokationszuordnungen[0] → marktlokationen[0] is
-        // two object levels plus two array levels, so 25 links is ~100 — just
-        // under the 128 the readers cap at.
+        // two object levels plus two array levels, so 15 links are 62 levels of the
+        // 64 the reader accepts.
         let mut body = String::from(r#"{"lokationsadresse":{"ort":"Bremen"}}"#);
-        for _ in 0..25 {
+        for _ in 0..15 {
             body = format!(
                 r#"{{"lokationsadresse":{{"ort":"Bremen"}},"lokationszuordnungen":[{{"marktlokationen":[{body}]}}]}}"#
             );
@@ -1184,6 +1184,7 @@ mod rules {
     fn the_schemas_own_price_example_conforms() {
         conforms::<Kostenposition>(&position("5.8200", "CT", "KWH", "213.01"));
         conforms::<Fremdkostenposition>(&position("5.8200", "CT", "KWH", "213.01"));
+        conforms::<Kostenposition>(&position("5.8200", "CT", "KWH", "213.0100"));
         contradicts::<Kostenposition>(&position("5.8200", "CT", "KWH", "21301.20"), "price");
         contradicts::<Fremdkostenposition>(&position("5.8200", "CT", "KWH", "21301.20"), "price");
     }
@@ -1243,7 +1244,46 @@ mod rules {
         conforms::<Rechnung>(&json("11.91"));
         conforms::<Rechnung>(&json("11.905"));
         contradicts::<Rechnung>(&json("11.92"), "gesamtbrutto");
-        contradicts::<Rechnung>(&json("11.910"), "gesamtbrutto");
+        // Trailing zeros are formatting: `11.910` is the same number as `11.91`.
+        conforms::<Rechnung>(&json("11.910"));
+        contradicts::<Rechnung>(&json("11.906"), "gesamtbrutto");
+    }
+
+    /// `300` is how `300.00` arrives as a JSON number. It states no rounding to
+    /// the euro, so the sum has to match to the cent.
+    #[test]
+    fn a_total_is_held_to_the_minor_unit_of_its_currency() {
+        let sum = |netto: &str, brutto: &str, code: &str| {
+            format!(
+                r#"{{"gesamtnetto":{{"wert":{netto}{code}}},"gesamtsteuer":{{"wert":0{code}}},
+                    "gesamtbrutto":{{"wert":{brutto}{code}}}}}"#
+            )
+        };
+        let eur = r#","waehrung":"EUR""#;
+        for code in [eur, "", r#","waehrung":"NEU""#] {
+            contradicts::<Rechnung>(&sum("299.60", "300", code), "gesamtbrutto");
+            contradicts::<Rechnung>(&sum("299.60", "300.00", code), "gesamtbrutto");
+            contradicts::<Rechnung>(&sum("300.46", "300.5", code), "gesamtbrutto");
+            conforms::<Rechnung>(&sum("300", "300.00", code));
+            conforms::<Rechnung>(&sum("299.996", "300", code));
+        }
+        conforms::<Rechnung>(&sum("299.6", "300", r#","waehrung":"JPY""#));
+        contradicts::<Rechnung>(
+            &sum("1.234", "1.23", r#","waehrung":"KWD""#),
+            "gesamtbrutto",
+        );
+
+        contradicts::<Kostenposition>(
+            r#"{"einzelpreis":{"wert":299.6,"einheit":"EUR"},"menge":{"wert":1},
+                "betragKostenposition":{"wert":300,"waehrung":"EUR"}}"#,
+            "betragKostenposition",
+        );
+        let netto: Rechnung = serde_json::from_str(
+            r#"{"gesamtnetto":{"wert":300,"waehrung":"EUR"},
+                "rechnungspositionen":[{"gesamtpreis":{"wert":299.6,"waehrung":"EUR"}}]}"#,
+        )
+        .unwrap();
+        assert!(quality::rechnung_netto_matches_positions(&netto).is_err());
     }
 
     #[test]
@@ -1293,6 +1333,50 @@ mod rules {
         conforms::<Kostenblock>(
             r#"{"summeKostenblock":{"wert":"9"},"kostenpositionen":[{"betragKostenposition":{"wert":"1"}},{}]}"#,
         );
+    }
+
+    #[test]
+    fn an_offer_variant_is_the_sum_of_its_parts() {
+        let json = |kosten: &str, menge: &str, einheit: &str| {
+            format!(
+                r#"{{"gesamtkosten":{{"wert":"{kosten}"}},"gesamtmenge":{{"wert":"{menge}","einheit":"{einheit}"}},
+                    "teile":[
+                      {{"gesamtkostenangebotsteil":{{"wert":"100.10"}},"gesamtmengeangebotsteil":{{"wert":"1500","einheit":"KWH"}}}},
+                      {{"gesamtkostenangebotsteil":{{"wert":"50"}},"gesamtmengeangebotsteil":{{"wert":"1","einheit":"MWH"}}}}]}}"#
+            )
+        };
+        conforms::<Angebotsvariante>(&json("150.10", "2500", "KWH"));
+        conforms::<Angebotsvariante>(&json("150.1", "2.5", "MWH"));
+        contradicts::<Angebotsvariante>(&json("150", "2500", "KWH"), "gesamtkosten");
+        contradicts::<Angebotsvariante>(&json("150.10", "1501", "KWH"), "gesamtmenge");
+        // Units that do not convert leave the sum open.
+        conforms::<Angebotsvariante>(&json("150.10", "1", "KUBIKMETER"));
+    }
+
+    #[test]
+    fn inclusive_bounds_are_not_above_exclusive_ones() {
+        let contract = |min: &str, max: &str| {
+            format!(
+                r#"{{"minimaleAbnahmemenge":{{"wert":"{min}","einheit":"MWH"}},
+                    "maximaleAbnahmemenge":{{"wert":"{max}","einheit":"KWH"}}}}"#
+            )
+        };
+        conforms::<Vertragsteil>(&contract("1", "1001"));
+        contradicts::<Vertragsteil>(&contract("1", "999"), "minimaleAbnahmemenge");
+
+        conforms::<Preisstaffel>(r#"{"staffelgrenzeVon":"0","staffelgrenzeBis":"100"}"#);
+        conforms::<Preisstaffel>(r#"{"staffelgrenzeVon":"100"}"#);
+        contradicts::<Preisstaffel>(
+            r#"{"staffelgrenzeVon":"100","staffelgrenzeBis":"99.9"}"#,
+            "staffelgrenzeVon",
+        );
+    }
+
+    #[test]
+    fn a_relative_price_refers_to_another_position() {
+        conforms::<RelativePreisposition>(r#"{"_id":"a","idReferenz":"b"}"#);
+        conforms::<RelativePreisposition>(r#"{"idReferenz":"a"}"#);
+        contradicts::<RelativePreisposition>(r#"{"_id":"a","idReferenz":"a"}"#, "idReferenz");
     }
 
     #[test]
@@ -1362,6 +1446,15 @@ mod rules {
             {"gesamtpreis":{"wert":"4"},"steuerbetrag":{"steuerwert":"1"}}]}"#;
         conforms::<Rechnung>(invoice);
         let invoice: Rechnung = serde_json::from_str(invoice).unwrap();
+        assert!(quality::rechnung_netto_matches_positions(&invoice).is_err());
+        assert!(quality::rechnung_steuer_matches_positions(&invoice).is_err());
+
+        // An empty list and a discount of nothing explain no difference.
+        let invoice = Rechnung {
+            teilrechnungen: Some(Vec::new()),
+            rabatt_netto: serde_json::from_str(r#"{"wert":"0.00"}"#).unwrap(),
+            ..invoice
+        };
         assert!(quality::rechnung_netto_matches_positions(&invoice).is_err());
         assert!(quality::rechnung_steuer_matches_positions(&invoice).is_err());
     }

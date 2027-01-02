@@ -61,7 +61,10 @@ pub struct Preisposition {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub freimenge_blindarbeit: Option<rust_decimal::Decimal>,
@@ -72,7 +75,10 @@ pub struct Preisposition {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub freimenge_blindarbeit: Option<String>,
@@ -84,7 +90,10 @@ pub struct Preisposition {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub freimenge_leistungsfaktor: Option<rust_decimal::Decimal>,
@@ -96,7 +105,10 @@ pub struct Preisposition {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub freimenge_leistungsfaktor: Option<String>,
@@ -243,115 +255,71 @@ impl std::fmt::Display for Preisposition {
     }
 }
 impl crate::Bo4eStrict for Preisposition {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.bdew_artikelnummer {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "bdewArtikelnummer"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("bdewArtikelnummer"), out);
         }
         if let Some(v) = &self.berechnungsmethode {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "berechnungsmethode"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("berechnungsmethode"), out);
         }
         if let Some(v) = &self.bezugsgroesse {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "bezugsgroesse"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("bezugsgroesse"), out);
         }
         if let Some(v) = &self.leistungstyp {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "leistungstyp"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("leistungstyp"), out);
         }
         if let Some(v) = &self.preiseinheit {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "preiseinheit"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("preiseinheit"), out);
         }
         if let Some(items) = &self.preisstaffeln {
-            let child = crate::strict::field_path(path, "preisstaffeln");
+            let child = path.field("preisstaffeln");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.tarifzeit {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "tarifzeit"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("tarifzeit"), out);
         }
         if let Some(v) = &self.zeitbasis {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zeitbasis"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zeitbasis"), out);
         }
         if let Some(v) = &self.zonungsgroesse {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "zonungsgroesse"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("zonungsgroesse"), out);
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Preisposition {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(items) = &self.preisstaffeln {
-            let child = crate::strict::field_path(path, "preisstaffeln");
+            let child = path.field("preisstaffeln");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

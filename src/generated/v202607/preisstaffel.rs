@@ -9,6 +9,10 @@ use super::{Bo4eComponent, Bo4eTyped, ComTyp, Sigmoidparameter, ZusatzAttribut};
 #[cfg_attr(feature = "validate", garde(allow_unvalidated))]
 #[cfg_attr(feature = "schemars", derive(schemars::JsonSchema))]
 #[cfg_attr(feature = "utoipa", derive(utoipa::ToSchema))]
+#[cfg_attr(
+    all(feature = "validate", feature = "versioned", feature = "decimal"),
+    garde(custom(crate::validation::v202607::validate_preisstaffel_grenzen))
+)]
 /// Gibt die Staffelgrenzen der jeweiligen Preise an
 ///
 /// > **Note:** [Preisstaffel JSON Schema](https://json-schema.app/view/%23?url=https://raw.githubusercontent.com/BO4E/BO4E-Schemas/v202607.1.0/src/bo4e_schemas/com/Preisstaffel.json)
@@ -52,7 +56,10 @@ pub struct Preisstaffel {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub preis: Option<rust_decimal::Decimal>,
@@ -63,7 +70,10 @@ pub struct Preisstaffel {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub preis: Option<String>,
@@ -82,7 +92,10 @@ pub struct Preisstaffel {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub staffelgrenze_bis: Option<rust_decimal::Decimal>,
@@ -95,7 +108,10 @@ pub struct Preisstaffel {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub staffelgrenze_bis: Option<String>,
@@ -108,7 +124,10 @@ pub struct Preisstaffel {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(feature = "decimal")]
     pub staffelgrenze_von: Option<rust_decimal::Decimal>,
@@ -121,7 +140,10 @@ pub struct Preisstaffel {
     #[cfg_attr(feature = "serde", serde(default))]
     #[cfg_attr(
         feature = "serde",
-        serde(deserialize_with = "crate::decimal_serde::deserialize")
+        serde(
+            serialize_with = "crate::decimal_serde::serialize",
+            deserialize_with = "crate::decimal_serde::deserialize"
+        )
     )]
     #[cfg(not(feature = "decimal"))]
     pub staffelgrenze_von: Option<String>,
@@ -212,53 +234,45 @@ impl std::fmt::Display for Preisstaffel {
     }
 }
 impl crate::Bo4eStrict for Preisstaffel {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.sigmoidparameter {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "sigmoidparameter"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("sigmoidparameter"), out);
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Preisstaffel {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(v) = &self.sigmoidparameter {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "sigmoidparameter"),
+                &path.field("sigmoidparameter"),
                 out,
             );
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }

@@ -204,21 +204,20 @@ fn parse_offset(s: &str) -> Option<UtcOffset> {
 /// ```
 #[must_use]
 pub fn format(time: Time, offset: Option<UtcOffset>) -> String {
-    use std::fmt::Write as _;
-
-    let mut out = String::with_capacity(24);
-    let _ = write!(
-        out,
-        "{:02}:{:02}:{:02}",
-        time.hour(),
-        time.minute(),
-        time.second()
-    );
+    // By hand: a series of a year has 70 080 of these, and `write!` takes three
+    // times as long.
+    let two = |out: &mut String, n: u8| {
+        out.push(char::from(b'0' + n / 10));
+        out.push(char::from(b'0' + n % 10));
+    };
+    let mut out = String::with_capacity(14);
+    two(&mut out, time.hour());
+    out.push(':');
+    two(&mut out, time.minute());
+    out.push(':');
+    two(&mut out, time.second());
     let nanos = time.nanosecond();
     if nanos != 0 {
-        // Trim trailing zeros so a whole millisecond does not carry six of them.
-        // `nanos != 0` guarantees at least one digit survives, so the fraction is
-        // never left empty — which is not a valid ISO 8601 time.
         out.push('.');
         out.push_str(std::format!("{nanos:09}").trim_end_matches('0'));
     }
@@ -228,9 +227,12 @@ pub fn format(time: Time, offset: Option<UtcOffset>) -> String {
         Some(o) => {
             let (h, m, s) = o.as_hms();
             out.push(if o.is_negative() { '-' } else { '+' });
-            let _ = write!(out, "{:02}:{:02}", h.unsigned_abs(), m.unsigned_abs());
+            two(&mut out, h.unsigned_abs());
+            out.push(':');
+            two(&mut out, m.unsigned_abs());
             if s != 0 {
-                let _ = write!(out, ":{:02}", s.unsigned_abs());
+                out.push(':');
+                two(&mut out, s.unsigned_abs());
             }
         }
     }
@@ -240,7 +242,7 @@ pub fn format(time: Time, offset: Option<UtcOffset>) -> String {
 /// A one- or two-digit non-negative number. Rejects `+1`, `1_0`, and the empty
 /// string, all of which `str::parse` would otherwise be lenient about.
 fn two_digits(s: &str) -> Option<u8> {
-    if s.is_empty() || s.len() > 2 || !s.bytes().all(|b| b.is_ascii_digit()) {
+    if s.len() != 2 || !s.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
     s.parse().ok()
@@ -318,6 +320,8 @@ mod tests {
             "",
             "18",
             "18:",
+            "6:30",
+            "18:5",
             ":00",
             "18:60",
             "25:00",

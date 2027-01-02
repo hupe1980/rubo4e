@@ -135,7 +135,7 @@ pub trait Bo4eTimeSeries {
     /// [`audit`](Self::audit) lists them.
     fn intervals(&self) -> impl Iterator<Item = IntervalReading<'_>> {
         let (einheit, status) = (self.einheit(), self.default_status());
-        let obis_kennzahl = self.obis_kennzahl();
+        let (messart, obis_kennzahl) = (self.messart(), self.obis_kennzahl());
         self.werte()
             .iter()
             .enumerate()
@@ -147,6 +147,7 @@ pub trait Bo4eTimeSeries {
                     einheit: einheit.cloned(),
                     status: value.status.as_ref().or(status).cloned(),
                     statuszusatz: value.statuszusatz.clone(),
+                    messart: messart.cloned(),
                     obis_kennzahl,
                 })
             })

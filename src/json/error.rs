@@ -43,6 +43,12 @@ pub enum JsonErrorKind {
         /// The configured limit.
         limit: usize,
     },
+    /// The objects and arrays of the input have more entries than
+    /// [`JsonOptions::max_values`](super::JsonOptions::max_values).
+    TooManyValues {
+        /// The configured limit.
+        limit: usize,
+    },
     /// `_typ` names another type than the one asked for.
     WrongType {
         /// The type asked for.
@@ -142,6 +148,7 @@ impl fmt::Display for JsonError {
             JsonErrorKind::TooManyContainers { limit } => {
                 write!(f, "more than {limit} objects and arrays")?;
             }
+            JsonErrorKind::TooManyValues { limit } => write!(f, "more than {limit} values")?,
             JsonErrorKind::WrongType { expected, found } => {
                 write!(f, "expected `_typ` {expected}, found {found}")?;
             }

@@ -188,8 +188,8 @@ fn the_zeitraum_instant_range_is_half_open() {
         .expect("all four fields present")
         .expect("both ends parse");
     assert_eq!(range, start..end);
-    assert!(slot.contains_instant(start), "start is inside");
-    assert!(!slot.contains_instant(end), "end is outside");
+    assert_eq!(slot.contains_instant(start), Some(true), "start is inside");
+    assert_eq!(slot.contains_instant(end), Some(false), "end is outside");
     assert_eq!(
         slot.instant_duration(),
         Some(Ok(time::Duration::minutes(15)))
@@ -197,8 +197,8 @@ fn the_zeitraum_instant_range_is_half_open() {
 
     // Consecutive slots abut: the boundary belongs to exactly one of them.
     let next = Zeitraum::from_instants(end, end + time::Duration::minutes(15));
-    assert!(next.contains_instant(end));
-    assert!(!slot.contains_instant(end));
+    assert_eq!(next.contains_instant(end), Some(true));
+    assert_eq!(slot.contains_instant(end), Some(false));
 
     // The date pair on the very same value still answers about whole days —
     // which is why routing on `is_instant_range` matters.
@@ -207,18 +207,17 @@ fn the_zeitraum_instant_range_is_half_open() {
     assert!(slot.contains(time::macros::date!(2026 - 01 - 01)));
 }
 
-/// The two open ends of `contains_instant` are not the same thing: an *absent*
-/// boundary is unbounded, a *malformed* one is unreadable. Admitting a record
-/// whose bound you could not parse is the wrong direction for a filter.
+/// An absent boundary is open. A malformed one is unknown, which is neither yes
+/// nor no, and so is a period that names no instant at all.
 #[test]
-fn contains_instant_treats_an_absent_bound_as_open_and_a_broken_one_as_no() {
+fn contains_instant_does_not_guess() {
     use rubo4e::current::Zeitraum;
     use time::macros::{date, datetime};
 
     let t = datetime!(2026-01-01 12:00 +01:00);
 
-    // Absent on both sides: unbounded, and contains everything.
-    assert!(Zeitraum::default().contains_instant(t));
+    // No boundary is an instant: the period says nothing about moments.
+    assert_eq!(Zeitraum::default().contains_instant(t), None);
 
     // Absent on one side: open in that direction only.
     let from = Zeitraum {
@@ -226,15 +225,18 @@ fn contains_instant_treats_an_absent_bound_as_open_and_a_broken_one_as_no() {
         startuhrzeit: Some("00:00:00+01:00".into()),
         ..Default::default()
     };
-    assert!(from.contains_instant(t));
-    assert!(!from.contains_instant(datetime!(2025-12-31 23:00 +01:00)));
+    assert_eq!(from.contains_instant(t), Some(true));
+    assert_eq!(
+        from.contains_instant(datetime!(2025-12-31 23:00 +01:00)),
+        Some(false)
+    );
 
-    // Malformed: not open, not contained. `as_instant_range` still reports why.
+    // Malformed: unknown. `as_instant_range` still reports why.
     let broken = Zeitraum {
         startuhrzeit: Some("not a time".into()),
         ..from.clone()
     };
-    assert!(!broken.contains_instant(t));
+    assert_eq!(broken.contains_instant(t), None);
     assert!(broken.start_instant().is_some_and(|r| r.is_err()));
 
     // A time of day with no offset is malformed for this purpose too: it names a
@@ -243,7 +245,7 @@ fn contains_instant_treats_an_absent_bound_as_open_and_a_broken_one_as_no() {
         startuhrzeit: Some("00:00:00".into()),
         ..from
     };
-    assert!(!no_offset.contains_instant(t));
+    assert_eq!(no_offset.contains_instant(t), None);
 }
 
 /// A `Zeitraum` whose instants collapse to a point is empty, not contradictory;

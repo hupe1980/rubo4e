@@ -441,3 +441,73 @@ mod outbound_tests {
         assert!(!malo.to_json().expect("serialize").contains("_version"));
     }
 }
+
+/// Both directions, for every BO and COM: `python/types.json` holds one document
+/// of each with every field filled, written by BO4E-python.
+///
+/// Everything in it is known here, and writing it again gives the same document,
+/// so BO4E-python reads what this crate writes. `just compat-python` has it do so.
+#[cfg(all(feature = "json", feature = "time", feature = "decimal"))]
+#[test]
+fn every_python_type_is_read_and_written_alike() {
+    use rubo4e::current;
+    use rubo4e::json::{Bo4eJsonExt as _, JsonOptions};
+    use serde_json::{Map, Value};
+
+    /// `null` and absent mean the same; BO4E-python writes every `null`.
+    fn without_nulls(value: Value) -> Value {
+        match value {
+            Value::Object(map) => map
+                .into_iter()
+                .filter(|(_, v)| !v.is_null())
+                .map(|(k, v)| (k, without_nulls(v)))
+                .collect(),
+            Value::Array(items) => items.into_iter().map(without_nulls).collect(),
+            other => other,
+        }
+    }
+
+    let strict = JsonOptions::new()
+        .deny_unknown_fields(true)
+        .deny_unknown_values(true);
+    let mut python: Map<String, Value> =
+        serde_json::from_str(include_str!("compat/python/types.json")).unwrap();
+    let mut written = Map::new();
+    macro_rules! round_trip {
+        ($($name:ident)+) => {$(
+            let name = stringify!($name);
+            let document = python.remove(name).expect(name);
+            let read = current::$name::from_json_with(&document.to_string(), &strict)
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let own: Value = serde_json::from_str(&read.to_json().unwrap()).unwrap();
+            assert_eq!(without_nulls(own.clone()), without_nulls(document), "{name}");
+            written.insert(name.to_owned(), own);
+        )+};
+    }
+    round_trip! {
+        Adresse Angebot Angebotsposition Angebotsteil Angebotsvariante AufAbschlag
+        Ausschreibung Ausschreibungsdetail Ausschreibungslos Betrag Bilanzierung
+        Buendelvertrag Dienstleistung EinheitsPreisposition Energieherkunft Energiemenge
+        Energiemix Fremdkosten Fremdkostenblock Fremdkostenposition Geokoordinaten Geraet
+        Geschaeftspartner Katasteradresse Konfigurationsprodukt Kontaktweg Konzessionsabgabe
+        Kosten Kostenblock Kostenposition Lastgang Lastprofil LastvariablePreisposition
+        Lokationszuordnung MarktgebietInfo Marktlokation Marktteilnehmer Menge Messlokation
+        Messwert Netzlokation Person Preis Preisblatt PreisblattDienstleistung
+        PreisblattHardware PreisblattKonzessionsabgabe PreisblattMessung
+        PreisblattNetznutzung Preisgarantie Preisposition Preisstaffel Rechnung
+        Rechnungsposition Region Regionsoperation Regionspreis Regionszeitscheibe
+        RelativePreisposition Sigmoidparameter Standorteigenschaften
+        StandorteigenschaftenGas StandorteigenschaftenStrom SteuerbareRessource Steuerbetrag
+        Tagesparameter Tarif Tarifberechnungsparameter Tarifeinschraenkung Tarifinfo
+        Tarifkosten Tarifpreis Tarifpreisblatt Tarifpreisposition Tarifpreiszeitscheibe
+        TechnischeRessource Umschaltzeit Unterschrift Vertrag Vertragskonditionen
+        Vertragsteil VerwendungszweckProMarktrolle Vorauszahlung Zaehler Zaehlwerk
+        Zaehlzeitdefinition Zaehlzeitregister Zaehlzeitsaison Zaehlzeittagtyp
+        Zahlungsinformation Zeitraum Zeitreihe Zeitreihenwert ZeitvariablePreisposition
+        ZusatzAttribut Zustaendigkeit
+    }
+    assert!(python.is_empty(), "not covered: {:?}", python.keys());
+
+    let path = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("types.json");
+    std::fs::write(path, Value::Object(written).to_string()).unwrap();
+}

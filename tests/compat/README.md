@@ -15,10 +15,14 @@ the two have in common is read into fields; the rest is kept as extension data.
 
 ## Writing them again
 
+`just compat-python` does the Python part and also lets BO4E-python read what
+rubo4e writes. By hand:
+
 ```bash
 # Python
 python -m venv .venv && .venv/bin/pip install bo4e==202607.1.0
 .venv/bin/python tests/compat/generate/python.py tests/compat/python
+.venv/bin/python tests/compat/generate/python_types.py tests/compat/python
 
 # Go, inside a checkout of github.com/Hochfrequenz/go-bo4e
 mkdir -p internal/gen && cp "$RUBO4E/tests/compat/generate/main.go" internal/gen/

@@ -162,6 +162,19 @@ fn units_are_converted_or_refused() {
     assert_eq!(consumed(&mixed), Err(ConsumptionError::Unit { index: 1 }));
 }
 
+/// The difference of two demands is not a consumption.
+#[test]
+fn a_register_that_does_not_count_is_refused() {
+    let r = register(vec![
+        in_unit(Mengeneinheit::Kw, reading(0, 10)),
+        in_unit(Mengeneinheit::Kw, reading(1, 12)),
+    ]);
+    assert_eq!(
+        consumed(&r),
+        Err(ConsumptionError::UnitWithoutConsumption(Mengeneinheit::Kw))
+    );
+}
+
 #[test]
 fn readings_that_say_too_little_are_refused() {
     assert_eq!(

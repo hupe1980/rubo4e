@@ -31,9 +31,9 @@ pub struct UnknownEnumValue {
 impl UnknownEnumValue {
     /// Records `value` at `path`.
     #[must_use]
-    pub fn new(path: &str, value: &str) -> Self {
+    pub fn new(path: &Path<'_>, value: &str) -> Self {
         Self {
-            path: path.to_owned(),
+            path: path.to_string(),
             value: value.to_owned(),
         }
     }
@@ -62,11 +62,28 @@ impl std::fmt::Display for StrictError {
             "{} value(s) are not defined by this BO4E schema version: ",
             self.found.len()
         )?;
-        for (i, found) in self.found.iter().enumerate() {
-            let separator = if i == 0 { "" } else { ", " };
-            write!(f, "{separator}{} = {:?}", found.path, found.value)?;
+        write_some(f, &self.found, |f, found| {
+            write!(f, "{} = {:?}", found.path, found.value)
+        })
+    }
+}
+
+/// Writes the first 20 items: a document can hold any number of them.
+pub(crate) fn write_some<T>(
+    f: &mut std::fmt::Formatter<'_>,
+    items: &[T],
+    mut write: impl FnMut(&mut std::fmt::Formatter<'_>, &T) -> std::fmt::Result,
+) -> std::fmt::Result {
+    const SHOWN: usize = 20;
+    for (i, item) in items.iter().take(SHOWN).enumerate() {
+        if i > 0 {
+            f.write_str(", ")?;
         }
-        Ok(())
+        write(f, item)?;
+    }
+    match items.len().saturating_sub(SHOWN) {
+        0 => Ok(()),
+        more => write!(f, ", and {more} more"),
     }
 }
 
@@ -79,67 +96,73 @@ impl From<StrictError> for garde::Error {
     }
 }
 
-/// Joins a child field name onto a parent JSON-path.
+/// Where a walk over a document currently is.
 ///
-/// Used by generated [`Bo4eStrict`](crate::Bo4eStrict) impls; rarely called
-/// directly. The root path is the empty string, so the first segment carries no
-/// leading dot.
-#[inline]
-pub fn field_path(parent: &str, field: &str) -> String {
-    if parent.is_empty() {
-        field.to_owned()
-    } else {
-        format!("{parent}.{field}")
-    }
+/// Each step borrows the one before it, so walking costs no allocation. The text
+/// is only written for a place where something was found.
+///
+/// ```
+/// use rubo4e::strict::Path;
+///
+/// let root = Path::Root;
+/// let list = root.field("zaehler");
+/// assert_eq!(list.index(2).field("sparte").to_string(), "zaehler[2].sparte");
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub enum Path<'a> {
+    /// The document itself, written as nothing.
+    Root,
+    /// A field the schema defines.
+    Field(&'a Path<'a>, &'static str),
+    /// An item of a list.
+    Index(&'a Path<'a>, usize),
 }
 
-/// Joins an **extension** key onto a parent JSON-path.
-///
-/// Unlike [`field_path`], the key here comes off the wire rather than out of the
-/// schema, so it can be any string up to
-/// [`MAX_EXTENSION_KEY_LEN`](crate::json::MAX_EXTENSION_KEY_LEN) bytes — dots,
-/// brackets and quotes included. A key of `"a.b"` rendered as `parent.a.b` would
-/// read as two nested fields that do not exist, so anything that is not a plain
-/// `[A-Za-z0-9_]` identifier is bracket-quoted instead:
-///
-/// ```
-/// # #[cfg(all(feature = "versioned", feature = "json"))] {
-/// use rubo4e::strict::extension_path;
-///
-/// assert_eq!(extension_path("", "meineId"), "meineId");
-/// assert_eq!(extension_path("adresse", "meineId"), "adresse.meineId");
-/// // Not an identifier — quoted, so the key stays one segment.
-/// assert_eq!(extension_path("adresse", "a.b"), r#"adresse["a.b"]"#);
-/// assert_eq!(extension_path("", "a.b"), r#"["a.b"]"#);
-/// assert_eq!(extension_path("x", "he\"y"), r#"x["he\"y"]"#);
-/// # }
-/// ```
-///
-/// Used by generated [`Bo4eExtensions`](crate::json::Bo4eExtensions) impls.
-#[cfg(feature = "json")]
-#[cfg_attr(docsrs, doc(cfg(feature = "json")))]
-pub fn extension_path(parent: &str, key: &str) -> String {
-    let plain = !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
-    if plain {
-        return field_path(parent, key);
+impl<'a> Path<'a> {
+    /// The place of a field inside this one.
+    #[must_use]
+    pub const fn field(&'a self, name: &'static str) -> Self {
+        Path::Field(self, name)
     }
-    let mut out = String::with_capacity(parent.len() + key.len() + 4);
-    out.push_str(parent);
-    out.push_str("[\"");
-    for c in key.chars() {
-        if c == '"' || c == '\\' {
-            out.push('\\');
+
+    /// The place of a list item inside this one.
+    #[must_use]
+    pub const fn index(&'a self, index: usize) -> Self {
+        Path::Index(self, index)
+    }
+
+    /// The text for a key that the schema does **not** define.
+    ///
+    /// The sender chose it, so it can hold dots, quotes or line breaks. Anything
+    /// but letters, digits and `_` is put in quotes and escaped: it stays one
+    /// step of the path and cannot start a new line in a log.
+    ///
+    /// ```
+    /// use rubo4e::strict::Path;
+    ///
+    /// let adresse = Path::Root.field("adresse").extension("meineId");
+    /// assert_eq!(adresse, "adresse.meineId");
+    /// assert_eq!(Path::Root.extension("a.b"), r#"["a.b"]"#);
+    /// assert_eq!(Path::Root.extension("a\nb"), r#"["a\nb"]"#);
+    /// ```
+    #[must_use]
+    pub fn extension(&self, key: &str) -> String {
+        let plain = !key.is_empty() && key.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+        match (self, plain) {
+            (Path::Root, true) => key.to_owned(),
+            (_, true) => format!("{self}.{key}"),
+            (_, false) => format!("{self}[{key:?}]"),
         }
-        out.push(c);
     }
-    out.push_str("\"]");
-    out
 }
 
-/// Joins an array index onto a parent JSON-path (`parent[i]`).
-///
-/// Used by generated [`Bo4eStrict`](crate::Bo4eStrict) impls; rarely called directly.
-#[inline]
-pub fn index_path(parent: &str, index: usize) -> String {
-    format!("{parent}[{index}]")
+impl std::fmt::Display for Path<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Path::Root => Ok(()),
+            Path::Field(Path::Root, name) => f.write_str(name),
+            Path::Field(parent, name) => write!(f, "{parent}.{name}"),
+            Path::Index(parent, index) => write!(f, "{parent}[{index}]"),
+        }
+    }
 }

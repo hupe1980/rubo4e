@@ -23,22 +23,24 @@ pub struct JsonOptions {
     max_bytes: usize,
     max_depth: usize,
     max_containers: usize,
+    max_values: usize,
     deny_unknown_fields: bool,
     deny_unknown_values: bool,
 }
 
-/// `serde_json` stops at this depth itself.
-const PARSER_DEPTH: usize = 128;
+/// The most levels `serde_json` reads.
+const PARSER_DEPTH: usize = 127;
 
 impl JsonOptions {
-    /// 16 MiB, 128 levels, 100 000 objects and arrays.
+    /// 16 MiB, 64 levels, 100 000 objects and arrays, 1 000 000 values.
     ///
-    /// A year of quarter-hour values needs about 70 000 objects.
+    /// A year of quarter-hours needs about 70 000 objects with 300 000 values.
     pub const fn new() -> Self {
         Self {
             max_bytes: 16 * 1024 * 1024,
-            max_depth: PARSER_DEPTH,
+            max_depth: 64,
             max_containers: 100_000,
+            max_values: 1_000_000,
             deny_unknown_fields: false,
             deny_unknown_values: false,
         }
@@ -50,7 +52,10 @@ impl JsonOptions {
         self
     }
 
-    /// The deepest nesting. Values above 128 have no effect.
+    /// The deepest nesting. Values above 127 have no effect.
+    ///
+    /// Each level takes stack while reading, in a debug build several times as
+    /// much as in a release build.
     pub const fn max_depth(mut self, limit: usize) -> Self {
         self.max_depth = if limit < PARSER_DEPTH {
             limit
@@ -62,10 +67,17 @@ impl JsonOptions {
 
     /// The most objects and arrays in one document.
     ///
-    /// This is what bounds memory: `{}` is two bytes on the wire and a whole
-    /// struct once read.
+    /// `{}` is two bytes on the wire and a whole struct once read, so this limit
+    /// and [`max_values`](Self::max_values) bound the memory, not the size.
     pub const fn max_containers(mut self, limit: usize) -> Self {
         self.max_containers = limit;
+        self
+    }
+
+    /// The most entries of all objects and arrays together. An empty one counts
+    /// as one.
+    pub const fn max_values(mut self, limit: usize) -> Self {
+        self.max_values = limit;
         self
     }
 
@@ -83,12 +95,7 @@ impl JsonOptions {
     }
 
     fn check_text(&self, text: &str) -> Result<(), JsonError> {
-        // Two bytes make a container, so a short input cannot hold too many, and
-        // the parser has its own depth limit.
-        if self.max_depth == PARSER_DEPTH && text.len() / 2 <= self.max_containers {
-            return Ok(());
-        }
-        let (mut depth, mut containers) = (0usize, 0usize);
+        let (mut depth, mut containers, mut commas) = (0usize, 0usize, 0usize);
         let mut bytes = text.bytes();
         while let Some(byte) = bytes.next() {
             match byte {
@@ -104,7 +111,11 @@ impl JsonOptions {
                 b'{' | b'[' => {
                     depth += 1;
                     containers += 1;
-                    self.check_counts(depth, containers)?;
+                    self.check_counts(depth, containers, containers + commas)?;
+                }
+                b',' => {
+                    commas += 1;
+                    self.check_counts(depth, containers, containers + commas)?;
                 }
                 b'}' | b']' => depth = depth.saturating_sub(1),
                 _ => {}
@@ -117,25 +128,34 @@ impl JsonOptions {
         &self,
         value: &Value,
         depth: usize,
-        containers: &mut usize,
+        (containers, values): (&mut usize, &mut usize),
     ) -> Result<(), JsonError> {
-        if !matches!(value, Value::Array(_) | Value::Object(_)) {
-            return Ok(());
-        }
+        let entries = match value {
+            Value::Array(items) => items.len(),
+            Value::Object(map) => map.len(),
+            _ => return Ok(()),
+        };
         *containers += 1;
-        self.check_counts(depth, *containers)?;
+        *values += entries.max(1);
+        self.check_counts(depth, *containers, *values)?;
         match value {
             Value::Array(items) => items
                 .iter()
-                .try_for_each(|v| self.check_value(v, depth + 1, containers)),
+                .try_for_each(|v| self.check_value(v, depth + 1, (containers, values))),
             Value::Object(map) => map
                 .values()
-                .try_for_each(|v| self.check_value(v, depth + 1, containers)),
+                .try_for_each(|v| self.check_value(v, depth + 1, (containers, values))),
             _ => Ok(()),
         }
     }
 
-    fn check_counts(&self, depth: usize, containers: usize) -> Result<(), JsonError> {
+    #[inline]
+    fn check_counts(
+        &self,
+        depth: usize,
+        containers: usize,
+        values: usize,
+    ) -> Result<(), JsonError> {
         if depth > self.max_depth {
             return Err(JsonError::new(JsonErrorKind::TooDeep {
                 limit: self.max_depth,
@@ -144,6 +164,11 @@ impl JsonOptions {
         if containers > self.max_containers {
             return Err(JsonError::new(JsonErrorKind::TooManyContainers {
                 limit: self.max_containers,
+            }));
+        }
+        if values > self.max_values {
+            return Err(JsonError::new(JsonErrorKind::TooManyValues {
+                limit: self.max_values,
             }));
         }
         Ok(())
@@ -175,7 +200,7 @@ pub(super) fn from_slice<T: Bo4eJsonExt>(
 
 pub(super) fn from_value<T: Bo4eJsonExt>(value: &Value) -> Result<T, JsonError> {
     let options = JsonOptions::new();
-    options.check_value(value, 1, &mut 0)?;
+    options.check_value(value, 1, (&mut 0, &mut 0))?;
     finish(T::decode(Source::Value(value))?, &options)
 }
 

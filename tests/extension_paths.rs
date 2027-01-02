@@ -244,17 +244,22 @@ fn a_key_that_is_not_an_identifier_is_quoted_rather_than_dotted() {
 /// where a dot would vanish into the parent's path.
 #[test]
 fn an_empty_key_is_quoted_rather_than_dropped() {
-    use rubo4e::strict::extension_path;
+    use rubo4e::strict::Path;
 
     let body = serde_json::json!({ "_typ": "ADRESSE", "": 1 });
     let adresse: Adresse = serde_json::from_value(body).unwrap();
     assert_eq!(adresse.extension_paths(), [r#"[""]"#]);
 
     // …and the helper's own contract, at both nesting positions.
-    assert_eq!(extension_path("", ""), r#"[""]"#);
-    assert_eq!(extension_path("adresse", ""), r#"adresse[""]"#);
+    assert_eq!(Path::Root.extension(""), r#"[""]"#);
+    assert_eq!(Path::Root.field("adresse").extension(""), r#"adresse[""]"#);
     // A key that is itself bracket syntax cannot be mistaken for one.
-    assert_eq!(extension_path("x", r#"["y"]"#), r#"x["[\"y\"]"]"#);
+    assert_eq!(
+        Path::Root.field("x").extension(r#"["y"]"#),
+        r#"x["[\"y\"]"]"#
+    );
+    // Nor can one forge a line of the log that prints the error.
+    assert_eq!(Path::Root.extension("a\nERROR"), r#"["a\nERROR"]"#);
 }
 
 // ─── The two checks are different questions ──────────────────────────────────

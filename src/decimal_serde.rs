@@ -11,16 +11,17 @@
 //!
 //! A JSON string is parsed digit by digit: the scale is kept, and up to 28
 //! decimal places. Further places are rounded. A value out of range is refused,
-//! and so is one that rounding would turn into zero. `"1.5E+3"` is read too,
-//! because Python writes large decimals that way.
+//! and so is one that rounding would turn into zero. `"1.5E+3"` and `"1E-7"` are
+//! read too, because Python writes large and small decimals that way.
 //!
 //! A JSON number is read with the precision of a double, about 15 digits, and
 //! loses its scale: `119.00` arrives as `119`. Whole numbers are exact up to 64
 //! bits. This holds whether or not another crate in the build turns on
 //! `serde_json`'s `arbitrary_precision`.
 //!
-//! Writing always gives a string, as BO4E-python does. Compare amounts rather
-//! than spellings: `119` and `119.00` are equal as `Decimal`.
+//! Writing always gives a string, as BO4E-python does, also when another crate in
+//! the build turns on `rust_decimal`'s `serde-float`. Compare amounts rather than
+//! spellings: `119` and `119.00` are equal as `Decimal`.
 //!
 //! # Without the `decimal` feature
 //!
@@ -159,13 +160,12 @@ use imp::{DecimalVisitor, Value};
 /// For text that is not a decimal, is out of range, or would be rounded to zero.
 #[cfg(feature = "decimal")]
 fn parse(text: &str) -> Result<rust_decimal::Decimal, String> {
-    use rust_decimal::Decimal;
     // `rust_decimal` skips underscores; no other implementation does.
     if text.contains('_') {
         return Err("invalid decimal".to_owned());
     }
     let parsed = if text.contains(['e', 'E']) {
-        Decimal::from_scientific(text)
+        scientific(text)
     } else {
         text.parse()
     }
@@ -175,6 +175,29 @@ fn parse(text: &str) -> Result<rust_decimal::Decimal, String> {
         return Err("decimal has more than 28 places".to_owned());
     }
     Ok(parsed)
+}
+
+/// [`Decimal::from_scientific`](rust_decimal::Decimal::from_scientific), except
+/// that places beyond the 28th are rounded instead of refused.
+#[cfg(feature = "decimal")]
+fn scientific(text: &str) -> Result<rust_decimal::Decimal, rust_decimal::Error> {
+    use rust_decimal::Decimal;
+    const PLACES: u32 = Decimal::MAX_SCALE;
+    let small = || {
+        let (mantissa, exponent) = text.split_once(['e', 'E'])?;
+        let shift: u32 = exponent.strip_prefix('-')?.parse().ok()?;
+        let mut value: Decimal = mantissa.parse().ok()?;
+        if value.is_zero() {
+            return Some(Decimal::new(
+                0,
+                value.scale().saturating_add(shift).min(PLACES),
+            ));
+        }
+        value = value.round_dp(PLACES.checked_sub(shift)?);
+        value.set_scale(value.scale() + shift).ok()?;
+        Some(value)
+    };
+    small().map_or_else(|| Decimal::from_scientific(text), Ok)
 }
 
 /// Undoes the wrapping `serde_json` gives every number when a crate in the build
@@ -219,6 +242,17 @@ impl<'de> serde::de::Visitor<'de> for OptDecimalVisitor {
     fn visit_some<D: serde::Deserializer<'de>>(self, d: D) -> Result<Option<Value>, D::Error> {
         d.deserialize_any(DecimalVisitor).map(Some)
     }
+}
+
+/// Serializes an optional decimal field as a JSON string or `null`.
+///
+/// # Errors
+/// Only those of the serializer.
+pub fn serialize<S: serde::Serializer>(value: &Option<Value>, s: S) -> Result<S::Ok, S::Error> {
+    #[cfg(feature = "decimal")]
+    return rust_decimal::serde::str_option::serialize(value, s);
+    #[cfg(not(feature = "decimal"))]
+    serde::Serialize::serialize(value, s)
 }
 
 /// Deserializes an optional decimal field from a JSON string, number, or `null`.
@@ -344,6 +378,15 @@ mod tests {
     fn scientific_notation_is_read() {
         assert_eq!(read(r#"{"wert":"1.5E+3"}"#).unwrap().to_string(), "1500");
         assert_eq!(read(r#"{"wert":"25e-3"}"#).unwrap().to_string(), "0.025");
+        // `str(Decimal(1) / Decimal(3000000))` in Python: 34 places.
+        assert_eq!(
+            read(r#"{"wert":"3.333333333333333333333333333E-7"}"#)
+                .unwrap()
+                .to_string(),
+            "0.0000003333333333333333333333"
+        );
+        assert!(read(r#"{"wert":"0E-30"}"#).unwrap().is_zero());
+        assert_eq!(read(r#"{"wert":"-1E-28"}"#).unwrap().scale(), 28);
     }
 
     /// Without `decimal` the lexical form is what is kept — including the scale

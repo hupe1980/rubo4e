@@ -38,9 +38,10 @@ A `$ref` resolves within the same snapshot. A property without one concrete shap
 
 ### Unknown constructs stop the run
 
-The parser knows the JSON Schema keywords BO4E uses. A new one, such as `maxItems`
-or `additionalProperties: false`, fails generation with the name of the property,
-because ignoring it would generate a type that disagrees with the schema.
+The parser knows the keywords, types and formats BO4E uses. Anything else, such as
+`maxItems`, an inline `enum` or `"format": "duration"`, fails generation with the name
+of the property, because ignoring it would generate a type that disagrees with the
+schema.
 
 ### Required fields and defaults
 

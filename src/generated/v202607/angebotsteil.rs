@@ -165,121 +165,97 @@ impl std::fmt::Display for Angebotsteil {
     }
 }
 impl crate::Bo4eStrict for Angebotsteil {
-    fn collect_unknown_enums(&self, path: &str, out: &mut Vec<crate::strict::UnknownEnumValue>) {
+    fn collect_unknown_enums(
+        &self,
+        path: &crate::strict::Path<'_>,
+        out: &mut Vec<crate::strict::UnknownEnumValue>,
+    ) {
         if let Some(typ) = self.typ.as_ref().filter(|t| **t != Self::TYP) {
             out.push(crate::strict::UnknownEnumValue::new(
-                &crate::strict::field_path(path, "_typ"),
+                &path.field("_typ"),
                 typ.as_wire(),
             ));
         }
         if let Some(v) = &self.gesamtkostenangebotsteil {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "gesamtkostenangebotsteil"),
+                &path.field("gesamtkostenangebotsteil"),
                 out,
             );
         }
         if let Some(v) = &self.gesamtmengeangebotsteil {
             crate::Bo4eStrict::collect_unknown_enums(
                 v,
-                &crate::strict::field_path(path, "gesamtmengeangebotsteil"),
+                &path.field("gesamtmengeangebotsteil"),
                 out,
             );
         }
         if let Some(items) = &self.lieferstellenangebotsteil {
-            let child = crate::strict::field_path(path, "lieferstellenangebotsteil");
+            let child = path.field("lieferstellenangebotsteil");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    &**item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(&**item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.lieferzeitraum {
-            crate::Bo4eStrict::collect_unknown_enums(
-                v,
-                &crate::strict::field_path(path, "lieferzeitraum"),
-                out,
-            );
+            crate::Bo4eStrict::collect_unknown_enums(v, &path.field("lieferzeitraum"), out);
         }
         if let Some(items) = &self.positionen {
-            let child = crate::strict::field_path(path, "positionen");
+            let child = path.field("positionen");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::Bo4eStrict::collect_unknown_enums(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::Bo4eStrict::collect_unknown_enums(item, &child.index(i), out);
             }
         }
     }
 }
 #[cfg(feature = "json")]
 impl crate::json::Bo4eExtensions for Angebotsteil {
-    fn collect_extension_paths(&self, path: &str, out: &mut Vec<String>) {
+    fn collect_extension_paths(&self, path: &crate::strict::Path<'_>, out: &mut Vec<String>) {
         for key in self._additional.keys() {
-            out.push(crate::strict::extension_path(path, key));
+            out.push(path.extension(key));
         }
         if let Some(v) = &self.gesamtkostenangebotsteil {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "gesamtkostenangebotsteil"),
+                &path.field("gesamtkostenangebotsteil"),
                 out,
             );
         }
         if let Some(v) = &self.gesamtmengeangebotsteil {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "gesamtmengeangebotsteil"),
+                &path.field("gesamtmengeangebotsteil"),
                 out,
             );
         }
         if let Some(items) = &self.lieferstellenangebotsteil {
-            let child = crate::strict::field_path(path, "lieferstellenangebotsteil");
+            let child = path.field("lieferstellenangebotsteil");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    &**item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(&**item, &child.index(i), out);
             }
         }
         if let Some(v) = &self.lieferzeitraum {
             crate::json::Bo4eExtensions::collect_extension_paths(
                 v,
-                &crate::strict::field_path(path, "lieferzeitraum"),
+                &path.field("lieferzeitraum"),
                 out,
             );
         }
         if let Some(items) = &self.positionen {
-            let child = crate::strict::field_path(path, "positionen");
+            let child = path.field("positionen");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
         if let Some(items) = &self.zusatz_attribute {
-            let child = crate::strict::field_path(path, "zusatzAttribute");
+            let child = path.field("zusatzAttribute");
             for (i, item) in items.iter().enumerate() {
-                crate::json::Bo4eExtensions::collect_extension_paths(
-                    item,
-                    &crate::strict::index_path(&child, i),
-                    out,
-                );
+                crate::json::Bo4eExtensions::collect_extension_paths(item, &child.index(i), out);
             }
         }
     }
